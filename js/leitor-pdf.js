@@ -26,7 +26,7 @@ export async function abrirLeitorPdf(el, bytes, { pagina: paginaInicial = 1 } = 
         <span class="leitor-zoom">100%</span>
         <button type="button" class="leve mini" data-l="mais" aria-label="Aumentar zoom">+</button>
         <button type="button" class="leve mini" data-l="ajustar" title="Ajustar à largura">⤢</button>
-        <button type="button" class="leve mini leitor-roda" data-l="roda" aria-pressed="false" title="Zoom com a roda do mouse: liga/desliga (Ctrl + roda sempre dá zoom)">🖱 Zoom na roda</button>
+        <button type="button" class="leve mini leitor-roda" data-l="roda" aria-pressed="false" title="Zoom no scroll do mouse: liga/desliga (Ctrl + scroll sempre dá zoom)">🖱 Zoom no SCROLL</button>
       </div>
       <div class="leitor-area"><canvas></canvas></div>
     </div>`;
