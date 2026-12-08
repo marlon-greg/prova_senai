@@ -2,7 +2,7 @@
 import { db, auth, entrar, sair, aoMudarLogin, identificar, corrigir, esc, $, toast, dataBR, letra, SUPER_ADMIN, limparTema, apagarTentativaTeste,
          confirmar, modal, traduzirErro, iniciais, temaDe, ordenarTemas, chaveNome, placar, idsConsulta, bancosDaProva, temasDoBanco,
          rotuloDias, nomeTurma, HORARIO_PADRAO, textoHorario, DIAS_SEMANA_LONGO,
-         semestreDe, rotuloSemestre, semestreVizinho, semestreDaProva, materiaDaProva, materiaCorrigida, temasDoAlunoNaRec, bancoDaQuestao, bancosTeoricos, chaveTexto, dataCurta, semestreCursoAtual, periodoLetivo, cotaDaProva } from "./common.js?v=20261127c";
+         semestreDe, rotuloSemestre, semestreVizinho, semestreDaProva, materiaDaProva, materiaCorrigida, temasDoAlunoNaRec, bancoDaQuestao, bancosTeoricos, chaveTexto, dataCurta, semestreCursoAtual, periodoLetivo, cotaDaProva } from "./common.js?v=20261208a";
 import { enviarMaterial, listarMateriais, apagarMaterial, baixarMaterial, tamanhoTexto, MAX_MB, erroMaterial, abrirMaterialEmAba } from "./material.js";
 import { MODELOS_IA, MODELO_PADRAO, lerConfigIA, salvarConfigIA, apagarConfigIA, finalChave, testarChave, corrigirDissertativa } from "./ia.js";
 import { abrirLeitorPdf } from "./leitor-pdf.js";
@@ -17,7 +17,7 @@ import { iniciarCriterios, carregarCriterios } from "./admin-criterios.js?v=2026
 import { ligarAjuda } from "./ajuda.js";
 import { iniciarRelatorios, carregarRelatorios } from "./admin-relatorios.js";
 import { iniciarGamificacao, carregarGamificacao, carregarRetorno } from "./admin-gamificacao.js?v=20261126a";
-import { lerRevisoes, revisoesDaProva, faixaRevisoesHTML, avisoQuestaoHTML, abrirRevisao } from "./admin-revisoes.js?v=20261116c";
+import { lerRevisoes, revisoesDaProva, faixaRevisoesHTML, avisoQuestaoHTML, abrirRevisao } from "./admin-revisoes.js?v=20261208a";
 import { mesclarQuestao } from "./acessibilidade.js";
 import { temFormato, textoResposta, textoChave, FORMATOS } from "./formatos-ui.js";
 import { iniciarAcessibilidade, carregarAcessibilidade, prepararNovo as prepararNovoAcess, abrirDepois } from "./admin-acess.js?v=20261118f";
@@ -215,13 +215,33 @@ async function garantirConfig() {
 
 // ============================================================ TEMAS
 const questoesCache = {};   // bancoId -> [questões públicas]
+// Cópia das questões guardada neste navegador (IndexedDB): recarregar o painel não gasta a cota gratuita de leituras.
+// Vale enquanto o banco não mudar (campo "rev", somado a cada alteração de questão). Sem IndexedDB, lê do servidor.
+let idbQuestoes = null;
+const abrirIdb = () => idbQuestoes ||= new Promise(ok => {
+  try { const r = indexedDB.open("painelQuestoes", 1); r.onupgradeneeded = () => r.result.createObjectStore("bancos"); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); }
+  catch (e) { ok(null); }
+});
+async function idb(modo, fazer) {
+  const base = await abrirIdb(); if (!base) return null;
+  return new Promise(ok => { try { const r = fazer(base.transaction("bancos", modo).objectStore("bancos")); r.onsuccess = () => ok(r.result ?? null); r.onerror = () => ok(null); } catch (e) { ok(null); } });
+}
 async function questoesDoBanco(bancoId, recarregar = false) {
   if (!questoesCache[bancoId] || recarregar) {
-    const s = await getDocs(collection(db, "bancos", bancoId, "questoes"));
-    questoesCache[bancoId] = s.docs.map(d => ({ id: d.id, ...d.data() }));
+    const b = [...bancosCache, ...bancosDuplicados].find(x => x.id === bancoId);
+    const versao = b ? `${b.rev || 0}|${b.nQuestoes}|${b.criadoEm?.seconds || 0}` : null;
+    const salvo = versao && !recarregar ? await idb("readonly", s => s.get(bancoId)) : null;
+    if (salvo?.versao === versao) questoesCache[bancoId] = salvo.questoes;
+    else {
+      const s = await getDocs(collection(db, "bancos", bancoId, "questoes"));
+      questoesCache[bancoId] = s.docs.map(d => ({ id: d.id, ...d.data() }));
+      if (versao && questoesCache[bancoId].length) await idb("readwrite", st => st.put({ versao, questoes: questoesCache[bancoId] }, bancoId));
+    }
   }
   return questoesCache[bancoId];
 }
+// somar no "rev" do banco avisa os outros navegadores de que as questões mudaram
+const bancoMudou = (lote, ids) => [...new Set(ids)].forEach(id => lote.update(doc(db, "bancos", id), { rev: increment(1) }));
 // { tema: { alternativa: n, dissertativa: n } }, temas em ordem alfabética
 function contarPorTema(questoes) {
   const c = {};
@@ -2666,6 +2686,7 @@ function abrirTopico(d, tema, buscaIni = "") {
   async function aprovar(ks) {
     const lote = writeBatch(db);
     ks.map(achar).filter(Boolean).forEach(q => lote.update(doc(db, "bancos", q._banco, "questoes", q.id), { revisao: deleteField(), aprovadaPor: eu.email, aprovadaEm: serverTimestamp() }));
+    bancoMudou(lote, ks.map(k => k.split("|")[0]));
     await lote.commit(); toast(`${pl(ks.length, "questão aprovada", "questões aprovadas")}.`, "ok");
     await recarregar([...new Set(ks.map(k => k.split("|")[0]))]);
   }
@@ -2674,6 +2695,7 @@ function abrirTopico(d, tema, buscaIni = "") {
     if (!qs.length || !(await confirmar(`Descartar ${pl(qs.length, "questão", "questões")} a revisar? Elas são apagadas do banco.`, { titulo: "Descartar questões", ok: "Descartar", perigo: true }))) return;
     const lote = writeBatch(db);
     qs.forEach(q => { lote.delete(doc(db, "bancos", q._banco, "questoes", q.id)); lote.delete(doc(db, "bancos", q._banco, "gabaritos", q.id)); });
+    bancoMudou(lote, qs.map(q => q._banco));
     await lote.commit(); toast("Descartadas.", "ok");
     await recarregar([...new Set(qs.map(q => q._banco))]);
   }
@@ -2697,7 +2719,7 @@ function abrirTopico(d, tema, buscaIni = "") {
           pub.alternativas = alts; gab.correta = certa;
         }
         if (q.tipo === "dissertativa") { gab.respostasAceitas = c.querySelector("#rvAceitas").value.split("\n").map(t => t.trim()).filter(Boolean); gab.palavrasChave = c.querySelector("#rvChaves").value.split(",").map(t => t.trim()).filter(Boolean); }
-        try { const lote = writeBatch(db); lote.update(doc(db, "bancos", q._banco, "questoes", q.id), pub); lote.set(doc(db, "bancos", q._banco, "gabaritos", q.id), gab, { merge: true }); await lote.commit(); }
+        try { const lote = writeBatch(db); lote.update(doc(db, "bancos", q._banco, "questoes", q.id), pub); lote.set(doc(db, "bancos", q._banco, "gabaritos", q.id), gab, { merge: true }); bancoMudou(lote, [q._banco]); await lote.commit(); }
         catch (e) { toast("Não foi possível salvar. " + traduzirErro(e), "erro"); return false; }
         return true;
       } });

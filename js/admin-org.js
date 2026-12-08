@@ -13,7 +13,7 @@ import { enviarMaterial, listarMateriais, apagarMaterial, baixarMaterial, abrirM
 import { lerPlanoIA, classificarTopicosIA, lerCursoIA } from "./ia.js";
 import { menuHTML, itemMenu, vazio, collapsible, tarefa, pl, semestreLongo, seta, drawerForm } from "./ui.js";
 import { ic } from "./icones.js";
-import { collection, doc, getDocs, addDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp }
+import { collection, doc, getDocs, addDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, increment }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 let ctx = null;
@@ -516,7 +516,7 @@ async function salvarTopicos(bancoId, qs, novo, extra) {
   const mudadas = qs.filter(q => (novo[q.id] ?? "") !== String(q.tema || "").trim());
   const depois = qs.map(q => ({ ...q, tema: novo[q.id] ?? q.tema }));
   const ops = mudadas.map(q => [doc(db, "bancos", bancoId, "questoes", q.id), { tema: novo[q.id] }]);
-  ops.push([doc(db, "bancos", bancoId), { ...extra, temas: ordenarTemas(depois.map(temaDe)) }]);
+  ops.push([doc(db, "bancos", bancoId), { ...extra, temas: ordenarTemas(depois.map(temaDe)), rev: increment(1) }]);
   if (mudadas.length) {
     const antesTema = Object.fromEntries(qs.map(q => [q.id, temaDe(q)])), depoisTema = Object.fromEntries(depois.map(q => [q.id, temaDe(q)]));
     const ps = (await getDocs(collection(db, "provas"))).docs.map(d => ({ id: d.id, ...d.data() })).filter(p => bancosDaProva(p).includes(bancoId));
@@ -749,6 +749,7 @@ export async function editarCriteriosBanco(bancoId, aoSalvar = () => {}) {
           for (const q of mudadas.slice(i, i + 400)) {
             const v = novo[q.id] || "";
             lote.update(doc(db, "bancos", bancoId, "questoes", q.id), v ? { criterio: v } : { criterio: null });
+            lote.update(doc(db, "bancos", bancoId), { rev: increment(1) });
           }
           await lote.commit();
         }

@@ -3,7 +3,7 @@ import { ic } from "./icones.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithCredential, signOut, onAuthStateChanged, connectAuthEmulator }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, connectFirestoreEmulator, doc, getDoc, getDocs, collection, writeBatch, deleteDoc }
+import { getFirestore, connectFirestoreEmulator, doc, getDoc, getDocs, collection, writeBatch, deleteDoc, query, where }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { temFormato, corrigirFormato } from "../servidor/formatos.js";
 import { corrigirSql } from "../servidor/sql-correcao.js";
@@ -209,9 +209,21 @@ export function bancoDaQuestao(qid, padrao) {
 // questões que podem cair na prova (só temas marcados de cada banco): todas, alternativas e dissertativas
 // questão "a revisar" (revisao: "pendente", escrita pela IA e ainda não aprovada) só entra em teste: "Testar como aluno"
 // (incluirRevisar) ou somativa da turma de TESTE (prova.turmaTeste)
+// Banco pronto gerado entra inteiro como "a revisar": na prova de verdade só interessam as aprovadas (têm aprovadaEm),
+// então não baixa as 150 de cada um (cota gratuita de leituras). Qualquer falha aqui = lê o banco inteiro, como antes.
+async function questoesParaSorteio(banco, soAprovadas) {
+  const todas = collection(db, "bancos", banco, "questoes");
+  if (soAprovadas) {
+    try {
+      const b = await getDoc(doc(db, "bancos", banco));
+      if (String(b.data()?.arquivoPronto || "").startsWith("bancos/gerados/")) return await getDocs(query(todas, where("aprovadaEm", "!=", null)));
+    } catch (e) { console.warn("sorteio: lendo o banco inteiro", e); }
+  }
+  return getDocs(todas);
+}
 export async function questoesDisponiveis(prova, { incluirRevisar = false } = {}) {
   const bancos = bancosDaProva(prova), teoricos = new Set(bancosTeoricos(prova)), prat = prova.praticas || null;
-  const lotes = await Promise.all(bancos.map(b => getDocs(collection(db, "bancos", b, "questoes"))));
+  const lotes = await Promise.all(bancos.map(b => questoesParaSorteio(b, !incluirRevisar && prova.turmaTeste !== true)));
   const ids = [], diss = [], alt = [], sql = [], web = [], diag = [], tipo = {}, dados = {};
   lotes.forEach((qs, i) => {
     const temas = temasDoBanco(prova, bancos[i]);

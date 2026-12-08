@@ -9,7 +9,7 @@ import { db, esc, toast, confirmar, traduzirErro, dataBR, corrigir, contaAcerto,
 import { analisarApontamentoIA } from "./ia.js?v=20261116b";
 import { drawer, collapsible, vazio, pl } from "./ui.js";
 import { PRONTAS } from "./revisoes-prontas.js?v=20261116b";
-import { collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, query, where, writeBatch, serverTimestamp, deleteField }
+import { collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, query, where, writeBatch, serverTimestamp, deleteField, increment }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 let ctx = null;   // { eu, podeEditar, iaCfg }
@@ -157,6 +157,7 @@ export async function ligarCartao(el, g, aoMudar = () => {}) {
     if (!(await confirmar("Salvar o enunciado corrigido no banco? Os próximos alunos já recebem o texto novo. Quem já fez a prova continua vendo a questão como estava.", { titulo: "Corrigir a questão", ok: "Salvar" }))) return;
     try {
       await updateDoc(doc(db, "bancos", g.bancoId, "questoes", g.qid), { enunciado: novo });
+      await updateDoc(doc(db, "bancos", g.bancoId), { rev: increment(1) }).catch(() => {});
       await setDoc(doc(db, "revisoesQuestoes", g.qid), { qid: g.qid, bancoId: g.bancoId, enunciadoAntes: g.q.enunciado, correcaoAplicadaEm: serverTimestamp(), correcaoAplicadaPor: ctx.eu.nome || ctx.eu.email }, { merge: true });
       g.rev = { ...(g.rev || {}), correcaoAplicadaEm: { seconds: Date.now() / 1000, toDate: () => new Date() }, correcaoAplicadaPor: ctx.eu.nome || ctx.eu.email };
       toast("Questão corrigida no banco.", "ok"); await refazer(); aoMudar();
