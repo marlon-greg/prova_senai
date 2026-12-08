@@ -385,7 +385,7 @@ function regrasDaProva(p) {
   r.push("No final você vê <b>quantas acertou e a nota</b>. Quais acertou e o gabarito aparecem só quando o professor liberar.");
   const base = !p.permitirTrocaAba && !semLimites() ? Math.max(0, Number(p.maxTrocasDeAba || 0)) : 0;
   const vidas = base ? base + Math.max(0, Number(ap().vidasExtras || 0)) : 0, colarCusta = vidas > 0 && !p.permitirColar && p.colarTiraVida !== false;
-  if (!p.permitirColar) r.push(`<b>Colar texto está desativado</b> nos campos de resposta: digite. As tentativas de colar ficam registradas${colarCusta ? " e <b>custam 1 vida</b>" : ""}.`);
+  if (!p.permitirColar) r.push(`<b>Colar texto de fora está desativado.</b> Nos campos de resposta, Ctrl+C, Ctrl+X e Ctrl+V funcionam só com o que você copiar dentro da prova. Outras tentativas de colar ficam registradas${colarCusta ? " e <b>custam 1 vida</b>" : ""}.`);
   if (!p.permitirTrocaAba) {
     r.push("Use o <b>Google Chrome ou o Microsoft Edge</b> num computador. A prova abre em <b>tela cheia</b> com o teclado travado: <b>Alt, Alt+Tab, tecla Windows, Esc, F1–F12 e os atalhos com Ctrl</b> não funcionam (dentro da resposta continuam valendo Ctrl+Z, Ctrl+A e Ctrl+setas; o AltGr do teclado também). Desligue antes as <b>extensões de IA/escrita</b> e o <b>bloqueador de anúncios</b>.");
     r.push("Sair da tela da prova <b>conta como saída</b>: sair da tela cheia, trocar de janela, clicar em outro monitor e também <b>recarregar ou fechar a página</b>. O que o navegador não consegue bloquear (Ctrl+Alt+Del, Win+L) é percebido e conta igual. Enquanto você estiver fora, as questões ficam escondidas.");
@@ -394,7 +394,7 @@ function regrasDaProva(p) {
     r.push("A prova só funciona <b>no computador em que você começou</b>. Trocou de computador? Chame o professor para liberar.");
   }
   if (vidas) r.push(`<b>Você tem ${vidas === 1 ? "1 vida" : `${vidas} vidas`}: ${"❤️".repeat(Math.min(vidas, 10))}</b><br>Perde 1 vida ao trocar de aba ou de janela (Alt+Tab), sair da tela cheia${colarCusta ? " ou tentar colar (Ctrl+V)" : ""}. Se as vidas acabarem, ${textoPena(p)}.<br>Saiu sem querer? Calma: chame o professor, ele pode devolver suas vidas.`);
-  r.push("Copiar e selecionar o enunciado, imprimir e atalhos como Ctrl+C e Ctrl+P ficam desativados durante a prova.");
+  r.push("Copiar e selecionar o enunciado, imprimir e atalhos como Ctrl+P ficam desativados durante a prova.");
   if (semLimites()) r.push("<b>Sem limite de tempo e sem vidas para você.</b> Faça com calma: sair da tela fica só registrado.");
   else if (Number(p.tempoMinutos) > 0) r.push(`<b>Tempo limite: ${Number(p.tempoMinutos) + Math.max(0, Number(ap().tempoExtraMin || 0))} min${ap().tempoExtraMin > 0 ? ` (com ${ap().tempoExtraMin} min a mais para você)` : ""}.</b>${ap().ocultarCronometro ? " O relógio fica escondido para você ficar tranquilo; avisamos quando faltar 1 minuto." : ""} O cronômetro começa ao clicar em Começar; quando zerar, a prova é finalizada com as respostas já enviadas.`);
   if (String(p.codigoAcesso || "").trim() && !modoTeste) r.push("Esta prova pede um <b>código de acesso</b>, informado pelo professor na sala.");
@@ -609,6 +609,7 @@ async function carregarTentativa(opc = {}) {
 }
 async function carregarTentativaBase() {
   limparEstacionadas();
+  areaDaProva = "";
   questoes = {}; respostas = {}; tentouEnviar.clear(); rascunhos.clear(); erroEnvio = false;
   const docsQ = await Promise.all(tentativa.questoesIds.map(q => getDoc(doc(db, "bancos", bancoDaQuestao(q, tentativa.bancoId), "questoes", q))));
   // SQL com parte das tarefas do cenário (prova.sqlPerguntas): só as sorteadas para este aluno
@@ -755,8 +756,8 @@ function criarCartaoQuestao(qid, i, unica) {
   } else {
     const idTxt = unica ? "txtResposta" : "txt_" + qid;
     area.innerHTML = `<label for="${idTxt}" class="sr-only">Sua resposta</label>
-      <textarea id="${idTxt}" placeholder="Digite sua resposta aqui.${colar ? "" : " Colar está desativado."}" spellcheck="false"></textarea>
-      <div class="contador"><span class="q-chars"${unica ? ' id="qChars"' : ""}>0</span> caracteres${colar ? "" : " · Ctrl+V, botão direito e arrastar texto não funcionam neste campo."}</div>`;
+      <textarea id="${idTxt}" placeholder="Digite sua resposta aqui.${colar ? "" : " Não dá para colar texto de fora."}" spellcheck="false"></textarea>
+      <div class="contador"><span class="q-chars"${unica ? ' id="qChars"' : ""}>0</span> caracteres${colar ? "" : " · Ctrl+C e Ctrl+V só com texto da própria prova; botão direito e arrastar não funcionam."}</div>`;
     const txt = area.querySelector("textarea");
     txt.addEventListener("input", () => { area.querySelector(".q-chars").textContent = txt.value.length; marcarAlterada(card, qid); });
     if (!colar) bloquearColar(txt);
@@ -1915,6 +1916,20 @@ function teclaBloqueada(e, msg, registrarAtalho = true) {
   if (registrarAtalho) contarAtalho();
   if (msg && Date.now() - ultimoAvisoTecla > 1500) { ultimoAvisoTecla = Date.now(); toast(msg, "erro"); }
 }
+// COPIAR E COLAR SÓ DENTRO DA PROVA: o texto fica numa variável desta página e nunca passa pela área de transferência
+// do computador, então nada de fora entra e nada da prova sai. Vale só nos campos de resposta, pelo teclado.
+let areaDaProva = "";
+function copiarColarDaProva(campo, tecla) {
+  const trecho = campo.value.slice(campo.selectionStart, campo.selectionEnd);
+  if (tecla === "v") {
+    if (campo.readOnly || campo.disabled) return;
+    if (!areaDaProva) return toast("Só dá para colar o que você copiou dentro da prova (selecione e aperte Ctrl+C).", "erro");
+    document.execCommand("insertText", false, areaDaProva);   // entra como digitação: Ctrl+Z desfaz e a resposta é salva
+  } else if (trecho) {
+    areaDaProva = trecho;
+    if (tecla === "x" && !campo.readOnly && !campo.disabled) document.execCommand("delete");
+  }
+}
 const CTRL_NO_CAMPO = new Set(["z", "y", "a", "arrowleft", "arrowright", "arrowup", "arrowdown", "backspace", "delete", "home", "end"]);
 document.addEventListener("keydown", e => {
   const k = e.key || "", kl = k.toLowerCase();
@@ -1922,6 +1937,11 @@ document.addEventListener("keydown", e => {
   if (k.length === 1 || k === "Enter" || k === "Backspace" || k === "Delete" || k === "Tab" || k === "Process" || k === "Dead") ultimaTeclaDigitada = Date.now();
   if (!emProvaAtiva()) return;
   const ctrl = e.ctrlKey || e.metaKey;
+  const alvo = e.target;
+  if (ctrl && !e.altKey && !e.shiftKey && ["c", "x", "v"].includes(kl) && !colarPermitido() &&
+      (alvo instanceof HTMLTextAreaElement || (alvo instanceof HTMLInputElement && alvo.type === "text"))) {
+    e.preventDefault(); e.stopPropagation(); copiarColarDaProva(alvo, kl); return;
+  }
   if (naoTrava()) {   // troca de aba permitida: só os atalhos de copiar/imprimir/devtools, como antes
     if (k === "F12" || (ctrl && ["c", "a", "p", "s", "u"].includes(kl)) || (ctrl && e.shiftKey && ["i", "j", "c"].includes(kl))) teclaBloqueada(e, "Este atalho está desativado durante a prova.", false);
     return;
