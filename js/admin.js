@@ -3319,7 +3319,7 @@ async function restaurarVidas(l) {
   try {
     const lote = writeBatch(db), n = l.t.trocasDeAba || 0;
     lote.update(doc(db, "tentativas", l.t.id), { trocasDeAba: 0, trocasDeAbaTotal: increment(n), vidasRestauradas: increment(1),
-      vidasRestauradasEm: serverTimestamp(), vidasRestauradasPor: eu.email });
+      vidasRestauradasEm: serverTimestamp(), vidasRestauradasPor: eu.email, foraDesde: null, fora: false });   // para o timer de volta de quem fechou a página
     lotePerdidas(lote, l.t.id);
     await lote.commit();
     toast(`Vidas de ${nome} restauradas ❤️`, "ok");
@@ -3471,7 +3471,8 @@ async function reabrirProva(l) {
   try {
     const dados = { finalizadaEm: null, encerradaPor: deleteField(), indiceAtual: 0, trocasDeAba: 0, trocasDeAbaTotal: increment(l.t.trocasDeAba || 0),
       tempoTotalSegundos: deleteField(), acertos: deleteField(), totalQuestoes: deleteField(), nota: deleteField(), notaPrevia: null, aguardandoCorrecao: 0,
-      reabertaEm: serverTimestamp(), reabertaPor: eu.email, vidasRestauradasEm: serverTimestamp(), vidasRestauradasPor: eu.email };
+      reabertaEm: serverTimestamp(), reabertaPor: eu.email, vidasRestauradasEm: serverTimestamp(), vidasRestauradasPor: eu.email,
+      foraDesde: null, fora: false, foraCobradas: 0 };   // sem isto o timer de volta cobra todo o tempo fechado e encerra de novo
     if (temTempo) {
       const ini = l.t.iniciadaEm?.toMillis?.() || Date.now(), fimNovo = Date.now() + min * 60000;
       dados.minutosExtras = Math.max(0, Math.ceil((fimNovo - ini) / 60000) - Number(p.tempoMinutos));
