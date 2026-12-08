@@ -172,6 +172,11 @@
         <div class="oculto"><button id="btnValidarBanco" class="leve">Validar</button><button id="btnImportarBanco">Importar</button></div>
         <div id="msgBanco" class="pequeno" role="status" aria-live="polite" style="margin-top:12px"></div>
       </div>
+      <div class="linha" role="tablist" aria-label="Bancos de questões" style="gap:6px;margin-bottom:12px">
+        <button type="button" role="tab" data-sub-bancos="questoes" aria-selected="true">Questões</button>
+        <button type="button" role="tab" data-sub-bancos="pdfs" class="leve" aria-selected="false">📄 PDFs de consulta</button>
+      </div>
+      <div id="bancosQuestoes">
             <div class="linha-apoio"><span></span><span id="fbContagem" class="tb-contagem" aria-live="polite"></span></div>
       <div class="toolbar" role="search">
         <input type="search" id="fbBusca" placeholder="Pesquisar banco, matéria, tópico ou questão…" aria-label="Pesquisar bancos">
@@ -183,7 +188,8 @@
         </div>
       </div>
       <div id="listaBancos" class="lista-grupos"></div>
-      <details class="card sem-padding bloco-linha" id="cardMateriais">
+      </div>
+      <details class="card sem-padding bloco-linha oculto" id="cardMateriais">
         <summary class="sub-cab"><span class="ch ch-esq" aria-hidden="true" data-ic="chev"></span><span class="sc-tile sc-verm" data-ic="provas" data-ic-size="20" aria-hidden="true"></span>
           <span class="sc-texto"><span class="sc-titulo">Slides e material de consulta (PDF)</span><span class="sc-resumo" id="matResumo">o aluno lê dentro da tela da prova</span></span>
           <span class="sc-fim"><button data-ajuda-item="slides"></button><button type="button" class="leve mini" id="btnAbrirMaterial"><span data-ic="plus" data-ic-size="16" aria-hidden="true"></span>Enviar PDF</button></span></summary>
@@ -496,6 +502,6 @@ Um aluno por linha: só o nome completo, nome + e-mail, ou só o e-mail. Dá par
   </section>
   <section id="telaAviso" class="card centro oculto"><div id="avisoTexto"></div><button type="button" id="btnSairAviso" class="leve">Sair</button></section>
 </main>
-<script type="module" src="js/admin.js?v=202611271225"></script>
+<script type="module" src="js/admin.js?v=202612081000"></script>
 </body>
 </html>

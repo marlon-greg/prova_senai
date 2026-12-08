@@ -136,14 +136,23 @@ function abrirImportarBanco({ semestre = "", materia = "" } = {}) {
   if (!podeEditar()) return toast("Seu papel não permite importar.", "erro");
   if (drawerImportar) return;
   if (semestre) $("#bSemestre").value = semestre;
-  if (materia) $("#bMateria").value = materia;
+  $("#bMateria").value = materia;   // sempre repõe: matéria que sobrava da vez anterior mandava o banco para o lugar errado
+  materiaDaImportacao = materia; desenharBancosProntos();
   $("#msgBanco").textContent = "";
-  drawerImportar = drawer({ titulo: "Importar banco de questões", corpo: $("#bancoImportar"), largo: true, aoFechar: () => { drawerImportar = null; $("#bancoImportar").classList.add("oculto"); },
+  drawerImportar = drawer({ titulo: "Importar banco de questões", corpo: $("#bancoImportar"), largo: true, aoFechar: () => { drawerImportar = null; materiaDaImportacao = ""; $("#bMateria").value = ""; $("#bancoImportar").classList.add("oculto"); },
     acoes: [{ t: "Importar", onClick: async () => (await $("#btnImportarBanco").onclick()) === true },
             { t: "Validar", classe: "leve", onClick: () => { $("#btnValidarBanco").click(); return false; } }] });
 }
 $("#btnImportarTopo").onclick = () => abrirImportarBanco();
 $("#btnAbrirMaterial").onclick = () => { $("#cardMateriais").open = true; $("#matTitulo").focus({ preventScroll: true }); };
+// Bancos de questões: duas sub-abas (Questões | PDFs de consulta)
+function subAbaBancos(qual) {
+  document.querySelectorAll("[data-sub-bancos]").forEach(b => { const sim = b.dataset.subBancos === qual; b.classList.toggle("leve", !sim); b.setAttribute("aria-selected", sim); });
+  $("#bancosQuestoes").classList.toggle("oculto", qual !== "questoes");
+  $("#cardMateriais").classList.toggle("oculto", qual !== "pdfs");
+  if (qual === "pdfs") $("#cardMateriais").open = true;
+}
+document.querySelectorAll("[data-sub-bancos]").forEach(b => { b.onclick = () => subAbaBancos(b.dataset.subBancos); });
 function pintarTopo(a) {
   $("#topoTitulo").textContent = ABAS[a].titulo;
   // a ação principal só aparece para quem pode usá-la (as regras do Firestore continuam sendo a proteção de verdade)
@@ -2063,6 +2072,13 @@ $("#btnValidarBanco").onclick = () => {
 $("#btnImportarBanco").onclick = async () => {
   if (!podeEditar()) return toast("Seu papel não permite importar.", "erro");
   let b; try { b = validarBanco($("#txtBanco").value); } catch (e) { $("#msgBanco").innerHTML = `❌ ${esc(e.message)}`; return false; }
+  // banco pronto: a matéria é a dele; JSON próprio: não entra numa matéria diferente da que está escrita nele
+  const campo = materiaDoPronto ? "" : $("#bMateria").value.trim();
+  if (campo && b.materia && chaveTexto(materiaCorrigida(b.materia)) !== chaveTexto(materiaCorrigida(campo))) {
+    const msg = `Este banco é de "${b.materia}" e não pode entrar em "${campo}". Apague o campo Matéria para importar em "${b.materia}".`;
+    $("#msgBanco").innerHTML = `❌ ${esc(msg)}`; toast(msg, "erro"); return false;
+  }
+  const materiaFinal = materiaDoPronto || campo || b.materia || "";
   const igual = bancosCache.find(x => chaveTexto(x.nome) === chaveTexto(b.nome) && Number(x.nQuestoes) === b.questoes.length);
   if (igual && !importandoEmLote && !(await confirmar(`Já existe um banco "${igual.nome}" com ${pl(b.questoes.length, "questão", "questões")}. Importar outro igual?`, { titulo: "Banco já importado", ok: "Importar mesmo assim", cancelar: "Não importar", perigo: true }))) return false;
   if (!importandoEmLote && !(await confirmar(`Importar o banco "${b.nome}" com ${pl(b.questoes.length, "questão", "questões")}?`, { titulo: "Importar banco", ok: "Importar" }))) return false;
@@ -2088,7 +2104,7 @@ $("#btnImportarBanco").onclick = async () => {
       catch (e) { $("#msgBanco").innerHTML = `❌ Questão ${i + 1}: ${esc(e.message)}`; return false; }
     }
   }
-  const ref = ultimoBancoImportado = await addDoc(collection(db, "bancos"), { nome: b.nome, materia: $("#bMateria").value.trim() || b.materia || "", semestre: $("#bSemestre").value || semestreDe(),
+  const ref = ultimoBancoImportado = await addDoc(collection(db, "bancos"), { nome: b.nome, materia: materiaFinal, semestre: $("#bSemestre").value || semestreDe(),
     nQuestoes: b.questoes.length, temas, criadoEm: serverTimestamp(), criadoPor: eu.email });
   const lote = writeBatch(db);
   b.questoes.forEach((q, i) => {
@@ -2116,6 +2132,8 @@ $("#btnImportarBanco").onclick = async () => {
 // ============================================================ BANCOS PRONTOS (vêm no site, importados com um clique)
 // Cada um traz somativas de exemplo já preenchidas (fechadas e sem turma: escolha a turma em Editar e libere).
 let ultimoBancoImportado = null, importandoEmLote = false;   // importandoEmLote: "Importar todos os que faltam" (sem perguntar banco por banco)
+let materiaDaImportacao = "";   // drawer aberto por "Banco nesta matéria": só aparecem os prontos dela
+let materiaDoPronto = "";       // matéria do banco pronto que está sendo importado agora
 // Banco de Dados: 150 questões por tema (27/11), a revisar. Cada arquivo = um tema; a lista cresce conforme os temas ficam prontos.
 const BANCOS_BD_150 = [
   ["bd_01_sgbd_tipos", "SGBD, modelo relacional e tipos de dados"],
@@ -2272,6 +2290,33 @@ const BANCOS_PRONTOS = [
       { titulo: "Prática Web — Portfólio (projeto livre com pastas e git)", nWeb: 1, tempoMinutos: 100, tema: "Portfólio — projeto livre" }
     ] }
 ];
+// matéria de cada banco pronto, pelo caminho do arquivo
+function materiaPronto(arquivo) {
+  const u = /gerados\/(?:banco_)?([a-z]+)[\/_.]/.exec(arquivo)?.[1];
+  if (u === "marc" || arquivo.includes("banco_web_")) return "Linguagem de Marcação";
+  if (MATERIAS_150[u]) return MATERIAS_150[u][0];
+  if (arquivo.includes("banco_requisitos")) return "Levantamento de Requisitos";
+  return "Banco de Dados";
+}
+const prontosVisiveis = () => BANCOS_PRONTOS.filter(b => !materiaDaImportacao || chaveTexto(materiaPronto(b.arquivo)) === chaveTexto(materiaCorrigida(materiaDaImportacao)));
+// banco pronto que foi parar em outra matéria (ex.: HTML dentro de Banco de Dados) volta sozinho para a dele
+async function devolverProntosAoLugar() {
+  const certa = b => {
+    if (b.arquivoPronto) return materiaPronto(b.arquivoPronto);
+    // importação interrompida (sem arquivoPronto): o nome começa com a matéria
+    const m = /^(.+?) — .*\(a revisar\)$/.exec(String(b.nome || ""))?.[1];
+    return BANCOS_PRONTOS.map(p => materiaPronto(p.arquivo)).find(x => x === m) || null;
+  };
+  const errados = bancosCache.filter(b => certa(b) && chaveTexto(b.materia) !== chaveTexto(certa(b)));
+  if (!errados.length) return;
+  try {
+    const lote = writeBatch(db);
+    errados.forEach(b => lote.update(doc(db, "bancos", b.id), { materia: certa(b) }));
+    await lote.commit();
+    errados.forEach(b => { b.materia = certa(b); });
+    toast(`${pl(errados.length, "banco voltou", "bancos voltaram")} para a matéria certa (${[...new Set(errados.map(b => b.materia))].join(", ")}).`, "ok");
+  } catch (e) { toast("Não foi possível devolver os bancos à matéria certa. " + traduzirErro(e), "erro"); }
+}
 // ---------- Organizar materiais: a matéria de cada PDF, uma vez só (com sugestão pelas somativas que já usaram o PDF) ----------
 async function organizarMateriais(aoSalvar = () => {}) {
   await listarMateriaisCache().catch(() => {});
@@ -2349,8 +2394,10 @@ function desenharBancosProntos() {
   const box = $("#bancosProntos"); if (!box) return;
   if (!podeEditar()) { box.innerHTML = ""; return; }
   const webAntiga = bancosCache.some(b => materiaWebAntiga(b.materia)) || provasCache.some(p => materiaWebAntiga(p.materia));
-  box.innerHTML = `<div class="card bancos-prontos"><div class="linha" style="justify-content:space-between;align-items:center"><h3 style="margin:0 0 4px">📦 Bancos prontos</h3>${BANCOS_PRONTOS.some(b => !bancosCache.some(x => x.arquivoPronto === b.arquivo)) ? `<button type="button" class="ok mini" id="btnProntosTodos">Importar todos os que faltam</button>` : ""}</div><p class="pequeno" style="margin:0 0 10px">Importe com um clique, ou cole o seu próprio banco (JSON) logo abaixo.</p>` +
+  const visiveis = prontosVisiveis();
+  box.innerHTML = `<div class="card bancos-prontos"><div class="linha" style="justify-content:space-between;align-items:center"><h3 style="margin:0 0 4px">📦 Bancos prontos</h3>${visiveis.some(b => !bancosCache.some(x => x.arquivoPronto === b.arquivo)) ? `<button type="button" class="ok mini" id="btnProntosTodos">Importar todos os que faltam</button>` : ""}</div><p class="pequeno" style="margin:0 0 10px">${materiaDaImportacao ? `Aparecem só os bancos de <b>${esc(materiaDaImportacao)}</b>.${visiveis.length ? "" : " Não há banco pronto desta matéria."}` : "Cada banco entra sozinho na matéria dele."} Importe com um clique, ou cole o seu próprio banco (JSON) logo abaixo.</p>` +
     BANCOS_PRONTOS.map((b, i) => {
+      if (!visiveis.includes(b)) return "";
       const ja = bancosCache.find(x => x.arquivoPronto === b.arquivo);
       const velho = desatualizado(b, ja);
       return `<div class="bp-item"><div><b>${b.icone} ${esc(b.titulo)}</b>${ja ? ` <span class="tag ok">importado</span>` : ""}${velho ? ` <span class="tag aviso">versão nova disponível</span>` : ""}<p class="pequeno" style="margin:2px 0 0">${esc(b.desc)}</p>
@@ -2360,7 +2407,7 @@ function desenharBancosProntos() {
     }).join("") + "" + `</div>`;
   $("#btnMateriaWeb")?.addEventListener("click", corrigirMateriaWeb);
   $("#btnProntosTodos")?.addEventListener("click", async e => {
-    const faltam = BANCOS_PRONTOS.filter(b => !bancosCache.some(x => x.arquivoPronto === b.arquivo));
+    const faltam = prontosVisiveis().filter(b => !bancosCache.some(x => x.arquivoPronto === b.arquivo));
     if (!faltam.length || !(await confirmar(`Importar ${pl(faltam.length, "banco pronto", "bancos prontos")} que ainda faltam?\n\n${faltam.map(b => "• " + b.titulo).join("\n")}`, { titulo: "Importar bancos prontos", ok: "Importar todos" }))) return;
     const bt = e.currentTarget; bt.disabled = true; importandoEmLote = true;
     try { for (const [i, b] of faltam.entries()) { bt.textContent = `Importando ${i + 1} de ${faltam.length}…`; await importarPronto(b, { disabled: false }); } }
@@ -2377,7 +2424,7 @@ async function importarPronto(item, bt) {
     if (!banco) {
       const txt = await (await fetch(item.arquivo + "?v=" + Date.now())).text();
       $("#txtBanco").value = txt;
-      ultimoBancoImportado = null;
+      ultimoBancoImportado = null; materiaDoPronto = materiaPronto(item.arquivo);
       if (!(await $("#btnImportarBanco").onclick()) || !ultimoBancoImportado) { bt.disabled = false; return; }
       await updateDoc(doc(db, "bancos", ultimoBancoImportado.id), { arquivoPronto: item.arquivo, versaoPronto: versaoPronto(item) });
       banco = { id: ultimoBancoImportado.id, ...(await getDoc(doc(db, "bancos", ultimoBancoImportado.id))).data() };
@@ -2385,6 +2432,7 @@ async function importarPronto(item, bt) {
     toast(`Banco "${banco.nome}" importado. Para montar a prova: Somativas → Criar nova somativa → ✨ Sugerir prova.`, "ok");
     await carregarBancos();
   } catch (e) { toast("Não foi possível importar o banco pronto. " + traduzirErro(e), "erro"); console.error(e); }
+  finally { materiaDoPronto = ""; }
   bt.disabled = false;
 }
 // ATUALIZAR um banco pronto já importado: importa a versão nova como outro banco e a antiga vira "substituída" (duplicadoDe):
@@ -2398,7 +2446,7 @@ async function atualizarPronto(item, bt) {
   try {
     const txt = await (await fetch(item.arquivo + "?v=" + Date.now())).text();
     $("#txtBanco").value = txt;
-    ultimoBancoImportado = null;
+    ultimoBancoImportado = null; materiaDoPronto = materiaPronto(item.arquivo);
     if (!(await $("#btnImportarBanco").onclick()) || !ultimoBancoImportado) { bt.disabled = false; return; }
     const novo = ultimoBancoImportado.id;
     const lote = writeBatch(db);
@@ -2417,6 +2465,7 @@ async function atualizarPronto(item, bt) {
     toast(`"${velho.nome}" atualizado. A versão antiga ficou guardada (provas antigas continuam funcionando).`, "ok");
     await carregarBancos(); carregarProvas();
   } catch (e) { toast("Não foi possível atualizar. " + traduzirErro(e), "erro"); console.error(e); }
+  finally { materiaDoPronto = ""; }
   bt.disabled = false;
 }
 // semestre do banco: o gravado; senão o da criação
@@ -2469,6 +2518,7 @@ async function resolverDuplicado(g) {
 }
 async function carregarBancos() {
   await Promise.all([listarBancos(), listarPlanos().catch(() => []), listarCursos().catch(() => [])]);
+  if (podeEditar()) await devolverProntosAoLugar();
   desenharBancosProntos();
   // formulário de importação: semestre e matérias sugeridas
   const sAntes = $("#bSemestre").value, base = semestreDe();
