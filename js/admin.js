@@ -3511,6 +3511,15 @@ function extrasSituacao(l) {
   if (l.t.vidasRestauradas) x.push(`<span title="Vezes que o professor restaurou as vidas">${pl(l.t.vidasRestauradas, "restauração", "restaurações")}</span>`);
   return x.length ? `<div class="res-extra">${x.join("")}</div>` : "";
 }
+// atalhos fixos na linha (mesmos data-* do menu ⋯; Barrar e Encerrar ficam só no menu, para não clicar sem querer)
+function atalhosLinha(l) {
+  if (!podeCuidar()) return "";
+  const bt = (attr, txt, titulo, off = false) => `<button type="button" class="leve mini" ${attr}="${l.t.id}" title="${titulo}"${off ? " disabled" : ""}>${txt}</button>`;
+  if (l.t.finalizadaEm) return bt("data-reabrir", "🔓 Reabrir prova", "Volta a prova para o aluno continuar de onde parou");
+  const v = vidasDe(l.t);
+  return (v ? bt("data-vrest", "❤️ Restaurar", "Devolve todas as vidas", !(v.usadas || l.perdidas)) + bt("data-vmais", "+1 vida", "Dá ou reacende uma vida") : "")
+    + (Number(resDados.prova.tempoMinutos) > 0 ? bt("data-tempo", "⏱ + tempo", "Mais minutos só para este aluno") : "");
+}
 function tabelaHTML(lista, prefixo) {
   return `<div class="tabela sem-borda tabela-alunos"><table><thead><tr><th>Aluno</th><th>Situação</th><th>Acertos</th><th>Nota</th><th><span class="sr-only">Ações</span></th></tr></thead><tbody>` +
     lista.map(l => {
@@ -3521,7 +3530,7 @@ function tabelaHTML(lista, prefixo) {
       <td>${chipSituacao(l)}${extrasSituacao(l)}</td>
       <td class="res-acertos" title="Início: ${esc(dataBR(l.t.iniciadaEm))} · tempo: ${esc(fmtTempo(l.tempo))}">${acertos} de ${l.itens.length}</td>
       <td><span class="res-nota ${l.nota >= 60 ? "boa" : "baixa"}"${fechada ? ` title="${esc(fechada)}"` : ""}>${String(l.nota).replace(".", ",")}</span>${textoConvertida(resDados.prova, l.t.email, l.nota) ? `<br><span class="pequeno" title="${tipoRec(resDados.prova, l.t.email)}: nota final">→ <b>${textoConvertida(resDados.prova, l.t.email, l.nota)}</b> (${tipoRec(resDados.prova, l.t.email)})</span>` : ""}</td>
-      <td class="td-acoes"><button class="leve mini" data-ver="${l.t.id}">${ic("eye", { size: 16 })}Ver</button> ${itens ? menuHTML({ aria: `Mais ações: ${l.t.nome || l.t.email}`, itensHTML: itens }) : ""}</td></tr>`;
+      <td class="td-acoes"><span class="atalhos-linha">${atalhosLinha(l)}</span> <button class="leve mini" data-ver="${l.t.id}">${ic("eye", { size: 16 })}Ver</button> ${itens ? menuHTML({ aria: `Mais ações: ${l.t.nome || l.t.email}`, itensHTML: itens }) : ""}</td></tr>`;
     }).join("") + `</tbody></table></div>`;
 }
 // em "Não fizeram": barrar quem faltou (não abre a prova) ou deixar um atrasado entrar com a entrada fechada
