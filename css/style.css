@@ -2826,3 +2826,7 @@ button.sp-rec:hover { background:#fdefc8; color:#7a5200; transform:none; box-sha
 .cap-linha:first-child { border-top:0; } .cap-linha .check { margin:0; }
 .cap-temas { display:flex; flex-wrap:wrap; gap:4px; } .cap-temas span { font-size:12px; padding:2px 8px; border-radius:999px; background:var(--marinho-claro, #e8eefc); color:var(--marinho-2); } .cap-temas em { font-size:12px; color:var(--suave); }
 @media (max-width:700px) { .cap-linha { grid-template-columns:1fr; } }
+
+/* prova com consulta ao lado: a coluna fica estreita e a barra quebra em linhas, sem passar por cima do PDF */
+.hud-stats { flex:0 1 auto; flex-wrap:wrap; max-width:100%; }
+.hud-stats > * { flex-grow:1; }
