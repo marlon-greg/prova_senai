@@ -1866,6 +1866,8 @@ async function fecharTimerFora() {
 function retomarSaida() {
   if (!emProvaAtiva() || naoTrava()) return;
   const desde = tentativa.foraDesde?.toMillis?.();
+  // primeira entrada depois de o professor reabrir (página tinha sido fechada): não conta como saída
+  if (!desde && !tentativa.trocasDeAba && Date.now() - (tentativa.reabertaEm?.toMillis?.() || 0) < 10 * 60000) { mostrarSobreposicao("reaberta"); return; }
   if (desde) {
     foraDaProva = true;
     iniciarTimerFora(desde, Number(tentativa.foraCobradas || 0));
@@ -1894,6 +1896,7 @@ function tentarVoltarOuContar() { if (naoTrava()) { if (foraDaProva) voltouParaP
 setInterval(() => {
   if (!emProvaAtiva()) return;
   if (foraDaProva) { tentarVoltarOuContar(); return; }
+  if (tipoSobreposicao === "reaberta") return;   // acabou de ser liberado pelo professor: só conta depois do clique em Continuar
   if (!document.hasFocus() && !focoNoMaterial()) { if (!naPrevia()) saida("aba"); }
   else if (!naoTrava() && suportaTelaCheia() && !document.fullscreenElement && tipoSobreposicao !== "entrar") { if (temPreviaEmAba() && Date.now() - previaFocadaEm < 6000) mostrarSobreposicao("entrar"); else saida("telaCheia"); }
 }, 1000);
