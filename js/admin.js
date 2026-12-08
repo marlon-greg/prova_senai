@@ -2472,6 +2472,7 @@ function importarSozinho() {
   const vistos = new Set(guardado("prontosVistos", []));
   [...bancosCache, ...bancosDuplicados].forEach(b => b.arquivoPronto && vistos.add(b.arquivoPronto));
   localStorage.setItem("prontosVistos", JSON.stringify([...vistos]));
+  return;   // DESLIGADO em 08/12 (dia de prova): importar gasta a cota gratuita do Firebase
   if (autoImportou || !podeEditar()) return;
   autoImportou = true;
   importarEmLote(BANCOS_PRONTOS.filter(b => !vistos.has(b.arquivo)));
