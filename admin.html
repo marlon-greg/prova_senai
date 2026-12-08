@@ -278,6 +278,7 @@ Um aluno por linha: só o nome completo, nome + e-mail, ou só o e-mail. Dá par
                 <button type="button" role="menuitem" id="btnPDFNotas"><span data-ic="provas" data-ic-size="16" aria-hidden="true"></span><span>PDF das notas</span></button>
                 <button type="button" role="menuitem" id="btnPDFBoletins"><span data-ic="provas" data-ic-size="16" aria-hidden="true"></span><span>PDF dos boletins</span></button>
               </div></div>
+            <button id="btnConferir" class="leve" title="Lista notas e questões desta prova que valem uma segunda olhada (não muda nada)">🔍 Conferir notas</button>
             <button id="btnAtualizarTodas" class="leve oculto" title="Atualiza a página de todos com a prova em andamento, sem tirar vida">🔄 Atualizar páginas</button>
 <button id="btnTempoTodas" class="leve oculto" title="Dá mais minutos para todos que estão fazendo a prova agora">⏱ + tempo para todos</button>
             <button id="btnEncerrarTodas" class="perigo oculto" title="Encerra agora a prova de todos os alunos que ainda estão fazendo">⛔ Encerrar todas</button>
@@ -294,7 +295,7 @@ Um aluno por linha: só o nome completo, nome + e-mail, ou só o e-mail. Dá par
           <div class="menu-wrap"><button type="button" class="icone mini" data-menu aria-haspopup="menu" aria-expanded="false" aria-controls="menuIA" aria-label="Opções da correção por IA" title="Opções da correção por IA"><span data-ic="config" data-ic-size="16" aria-hidden="true"></span></button>
             <div class="menu ia-menu" role="menu" id="menuIA" hidden>
               <label class="check"><input type="checkbox" id="iaRefazer" disabled> Refazer as que a IA já corrigiu</label>
-              <label class="check"><input type="checkbox" id="iaAuto" disabled> Automático ao vivo</label>
+              <label class="check"><input type="checkbox" id="iaAuto" disabled> Corrigir pendentes sozinho</label>
               <p class="help" id="iaAviso">Configure a chave em Configuração.</p>
             </div></div>
         </div>
@@ -503,6 +504,6 @@ Um aluno por linha: só o nome completo, nome + e-mail, ou só o e-mail. Dá par
   </section>
   <section id="telaAviso" class="card centro oculto"><div id="avisoTexto"></div><button type="button" id="btnSairAviso" class="leve">Sair</button></section>
 </main>
-<script type="module" src="js/admin.js?v=20261208j"></script>
+<script type="module" src="js/admin.js?v=20261208k"></script>
 </body>
 </html>

@@ -43,6 +43,10 @@ export default {
   async scheduled(event, env, ctx) {
     const fs = await firestore(env).catch(e => { console.error("cron: firestore falhou:", e.message); return null; });
     if (!fs) return;
+    // dissertativas que ficaram sem correção (o navegador do aluno não conseguiu chamar o servidor): de 2 em 2 min
+    const min = new Date(event.scheduledTime || Date.now()).getUTCMinutes();
+    if (event.cron === "* * * * *" && min % 2 === 1)
+      ctx.waitUntil(corrigirPendentes(env, fs, { semPlacar: min % 15 === 7 }).then(r => { if (r.feitas || r.erros) console.log("pendentes:", JSON.stringify(r)); }).catch(e => console.error("pendentes:", e.message)));
     if (event.cron === "* * * * *") { ctx.waitUntil(cobrarAusentes(env, fs).then(r => { if (r.cobradas || r.encerradas) console.log("timer de volta:", JSON.stringify(r)); }).catch(e => console.error("timer de volta:", e.message))); return; }
     ctx.waitUntil(buscarEGravar(env, fs).then(r => console.log("cron buscar:", JSON.stringify(r))).catch(e => console.error("cron buscar:", e.message)));
   },
@@ -118,6 +122,36 @@ async function cobrarAusentes(env, fs) {
     }
   }
   return { emAberto: lista.length, cobradas, encerradas };
+}
+
+// =====================================================================
+// CORREÇÃO DAS PENDENTES (cron): provas FINALIZADAS com resposta ainda sem correção. Mesma corrigirTentativa da tela final
+// do aluno: nunca troca correção que já existe (do professor ou da IA) e respeita prova.iaAutomatica === false.
+// Poucas por vez (limite de chamadas da Cloudflare) e no máximo 3 tentativas por entrega, com 15 min entre elas.
+// semPlacar: também pega as entregues nas últimas 48 h que ninguém calculou (sem o campo acertos).
+// =====================================================================
+const PENDENTES_POR_VEZ = 2;
+async function corrigirPendentes(env, fs, { semPlacar = false, agora = Date.now() } = {}) {
+  if (faltando(env).length) return { feitas: 0, erros: 0 };
+  const lista = await fs.consultarMaior("tentativas", "aguardandoCorrecao", 0);
+  if (semPlacar) {
+    const ja = new Set(lista.map(t => t.id));
+    lista.push(...(await fs.consultarMaior("tentativas", "finalizadaEm", new Date(agora - 48 * 3600e3))).filter(t => !ja.has(t.id) && typeof t.acertos !== "number"));
+  }
+  const vezes = t => t.correcaoServidorDe === t.finalizadaEm ? Number(t.correcaoServidorN || 0) : 0;
+  const fila = lista.filter(t => t.finalizadaEm && !t.teste && !t.simulado && t.uid &&
+      agora - Date.parse(t.finalizadaEm) > 2 * 60000 &&   // primeiro dá tempo de a própria tela do aluno pedir
+      vezes(t) < 3 && !(vezes(t) && agora - Number(t.correcaoServidorEm || 0) < 15 * 60000))
+    .sort((a, b) => vezes(a) - vezes(b) || Date.parse(b.finalizadaEm) - Date.parse(a.finalizadaEm));
+  let feitas = 0, erros = 0;
+  for (const t of fila.slice(0, PENDENTES_POR_VEZ)) {
+    try {
+      await fs.atualizar(`tentativas/${t.id}`, { correcaoServidorDe: t.finalizadaEm, correcaoServidorN: vezes(t) + 1, correcaoServidorEm: agora });
+      const r = await corrigirTentativa(env, { uid: t.uid }, t.id);
+      feitas += r.corrigidas; erros += r.erros;
+    } catch (e) { erros++; console.log("pendentes", t.id, e.message); }
+  }
+  return { naFila: fila.length, feitas, erros };
 }
 
 // =====================================================================
@@ -897,6 +931,13 @@ async function firestore(env) {
         from: [{ collectionId: colecao }], where: { fieldFilter: { field: { fieldPath: campo }, op: "EQUAL", value: paraValor(valor) } } } }) });
       return (d || []).filter(x => x.document).map(x => ({ id: x.document.name.split("/").pop(), ...deFirestore(x.document.fields) }));
     },
+    // documentos com campo > valor (número ou data)
+    async consultarMaior(colecao, campo, valor) {
+      const d = await chamar(`${base}:runQuery`, { method: "POST", body: JSON.stringify({ structuredQuery: {
+        from: [{ collectionId: colecao }], where: { fieldFilter: { field: { fieldPath: campo }, op: "GREATER_THAN",
+          value: valor instanceof Date ? { timestampValue: valor.toISOString() } : paraValor(valor) } } } }) });
+      return (d || []).filter(x => x.document).map(x => ({ id: x.document.name.split("/").pop(), ...deFirestore(x.document.fields) }));
+    },
     async lerComVersao(caminho) { const d = await chamar(`${base}/${caminho}`); return d ? { dados: deFirestore(d.fields), versao: d.updateTime } : { dados: null, versao: null }; },
     // grava só os campos dados, se o documento ainda está na versão lida (false = mudou no meio)
     async gravarSeVersao(caminho, versao, dados) {
@@ -957,4 +998,4 @@ function paraValor(v) {
 function paraFirestore(o) { const f = {}; for (const [k, v] of Object.entries(o)) f[k] = paraValor(v); return f; }
 
 // só para o teste local (o Cloudflare ignora)
-export const _teste = { organizar, corrigirTentativa, verificarIdToken, adaptarQuestoes, adaptarComIA, lerLaudos };
+export const _teste = { firestore, corrigirPendentes, organizar, corrigirTentativa, verificarIdToken, adaptarQuestoes, adaptarComIA, lerLaudos };

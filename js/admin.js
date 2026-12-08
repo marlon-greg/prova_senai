@@ -30,6 +30,7 @@ import { textoRespostaSql, tarefasDe } from "../servidor/sql-correcao.js?v=20261
 import { textoRespostaWeb } from "../servidor/web-correcao.js?v=20261125a";
 import { textoRespostaDiagrama, textoGabaritoDiagrama, validarQuestaoDiagrama, NOMES_DIAGRAMA } from "../servidor/diagrama-correcao.js?v=20261126a";
 import { HUMOR } from "./diario-perguntas.js";
+import { abrirConferencia } from "./admin-conferir.js?v=20261208a";
 import { drawer, drawerForm, ligarFiltros, atualizarFiltros, ajudasEmPopover, menuHTML, itemMenu, vazio, chips, statTiles, pl, semestreLongo, seta } from "./ui.js";
 import { collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, query, where, writeBatch, serverTimestamp, onSnapshot, increment, deleteField, Timestamp, arrayUnion, arrayRemove, runTransaction }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
@@ -3029,8 +3030,8 @@ async function carregarResultados() {
   resDados = { prova, questoes, gabaritos, turma, acessEmails, linhas: [], testes: [] };
   // 🚩 questões com erro reportado (lembrete no topo e dentro da questão do aluno)
   resDados.gruposRev = podeEditar() ? await lerRevisoes().catch(e => { console.warn("revisões", e); return null; }) : null;
-  // correção automática da prova: sem servidor, o painel aberto (ao vivo) faz o papel dele
-  if (souDono() && iaCfg && provaIAPadrao !== provaId && $("#rAoVivo").checked) { provaIAPadrao = provaId; $("#iaAuto").checked = prova.iaAutomatica !== false && !urlCorretorCfg; }
+  // correção automática da prova: o painel aberto corrige o que ainda estiver pendente (o servidor pode não ter sido chamado)
+  if (souDono() && iaCfg && provaIAPadrao !== provaId) { provaIAPadrao = provaId; $("#iaAuto").checked = prova.iaAutomatica !== false; }
   atualizarControlesIA();
   cacheTent.clear(); detalheId = null;
   // auxiliar de inclusão: só as tentativas dos alunos vinculados a ela (lidas pelo id: <uid do aluno>_<prova>)
@@ -3073,7 +3074,7 @@ async function carregarResultados() {
     montarResultados();
   }, e => { toast("O acompanhamento ao vivo parou. " + traduzirErro(e), "erro"); $("#rAoVivo").checked = false; pararAoVivo(); }));
 }
-const SO_PLACAR = new Set(["acertos", "totalQuestoes", "notaPrevia", "aguardandoCorrecao", "nota", "notaMaxima", "corrigidaEm", "corrigidaPor"]);
+const SO_PLACAR = new Set(["acertos", "totalQuestoes", "notaPrevia", "aguardandoCorrecao", "nota", "notaMaxima", "corrigidaEm", "corrigidaPor", "correcaoServidorDe", "correcaoServidorN", "correcaoServidorEm"]);
 // lê respostas e correções de uma tentativa e guarda no cache
 async function atualizarCache(d) {
   const t = { id: d.id, ...d.data() };
@@ -3119,7 +3120,7 @@ function montarResultados() {
   desenharFaixaRevisoes();
   gravarPlacares(todas);
   cobrarAusentes(todas);
-  if ($("#iaAuto").checked && $("#rAoVivo").checked) agendarAutoIA();
+  if ($("#iaAuto").checked) agendarAutoIA();
 }
 // ⚠ faixa no topo: questões desta prova com erro reportado ainda sem decisão (abre o mesmo cartão da tela Erros e sugestões)
 function desenharFaixaRevisoes() {
@@ -3138,7 +3139,7 @@ function ligarRevisar(box) {
 let timerAutoIA = null;
 function agendarAutoIA() {
   if (timerAutoIA || !pendentesIA().some(it => !tentadasAutoIA.has(it.tid + "/" + it.qid))) return;
-  timerAutoIA = setTimeout(() => { timerAutoIA = null; if ($("#iaAuto").checked && $("#rAoVivo").checked) corrigirPendentesIA({ auto: true }); }, 20000);
+  timerAutoIA = setTimeout(() => { timerAutoIA = null; if ($("#iaAuto").checked) corrigirPendentesIA({ auto: true }); }, $("#rAoVivo").checked ? 20000 : 1500);
 }
 
 // Grava na tentativa o placar que o aluno vê (acertos, nota, pendentes), com as correções manuais e da IA.
@@ -3828,6 +3829,7 @@ $("#btnFecharNotas").onclick = async () => {
   resDados.linhas.forEach(l => lote.update(doc(db, "tentativas", l.t.id), { nota: l.nota, notaMaxima: 100, corrigidaEm: serverTimestamp(), corrigidaPor: eu.email }));
   await lote.commit(); toast("Notas gravadas. Para o aluno ver o gabarito, clique em “Liberar gabarito/resultado” na aba Provas.", "ok"); carregarResultados();
 };
+$("#btnConferir").onclick = () => { if (resDados?.linhas) abrirConferencia(resDados.linhas, resDados.prova); };
 $("#btnCSV").onclick = () => {
   if (!resDados) return toast("Carregue uma prova primeiro.", "erro");
   const n = Math.max(resDados.prova.nQuestoes || 0, ...resDados.linhas.map(l => l.itens.length));
@@ -3994,7 +3996,7 @@ function atualizarControlesIA() {
   const ok = souDono() && !!iaCfg;
   $("#btnCorrigirIA").disabled = !ok || rodandoIA; $("#btnPenteFino").disabled = !ok || rodandoIA; $("#iaAuto").disabled = !ok; $("#iaRefazer").disabled = !ok;
   if (!ok) $("#iaAuto").checked = false;
-  const p = resDados?.prova, estado = !p ? "" : p.iaAutomatica === false ? " Esta prova: correção automática DESLIGADA (ligue na aba Provas)." : urlCorretorCfg ? " Esta prova: corrigida pelo servidor quando o aluno finaliza." : " Esta prova: corrigida por este painel com o ao vivo ligado.";
+  const p = resDados?.prova, estado = !p ? "" : p.iaAutomatica === false ? " Esta prova: correção automática DESLIGADA (ligue na aba Provas)." : " Esta prova: o que ficar pendente é corrigido pelo servidor e por este painel.";
   $("#iaAviso").textContent = (ok ? `Modelo: ${iaCfg.modelo}. A IA pode errar: confira as marcadas com 🤖 IA.` : "Configure a chave em Configuração.") + estado;
   pintarResumoIA(resDados?.linhas ? resDados.linhas.reduce((s, l) => s + l.revisar, 0) : null);
 }
@@ -4152,6 +4154,5 @@ $("#btnCorrigirIA").onclick = () => {
 $("#iaAuto").onchange = () => {
   if (!$("#iaAuto").checked) return;
   if (!$("#rProva").value) { $("#iaAuto").checked = false; return toast("Escolha uma prova primeiro: a correção automática vale para a prova aberta em Resultados.", "erro"); }
-  if (!$("#rAoVivo").checked) { $("#rAoVivo").checked = true; carregarResultados(); }   // a correção automática precisa do ao vivo
-  else corrigirPendentesIA({ auto: true });
+  corrigirPendentesIA({ auto: true });
 };
