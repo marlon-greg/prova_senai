@@ -4,7 +4,7 @@ import { db, auth, entrar, sair, aoMudarLogin, identificar, corrigir, esc, $, to
          rotuloDias, nomeTurma, HORARIO_PADRAO, textoHorario, DIAS_SEMANA_LONGO,
          semestreDe, rotuloSemestre, semestreVizinho, semestreDaProva, materiaDaProva, materiaCorrigida, temasDoAlunoNaRec, bancoDaQuestao, bancosTeoricos, chaveTexto, dataCurta, semestreCursoAtual, periodoLetivo, cotaDaProva } from "./common.js?v=20261208a";
 import { enviarMaterial, listarMateriais, apagarMaterial, baixarMaterial, tamanhoTexto, MAX_MB, erroMaterial, abrirMaterialEmAba } from "./material.js";
-import { MODELOS_IA, MODELO_PADRAO, lerConfigIA, salvarConfigIA, apagarConfigIA, finalChave, testarChave, corrigirDissertativa } from "./ia.js";
+import { MODELOS_IA, MODELO_PADRAO, lerConfigIA, salvarConfigIA, apagarConfigIA, finalChave, testarChave, corrigirDissertativa, corrigirPraticaIA } from "./ia.js?v=20261208l";
 import { abrirLeitorPdf } from "./leitor-pdf.js";
 import { htmlEditorTopicos, editorTopicos } from "./plano-curso-ui.js?v=20261126c";
 import { criteriosDaUnidade, codigoCriterio, carregarCriteriosOficiais } from "./plano-ensino.js?v=20261116a";
@@ -26,7 +26,7 @@ import { exportarExcel, exportarPDF } from "./exportar-turmas.js?v=20261110b";
 import { tarefa, ligarMenuLateral } from "./ui.js";
 import { ic } from "./icones.js";
 import { REGRAS_NOTA, regraDoTipo, calcNotaFinal } from "./nota-final.js";
-import { textoRespostaSql, tarefasDe } from "../servidor/sql-correcao.js?v=20261127a";
+import { textoRespostaSql, tarefasDe, questaoDaTentativa } from "../servidor/sql-correcao.js?v=20261127a";
 import { textoRespostaWeb } from "../servidor/web-correcao.js?v=20261125a";
 import { textoRespostaDiagrama, textoGabaritoDiagrama, validarQuestaoDiagrama, NOMES_DIAGRAMA } from "../servidor/diagrama-correcao.js?v=20261126a";
 import { HUMOR } from "./diario-perguntas.js";
@@ -4025,16 +4025,17 @@ $("#btnApagarIA").onclick = async () => {
   try { await apagarConfigIA(); toast("Chave apagada.", "ok"); await carregarIA(); } catch (e) { toast("Não foi possível apagar. " + traduzirErro(e), "erro"); }
 };
 
-// dissertativas de tentativas FINALIZADAS que ainda precisam de correção
+// dissertativas, SQL e diagramas de tentativas FINALIZADAS que ainda precisam de correção
+const TIPOS_IA = ["dissertativa", "sql", "diagrama"];
 function pendentesIA({ refazer = false } = {}) {
   if (!resDados) return [];
   const lista = [];
   for (const l of [...resDados.linhas, ...resDados.testes]) {
     if (!l.t.finalizadaEm) continue;
     for (const x of l.itens) {
-      if (x.q.tipo !== "dissertativa" || temFormato(x.q) || x.perdida || x.r === undefined || x.r === null || String(x.r).trim() === "") continue;
+      if (!TIPOS_IA.includes(x.q.tipo) || temFormato(x.q) || x.perdida || x.r === undefined || x.r === null || String(x.r).trim() === "") continue;
       if (x.manual) continue;   // correção manual do professor: a IA nunca mexe
-      if (x.status === "revisar" || (refazer && x.ia)) lista.push({ tid: l.t.id, qid: x.qid, q: x.q, g: x.g, resposta: x.r, nome: l.t.nome || l.t.email, n: x.n, refazer });
+      if (x.status === "revisar" || (refazer && x.ia && x.q.tipo === "dissertativa")) lista.push({ tid: l.t.id, qid: x.qid, q: x.q.tipo === "sql" ? questaoDaTentativa(x.q, x.qid, l.t) : x.q, g: x.g, resposta: x.r, nome: l.t.nome || l.t.email, n: x.n, refazer });
     }
   }
   return lista;
@@ -4049,7 +4050,11 @@ function corrigirPendentesIA({ auto = false, refazer = null } = {}) {
     if (emFilaIA.has(k)) continue;
     emFilaIA.add(k); if (auto) tentadasAutoIA.add(k); filaIA.push(it); novos++;
   }
-  if (!auto && !novos && !rodandoIA) { toast("Nenhuma dissertativa pendente nesta prova.", "info"); return; }
+  if (!auto && !novos && !rodandoIA) {
+    const sobra = [...resDados.linhas, ...resDados.testes].filter(l => l.t.finalizadaEm).flatMap(l => l.itens.filter(x => x.status === "revisar"));
+    toast(sobra.length ? `A IA não consegue corrigir ${pl(sobra.length, "resposta", "respostas")} (tipo: ${[...new Set(sobra.map(x => x.q.tipo))].join(", ")}). Corrija em Ver.` : "Nada pendente nesta prova.", sobra.length ? "erro" : "info");
+    return;
+  }
   if (!novos && auto) return;
   processarFilaIA({ silencioso: auto });
 }
@@ -4060,8 +4065,8 @@ function mostrarProgressoIA(atual) {
   const el = $("#iaProgresso");
   const feitos = iaFeitas + iaErros;
   if (iaSilencioso) {   // automático: uma linha só, com o total desde que o painel abriu
-    el.innerHTML = `🤖 Correção automática: <b>${autoFeitas + iaFeitas}</b> dissertativa(s) corrigida(s) das provas entregues` +
-      (atual ? ` · corrigindo ${feitos + 1} de ${total}…` : "") + (autoErros + iaErros ? ` · <span class="erro-texto">${autoErros + iaErros} com erro</span>` : "");
+    el.innerHTML = `🤖 Correção automática: <b>${autoFeitas + iaFeitas}</b> resposta(s) corrigida(s) das provas entregues` +
+      (atual ? ` · corrigindo ${feitos + 1} de ${total}…` : "") + (autoErros + iaErros ? ` · <span class="erro-texto">${autoErros + iaErros} com erro: ${esc([...errosIA.values()].pop() || "")}</span>` : "");
     return;
   }
   if (!total) { el.innerHTML = ""; return; }
@@ -4093,7 +4098,7 @@ let iaSilencioso = false, autoFeitas = 0, autoErros = 0;   // automático: sem j
 async function processarFilaIA({ silencioso = false } = {}) {
   if (rodandoIA) return;
   rodandoIA = true; iaFeitas = 0; iaErros = 0; iaSilencioso = silencioso; atualizarControlesIA();
-  tarefaIA = silencioso ? null : tarefa({ titulo: "Corrigindo dissertativas com IA", icone: "🤖", total: filaIA.length, texto: "Começando…" });
+  tarefaIA = silencioso ? null : tarefa({ titulo: "Corrigindo com IA", icone: "🤖", total: filaIA.length, texto: "Começando…" });
   const provaId = resDados?.prova.id;
   try {
     while (filaIA.length) {
@@ -4105,12 +4110,13 @@ async function processarFilaIA({ silencioso = false } = {}) {
         const atual = await getDoc(ref);
         const porIA = String(atual.data()?.corrigidoPor || "").startsWith("ia:");
         if (atual.exists() && (!porIA || !it.refazer)) { filaIA.shift(); emFilaIA.delete(k); continue; }
-        const r = await corrigirDissertativa({ chave: iaCfg.chave, modelo: iaCfg.modelo, q: it.q, g: it.g, resposta: it.resposta });
+        const corretor = it.q.tipo === "dissertativa" ? corrigirDissertativa : corrigirPraticaIA;
+        const r = await corretor({ chave: iaCfg.chave, modelo: iaCfg.modelo, q: it.q, g: it.g, resposta: it.resposta });
         // RECORREÇÃO (pente fino) nunca baixa nota: se a nova ficou menor, continua valendo a anterior (o aluno vê a anterior o tempo todo)
         const antes = atual.exists() ? Number(atual.data()?.pontos) : NaN;
         if (it.refazer && Number.isFinite(antes) && r.pontos < antes) { errosIA.delete(k); iaFeitas++; filaIA.shift(); emFilaIA.delete(k); continue; }
         await setDoc(ref, { pontos: r.pontos, comentario: r.justificativa, corrigidoPor: "ia:" + iaCfg.modelo, corrigidoEm: serverTimestamp(),
-                            deslize: r.deslize, pontosBase: r.pontos, comentarioBase: r.justificativa, peso: Number(it.q.peso || 1) });
+                            deslize: r.deslize === true, pontosBase: r.pontos, comentarioBase: r.justificativa, peso: Number(it.q.peso || 1), ...(r.porTarefa ? { porTarefa: r.porTarefa } : {}) });
         await ajustarDeslizes(it.tid).catch(e => console.warn("deslizes", e));
         errosIA.delete(k); iaFeitas++;
         if (resDados?.prova.id === provaId) { await atualizarCache(await getDoc(doc(db, "tentativas", it.tid))); montarResultados(); }

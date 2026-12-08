@@ -1,6 +1,9 @@
 // Correção de dissertativas pela API da Anthropic, chamada direto do navegador do professor.
 // A chave fica em config/ia (as regras só deixam o administrador principal ler/gravar) e vai
 // apenas para api.anthropic.com. Nunca entra no repositório nem chega à página do aluno.
+import { corrigirSql, textoParaIA } from "../servidor/sql-correcao.js";
+import { corrigirDiagrama, pedidoDiagramaIA, lerRespostaDiagramaIA } from "../servidor/diagrama-correcao.js";
+import { SISTEMA_SQL, ESQUEMA_SQL, lerSqlIA } from "../servidor/sql-ia.js";
 import { db } from "./common.js";
 import { pedidoFormatos, lerRespostaFormatos } from "../servidor/formatos.js";
 import { pedidoPlano, lerRespostaPlano, pedidoTopicos, lerRespostaTopicos, MAX_QUESTOES_TOPICOS, pedidoCurso, lerRespostaCurso, pedidoConquistas, lerRespostaConquistas, pedidoPerfil, lerRespostaPerfil, pedidoAnalise, lerRespostaAnalise, contextoPeriodo } from "../servidor/organizar.js";
@@ -150,6 +153,29 @@ ${limpa(resposta)}
   const p = Number(dados?.pontos);
   if (!Number.isFinite(p) || typeof dados?.justificativa !== "string") throw erroIA("A IA devolveu um formato inesperado. Nada foi gravado; tente de novo.");
   return { pontos: Math.min(peso, Math.max(0, Math.round(p * 4) / 4)), justificativa: dados.justificativa.trim().slice(0, 500), deslize: dados.deslize === true };
+}
+
+// ---------- práticas (SQL e diagrama): mesmos pedidos do servidor ----------
+async function pedirJSON(chave, corpo) {
+  const r = await chamarAPI(chave, corpo);
+  if (r.stop_reason === "refusal") throw erroIA("A IA recusou corrigir esta resposta. Corrija manualmente.");
+  if (r.stop_reason === "max_tokens") throw erroIA("A resposta da IA veio cortada. Tente de novo.");
+  try { return JSON.parse((r.content || []).filter(b => b.type === "text").pop()?.text || ""); }
+  catch (e) { throw erroIA("A IA devolveu um formato inesperado. Nada foi gravado; tente de novo."); }
+}
+// q = questão (com as tarefas desta tentativa), resposta = o que o aluno gravou. Devolve { pontos, justificativa, porTarefa? }.
+export async function corrigirPraticaIA({ chave, modelo, q, g, resposta }) {
+  const peso = Number(q.peso || 1);
+  const pedir = (system, texto, schema, max_tokens) => pedirJSON(chave, { model: modelo, max_tokens, system,
+    messages: [{ role: "user", content: texto }], output_config: { effort: "low", format: { type: "json_schema", schema } } });
+  if (q.tipo === "sql") {
+    const c = corrigirSql(q, g, resposta, peso);
+    const x = lerSqlIA(await pedir(SISTEMA_SQL, textoParaIA(q, g, resposta, peso), ESQUEMA_SQL, 3000), q, peso, c.porTarefa);
+    return { pontos: x.pontos, justificativa: x.comentario, porTarefa: x.porTarefa };
+  }
+  const p = pedidoDiagramaIA(q, g, resposta, peso, corrigirDiagrama(q, g, resposta, peso));
+  const x = lerRespostaDiagramaIA(await pedir(p.system, p.texto, p.schema, 2000), peso);
+  return { pontos: x.pontos, justificativa: x.comentario };
 }
 
 // ---------- adaptação de questões para acessibilidade (navegador do administrador principal) ----------
