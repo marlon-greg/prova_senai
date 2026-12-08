@@ -2069,19 +2069,23 @@ $("#btnValidarBanco").onclick = () => {
   }
   catch (e) { $("#msgBanco").innerHTML = `❌ ${esc(e.message)}`; }
 };
-$("#btnImportarBanco").onclick = async () => {
+$("#btnImportarBanco").onclick = () => importarBanco($("#txtBanco").value);
+// pronto = { materia, campos } quando vem dos Bancos prontos; emLote = sem perguntas nem recarga a cada banco
+async function importarBanco(texto, { pronto = null, emLote = false } = {}) {
   if (!podeEditar()) return toast("Seu papel não permite importar.", "erro");
-  let b; try { b = validarBanco($("#txtBanco").value); } catch (e) { $("#msgBanco").innerHTML = `❌ ${esc(e.message)}`; return false; }
+  let b; try { b = validarBanco(texto); } catch (e) { $("#msgBanco").innerHTML = `❌ ${esc(e.message)}`; return false; }
   // banco pronto: a matéria é a dele; JSON próprio: não entra numa matéria diferente da que está escrita nele
-  const campo = materiaDoPronto ? "" : $("#bMateria").value.trim();
+  const campo = pronto ? "" : $("#bMateria").value.trim();
   if (campo && b.materia && chaveTexto(materiaCorrigida(b.materia)) !== chaveTexto(materiaCorrigida(campo))) {
     const msg = `Este banco é de "${b.materia}" e não pode entrar em "${campo}". Apague o campo Matéria para importar em "${b.materia}".`;
     $("#msgBanco").innerHTML = `❌ ${esc(msg)}`; toast(msg, "erro"); return false;
   }
-  const materiaFinal = materiaDoPronto || campo || b.materia || "";
+  const materiaFinal = pronto?.materia || campo || b.materia || "";
   const igual = bancosCache.find(x => chaveTexto(x.nome) === chaveTexto(b.nome) && Number(x.nQuestoes) === b.questoes.length);
-  if (igual && !importandoEmLote && !(await confirmar(`Já existe um banco "${igual.nome}" com ${pl(b.questoes.length, "questão", "questões")}. Importar outro igual?`, { titulo: "Banco já importado", ok: "Importar mesmo assim", cancelar: "Não importar", perigo: true }))) return false;
-  if (!importandoEmLote && !(await confirmar(`Importar o banco "${b.nome}" com ${pl(b.questoes.length, "questão", "questões")}?`, { titulo: "Importar banco", ok: "Importar" }))) return false;
+  // em lote, banco que já está lá (mesmo nome e tamanho) só é marcado como o pronto: nada de cópia
+  if (igual && emLote) { await updateDoc(doc(db, "bancos", igual.id), pronto.campos); return true; }
+  if (igual && !(await confirmar(`Já existe um banco "${igual.nome}" com ${pl(b.questoes.length, "questão", "questões")}. Importar outro igual?`, { titulo: "Banco já importado", ok: "Importar mesmo assim", cancelar: "Não importar", perigo: true }))) return false;
+  if (!emLote && !(await confirmar(`Importar o banco "${b.nome}" com ${pl(b.questoes.length, "questão", "questões")}?`, { titulo: "Importar banco", ok: "Importar" }))) return false;
   const temas = ordenarTemas(b.questoes.map(temaDe));
   // questões SQL: roda o gabarito na Bancada (no navegador) e guarda a "impressão" do resultado de cada tarefa;
   // o servidor só compara (resultado igual = certa, sem gastar IA)
@@ -2104,9 +2108,10 @@ $("#btnImportarBanco").onclick = async () => {
       catch (e) { $("#msgBanco").innerHTML = `❌ Questão ${i + 1}: ${esc(e.message)}`; return false; }
     }
   }
-  const ref = ultimoBancoImportado = await addDoc(collection(db, "bancos"), { nome: b.nome, materia: materiaFinal, semestre: $("#bSemestre").value || semestreDe(),
-    nQuestoes: b.questoes.length, temas, criadoEm: serverTimestamp(), criadoPor: eu.email });
-  const lote = writeBatch(db);
+  const ref = doc(collection(db, "bancos"));
+  const lote = writeBatch(db);   // banco e questões juntos: ou entra tudo, ou nada
+  lote.set(ref, { nome: b.nome, materia: materiaFinal, semestre: $("#bSemestre").value || semestreDe(),
+    nQuestoes: b.questoes.length, temas, criadoEm: serverTimestamp(), criadoPor: eu.email, ...(pronto?.campos || {}) });
   b.questoes.forEach((q, i) => {
     const qid = `${ref.id}_q${String(i + 1).padStart(3, "0")}`;
     const pub = { ordem: i + 1, tipo: q.tipo, enunciado: q.enunciado, peso: Number(q.peso || 1), tema: temaDe(q) };
@@ -2125,15 +2130,16 @@ $("#btnImportarBanco").onclick = async () => {
     lote.set(doc(db, "bancos", ref.id, "gabaritos", qid), gab);
   });
   await lote.commit();
+  ultimoBancoImportado = ref;
+  if (emLote) return true;
   $("#msgBanco").textContent = ""; toast(`Banco ${b.nome} importado com ${pl(b.questoes.length, "questão", "questões")} em ${pl(temas.length, "tema")}.`, "ok"); $("#txtBanco").value = "";
   carregarBancos();
   return true;
-};
+}
 // ============================================================ BANCOS PRONTOS (vêm no site, importados com um clique)
 // Cada um traz somativas de exemplo já preenchidas (fechadas e sem turma: escolha a turma em Editar e libere).
-let ultimoBancoImportado = null, importandoEmLote = false;   // importandoEmLote: "Importar todos os que faltam" (sem perguntar banco por banco)
+let ultimoBancoImportado = null;
 let materiaDaImportacao = "";   // drawer aberto por "Banco nesta matéria": só aparecem os prontos dela
-let materiaDoPronto = "";       // matéria do banco pronto que está sendo importado agora
 // Banco de Dados: 150 questões por tema (27/11), a revisar. Cada arquivo = um tema; a lista cresce conforme os temas ficam prontos.
 const BANCOS_BD_150 = [
   ["bd_01_sgbd_tipos", "SGBD, modelo relacional e tipos de dados"],
@@ -2409,31 +2415,66 @@ function desenharBancosProntos() {
   $("#btnProntosTodos")?.addEventListener("click", async e => {
     const faltam = prontosVisiveis().filter(b => !bancosCache.some(x => x.arquivoPronto === b.arquivo));
     if (!faltam.length || !(await confirmar(`Importar ${pl(faltam.length, "banco pronto", "bancos prontos")} que ainda faltam?\n\n${faltam.map(b => "• " + b.titulo).join("\n")}`, { titulo: "Importar bancos prontos", ok: "Importar todos" }))) return;
-    const bt = e.currentTarget; bt.disabled = true; importandoEmLote = true;
-    try { for (const [i, b] of faltam.entries()) { bt.textContent = `Importando ${i + 1} de ${faltam.length}…`; await importarPronto(b, { disabled: false }); } }
-    finally { importandoEmLote = false; }
-    toast("Bancos prontos importados.", "ok"); await carregarBancos();
+    e.target.disabled = true;
+    await importarEmLote(faltam);
   });
   box.querySelectorAll("[data-pronto]").forEach(bt => bt.onclick = () => importarPronto(BANCOS_PRONTOS[Number(bt.dataset.pronto)], bt));
   box.querySelectorAll("[data-atualizar]").forEach(bt => bt.onclick = () => atualizarPronto(BANCOS_PRONTOS[Number(bt.dataset.atualizar)], bt));
 }
+async function baixarEImportar(item, emLote) {
+  const r = await fetch(item.arquivo + "?v=" + Date.now());
+  if (!r.ok) throw new Error(`Arquivo ${item.arquivo} não encontrado.`);
+  return importarBanco(await r.text(), { emLote, pronto: { materia: materiaPronto(item.arquivo), campos: { arquivoPronto: item.arquivo, versaoPronto: versaoPronto(item) } } });
+}
 async function importarPronto(item, bt) {
   bt.disabled = true;
   try {
-    let banco = bancosCache.find(x => x.arquivoPronto === item.arquivo);
-    if (!banco) {
-      const txt = await (await fetch(item.arquivo + "?v=" + Date.now())).text();
-      $("#txtBanco").value = txt;
-      ultimoBancoImportado = null; materiaDoPronto = materiaPronto(item.arquivo);
-      if (!(await $("#btnImportarBanco").onclick()) || !ultimoBancoImportado) { bt.disabled = false; return; }
-      await updateDoc(doc(db, "bancos", ultimoBancoImportado.id), { arquivoPronto: item.arquivo, versaoPronto: versaoPronto(item) });
-      banco = { id: ultimoBancoImportado.id, ...(await getDoc(doc(db, "bancos", ultimoBancoImportado.id))).data() };
-    } else { toast(`O banco "${banco.nome}" já foi importado.`, "info"); bt.disabled = false; return; }
-    toast(`Banco "${banco.nome}" importado. Para montar a prova: Somativas → Criar nova somativa → ✨ Sugerir prova.`, "ok");
-    await carregarBancos();
+    if (bancosCache.some(x => x.arquivoPronto === item.arquivo)) toast("Esse banco já foi importado.", "info");
+    else if (await baixarEImportar(item, false)) toast("Para montar a prova: Somativas → Criar nova somativa → ✨ Sugerir prova.", "ok");
   } catch (e) { toast("Não foi possível importar o banco pronto. " + traduzirErro(e), "erro"); console.error(e); }
-  finally { materiaDoPronto = ""; }
   bt.disabled = false;
+}
+// ---------- importação automática dos prontos que faltam ----------
+// Plano gratuito do Firebase: 20 mil gravações por dia (cada questão = 2). Teto de 4 mil questões/dia para sobrar às provas.
+const TETO_QUESTOES_DIA = 4000;
+const diaDaCota = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });   // a cota vira à meia-noite do Pacífico
+const guardado = (k, padrao) => { try { return JSON.parse(localStorage.getItem(k)) ?? padrao; } catch (e) { return padrao; } };
+const gastoHoje = () => { const g = guardado("prontosCota", {}); return g.dia === diaDaCota() ? g.n : 0; };
+let loteRodando = false;
+async function importarEmLote(lista) {
+  if (loteRodando || !lista.length) return;
+  loteRodando = true;
+  const aviso = $("#importAuto") || (() => { const d = document.createElement("div"); d.id = "importAuto"; d.className = "aviso-box"; d.setAttribute("role", "status"); d.style.marginBottom = "10px"; $("#listaBancos").before(d); return d; })();
+  aviso.classList.remove("oculto");
+  let feitos = 0, parouNoTeto = false, falha = "";
+  const recusados = [];
+  try {
+    for (const item of lista) {
+      if (gastoHoje() >= TETO_QUESTOES_DIA) { parouNoTeto = true; break; }
+      aviso.textContent = `⏳ Importando banco pronto ${feitos + 1} de ${lista.length}… deixe esta aba aberta.`;
+      ultimoBancoImportado = null;
+      if (!(await baixarEImportar(item, true))) { recusados.push(item.titulo); continue; }   // um arquivo com problema não segura os outros
+      if (ultimoBancoImportado) localStorage.setItem("prontosCota", JSON.stringify({ dia: diaDaCota(), n: gastoHoje() + (await questoesDoBanco(ultimoBancoImportado.id)).length }));
+      feitos++;
+    }
+  } catch (e) { falha = traduzirErro(e); console.error(e); }
+  loteRodando = false;
+  const resta = lista.length - feitos - recusados.length;
+  await carregarBancos();
+  aviso.textContent = falha ? `⚠ Importei ${feitos} e parei: ${falha}` : parouNoTeto
+    ? `✅ Importei ${feitos} hoje. Faltam ${resta}: parei para não estourar o limite diário gratuito do Firebase. Abra esta aba amanhã que continua sozinho.`
+    : `✅ ${pl(feitos, "banco pronto importado", "bancos prontos importados")}.`;
+  if (recusados.length) aviso.textContent += ` Não entraram: ${recusados.join("; ")}.`;
+}
+// ao abrir Bancos, importa sozinho o que nunca foi importado (o que você apagar depois não volta, neste navegador)
+let autoImportou = false;
+function importarSozinho() {
+  const vistos = new Set(guardado("prontosVistos", []));
+  [...bancosCache, ...bancosDuplicados].forEach(b => b.arquivoPronto && vistos.add(b.arquivoPronto));
+  localStorage.setItem("prontosVistos", JSON.stringify([...vistos]));
+  if (autoImportou || !podeEditar()) return;
+  autoImportou = true;
+  importarEmLote(BANCOS_PRONTOS.filter(b => !vistos.has(b.arquivo)));
 }
 // ATUALIZAR um banco pronto já importado: importa a versão nova como outro banco e a antiga vira "substituída" (duplicadoDe):
 // sai das listas e do sorteio de provas novas, mas nada é apagado (provas e notas antigas continuam). Somativas que ainda
@@ -2444,13 +2485,10 @@ async function atualizarPronto(item, bt) {
   if (!(await confirmar(`Atualizar "${velho.nome}" para a versão nova?\n\nA versão nova entra como banco novo. A antiga sai das listas e do sorteio, mas NADA é apagado: as provas já aplicadas e as notas continuam iguais. As somativas que ainda ninguém fez passam a usar a versão nova.`, { titulo: "Atualizar banco pronto", ok: "Atualizar" }))) return;
   bt.disabled = true;
   try {
-    const txt = await (await fetch(item.arquivo + "?v=" + Date.now())).text();
-    $("#txtBanco").value = txt;
-    ultimoBancoImportado = null; materiaDoPronto = materiaPronto(item.arquivo);
-    if (!(await $("#btnImportarBanco").onclick()) || !ultimoBancoImportado) { bt.disabled = false; return; }
+    ultimoBancoImportado = null;
+    if (!(await baixarEImportar(item, false)) || !ultimoBancoImportado) { bt.disabled = false; return; }
     const novo = ultimoBancoImportado.id;
     const lote = writeBatch(db);
-    lote.update(doc(db, "bancos", novo), { arquivoPronto: item.arquivo, versaoPronto: versaoPronto(item) });
     lote.update(doc(db, "bancos", velho.id), { arquivoPronto: deleteField(), duplicadoDe: novo, duplicadoEm: serverTimestamp(), duplicadoPor: eu.email, substituidoPorVersao: versaoPronto(item) });
     for (const p of provasCache.filter(p => bancosDaProva(p).includes(velho.id))) {
       const comTentativa = !(await getDocs(query(collection(db, "tentativas"), where("provaId", "==", p.id)))).empty;
@@ -2465,7 +2503,6 @@ async function atualizarPronto(item, bt) {
     toast(`"${velho.nome}" atualizado. A versão antiga ficou guardada (provas antigas continuam funcionando).`, "ok");
     await carregarBancos(); carregarProvas();
   } catch (e) { toast("Não foi possível atualizar. " + traduzirErro(e), "erro"); console.error(e); }
-  finally { materiaDoPronto = ""; }
   bt.disabled = false;
 }
 // semestre do banco: o gravado; senão o da criação
@@ -2526,7 +2563,7 @@ async function carregarBancos() {
   $("#bSemestre").value = sAntes || base;
   $("#bMaterias").innerHTML = materiasSugeridas().map(m => `<option value="${esc(m)}">`).join("");
   const box = $("#listaBancos");
-  if (!bancosCache.length) { $("#fbContagem").textContent = ""; box.innerHTML = vazio({ e: "📚", texto: "Nenhum banco ainda. Use <b>Importar banco</b>, no alto da tela, para começar." }); return; }
+  if (!bancosCache.length) { $("#fbContagem").textContent = ""; box.innerHTML = vazio({ e: "📚", texto: "Nenhum banco ainda. Use <b>Importar banco</b>, no alto da tela, para começar." }); importarSozinho(); return; }
   box.innerHTML = `<p class="pequeno">Carregando…</p>`;
   const cs = await Promise.all(bancosCache.map(b => questoesDoBanco(b.id).then(contarPorTema).catch(() => null)));
   bancosContagem = Object.fromEntries(bancosCache.map((b, i) => [b.id, cs[i]]));
@@ -2537,6 +2574,7 @@ async function carregarBancos() {
   const mats = new Map(); bancosCache.forEach(b => mats.set(chaveTexto(b.materia) || "~", String(b.materia || "").trim() || "Sem matéria"));
   sel($("#fbMateria"), "📚 Todas as matérias", [...mats.values()].sort((a, b) => a.localeCompare(b, "pt-BR")));
   desenharBancos();
+  importarSozinho();
 }
 // ---------- Bancos: lista de TÓPICOS da matéria (o banco vira filtro) ----------
 const topicosPorMateria = new Map();   // idm -> { linhas, bs }
