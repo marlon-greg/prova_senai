@@ -11,6 +11,8 @@ import { desenharPerfil, painelSimulacao, lerSimulacao, provasSimuladas, RESUMO_
 import { iniciarAbas, definirAbasVisiveis, irParaAba, abaAtual } from "./aluno-nav.js";
 import { desenharTurma } from "./aluno-social.js";
 import { desenharRecompensas } from "./aluno-recompensas.js";
+// pausa do banheiro e atualização pedida pelo professor: enquanto valem, nada conta como saída
+let pausa = 0, timerPausa = null, voltandoAte = 0, recarregando = false;
 let simulacao = false;   // equipe vendo a página como aluno (?simular=1): nada é gravado
 import { lerGamificacao, GAMI_PADRAO } from "./common.js?v=20261208a";
 let gami = { ...GAMI_PADRAO };   // o que está ligado na gamificação (config/gamificacao)
@@ -83,7 +85,7 @@ function mostrar(id) {
   document.body.classList.toggle("com-sql", id === "telaQuestao" && !!tentativa?.questoesIds?.some(q => ["sql", "web", "diagrama"].includes(questoes[q]?.tipo)));   // Bancada SQL e diagramas: tela mais larga
   if (id !== "telaQuestao") { esconderSobreposicao(); $("#painelConsulta").classList.remove("aberto"); }
   if (id !== "telaFim") pararOuvinteFim();
-  if (id !== "telaQuestao") { pararOuvinteProva(); try { pararTimerFora(); foraDaProva = false; if (pararVigia) { pararVigia(); pararVigia = null; } } catch { /* ainda carregando o módulo */ } }
+  if (id !== "telaQuestao") { pararOuvinteProva(); try { limparPausa(); pararTimerFora(); foraDaProva = false; if (pararVigia) { pararVigia(); pararVigia = null; } } catch { /* ainda carregando o módulo */ } }
   if (id !== "telaInicio") pararFala();
   atualizarBanner();
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -164,6 +166,9 @@ aoMudarLogin(async user => {
   await carregarAcessibilidade(id.email, true);
   gami = await lerGamificacao();
   await listarProvas();
+  // a página foi atualizada pelo professor: volta direto para a prova
+  const volta = JSON.parse(sessionStorage.getItem("recargaDoProfessor") || "null");
+  if (volta?.p) { await abrirProva(volta.p, "continuar"); sessionStorage.removeItem("recargaDoProfessor"); }
 });
 
 // ---------- acessibilidade ----------
@@ -323,8 +328,8 @@ async function desenharAbasDoPerfil(cq, g) {
 // 📚 Estudos: como o aluno está em cada matéria (média das provas) e onde revisar
 function desenharEstudos(cq) {
   const box = $("#estudosMaterias"), ms = cq?.materias || [];
-  const nota = n => Math.round(n), tom = n => n >= 80 ? "ok" : n >= 60 ? "navy" : "warn";
-  const dica = n => n >= 80 ? "Mandando bem! Continue assim." : n >= 60 ? "No caminho certo. Revise o que errou para subir mais." : "Vale reforçar: revise o gabarito e tire as dúvidas com o professor.";
+  const nota = n => Math.round(n), tom = n => n >= 80 ? "ok" : n >= 50 ? "navy" : "warn";
+  const dica = n => n >= 80 ? "Mandando bem! Continue assim." : n >= 50 ? "No caminho certo. Revise o que errou para subir mais." : "Vale reforçar: revise o gabarito e tire as dúvidas com o professor.";
   box.innerHTML = `<h2>📚 Como você está em cada matéria</h2>
     <p class="pequeno" style="margin-top:0">A média das suas provas em cada matéria. Para estudar uma prova, abra <b>Resultados</b> e toque em <b>Ver resultado</b> (quando o professor liberar o gabarito).</p>
     ${ms.length ? `<div class="estudo-lista">${ms.map(m => {
@@ -611,6 +616,9 @@ async function carregarTentativaBase() {
   limparEstacionadas();
   areaDaProva = "";
   questoes = {}; respostas = {}; tentouEnviar.clear(); rascunhos.clear(); erroEnvio = false;
+  // o que estava digitado e não enviado quando o professor atualizou a página
+  try { Object.entries(JSON.parse(localStorage.getItem("rascunho_" + tentativa.id) || "{}")).forEach(([q, v]) => rascunhos.set(q, v)); localStorage.removeItem("rascunho_" + tentativa.id); }
+  catch (e) { console.warn("rascunho", e); }
   const docsQ = await Promise.all(tentativa.questoesIds.map(q => getDoc(doc(db, "bancos", bancoDaQuestao(q, tentativa.bancoId), "questoes", q))));
   // SQL com parte das tarefas do cenário (prova.sqlPerguntas): só as sorteadas para este aluno
   docsQ.forEach(d => { if (d.exists()) questoes[d.id] = questaoDaTentativa({ id: d.id, ...d.data() }, d.id, tentativa); });
@@ -660,6 +668,8 @@ function ouvirTentativa() {
     const restAntes = tentativa.vidasRestauradasEm?.toMillis?.() || 0, restDepois = novo.vidasRestauradasEm?.toMillis?.() || 0;
     ["trocasDeAba", "trocasDeAbaTotal", "vidasExtras", "minutosExtras", "vidasRestauradasEm", "dicas"].forEach(k => { tentativa[k] = novo[k]; });
     atualizarDica();
+    const rec = novo.recarregarEm?.toMillis?.() || 0;
+    if (rec && !modoTeste) conferirRecarga(rec);
     const vidasDepois = limiteSaidas() - (tentativa.trocasDeAba || 0);
     desenharVidas();
     if (vidasDepois < vidasAntes && conferirPunicao()) return;
@@ -769,9 +779,9 @@ function criarCartaoQuestao(qid, i, unica) {
     if (voltar && !respostas[qid].perdida) marcarSalva(card);
     else travarCartao(card);
   }
-  if (voltar && rascunhos.has(qid)) {   // alterada e não salva (ex.: sem internet ao trocar de questão)
+  if ((voltar || !respostas[qid]) && rascunhos.has(qid)) {   // alterada e não salva (ex.: sem internet ao trocar de questão)
     preencherCartao(card, qid, rascunhos.get(qid));
-    const el = card.querySelector(".q-salva"); el.textContent = "⚠ Alteração ainda não salva."; el.classList.remove("oculto"); el.classList.add("erro-texto");
+    const el = card.querySelector(".q-salva"); if (el) { el.textContent = "⚠ Alteração ainda não salva."; el.classList.remove("oculto"); el.classList.add("erro-texto"); }
   }
   if (respostas[qid]?.perdida) { const fb = card.querySelector(".q-feedback"); fb.className = "q-feedback feedback perdida"; fb.innerHTML = `<span class="icone" aria-hidden="true">⛔</span><div><b>Questão perdida</b> por sair da prova.</div>`; }
   return card;
@@ -919,6 +929,7 @@ function qidEmFoco() {
   return (cards.find(c => c.getBoundingClientRect().bottom > 120) || cards[0])?.dataset.qid || null;
 }
 function atualizarDica() {
+  $("#btnPausa")?.classList.toggle("oculto", !(tentativa && !tentativa.finalizadaEm && limiteSaidas() > 0 && !naoTrava()));
   const b = $("#btnDica"), m = $("#hudMascote"), max = dicasMax(), on = max > 0 && !!tentativa && !tentativa.finalizadaEm;
   if (b) { b.classList.toggle("oculto", !on); if (on) { const r = Math.max(0, max - dicasUsadas()); b.innerHTML = `💡 Dica <b>${r}</b>`; b.title = `Pedir uma dica para a questão (${r} de ${max} para a prova toda)`; } }
   if (m) { m.classList.toggle("clicavel", on); m.title = on ? "Clique para pedir uma dica" : ""; m.setAttribute("aria-hidden", on ? "false" : "true"); if (on) { m.setAttribute("role", "button"); m.tabIndex = 0; } else { m.removeAttribute("role"); m.removeAttribute("tabindex"); } }
@@ -1698,6 +1709,7 @@ const AVISOS = {
   recarregou: ["A página da prova foi fechada ou recarregada", "Isso conta como uma saída da prova e fica registrado para o professor. Clique para voltar.", "Voltar para a prova"],
   sistema:    ["Uma janela do sistema abriu por cima da prova", "Parece a janela das Teclas de Aderência (Shift apertado várias vezes). Desta vez é só um aviso, sem perder vida. Feche a janela do Windows (Não/Cancelar) e clique para voltar.", "Voltar para a prova"],
   extensao:   ["Extensão do navegador detectada", "", "Já desliguei: conferir de novo"],
+  atualizada: ["Página atualizada pelo professor", "Você não perdeu vida. Clique para continuar de onde parou.", "Continuar a prova"],
   reaberta:   ["O professor liberou você de novo", "Suas vidas foram restauradas. Respire fundo e continue com calma. 💪", "Continuar a prova"]
 };
 // "💔 Você perdeu 1 vida. Resta 1 de 3: na próxima, a prova é encerrada."
@@ -1718,7 +1730,7 @@ function mostrarSobreposicao(tipo, texto = null) {
   $("#btnVoltarProva").textContent = botao;
   const placar = tipo === "extensao" ? "" : textoPlacar();
   $("#sobrePlacar").textContent = placar; $("#sobrePlacar").classList.toggle("oculto", !placar);
-  mostrarMascoteAviso($("#sobreMascote"), $("#sobreIcone"), tipo === "perdeu" ? "triste" : tipo === "entrar" || tipo === "reaberta" ? "falando" : "surpreso");
+  mostrarMascoteAviso($("#sobreMascote"), $("#sobreIcone"), tipo === "perdeu" ? "triste" : tipo === "entrar" || tipo === "reaberta" || tipo === "atualizada" ? "falando" : "surpreso");
   $("#sobreposicao").classList.remove("oculto");
   document.body.classList.add("prova-coberta");   // as questões ficam escondidas por baixo
   $("#btnVoltarProva").focus();
@@ -1727,6 +1739,7 @@ function esconderSobreposicao() { $("#sobreposicao").classList.add("oculto"); so
 $("#btnVoltarProva").onclick = () => {
   if (tipoSobreposicao === "extensao") return reconferirExtensoes();
   pedirTelaCheia();   // no clique (gesto do aluno): volta para a tela cheia e trava o teclado de novo
+  voltandoAte = Date.now() + 2500;
   if (foraDaProva && !naoTrava()) { setTimeout(tentarVoltar, 150); return; }   // volta de verdade quando a tela cheia entrar
   esconderSobreposicao();
 };
@@ -1760,7 +1773,7 @@ const temPreviaEmAba = () => !!tentativa?.questoesIds?.some(q => questoes[q]?.ti
 const naPrevia = () => temPreviaEmAba() && Date.now() - previaFocadaEm < 2500;
 let conferindoPrevia = null;
 function saida(motivo, e = null) {
-  if (!emProvaAtiva() || foraDaProva || paginaFechando) return;
+  if (!emProvaAtiva() || foraDaProva || paginaFechando || pausa || recarregando) return;
   // a prova tem prévia em outra aba: espera 1,5 s para saber se o aluno foi para a aba da prévia (aí não é saída)
   if (temPreviaEmAba() && (motivo === "aba" || motivo === "telaCheia") && !e?.semEspera) {
     if (conferindoPrevia) return;
@@ -1862,10 +1875,73 @@ async function fecharTimerFora() {
   return total;
 }
 
+// ---------- ATUALIZAR A PÁGINA (pedido do professor pelo painel): guarda o que está digitado e recarrega sem tirar vida ----------
+async function conferirRecarga(ms) {
+  const chave = "recarga_" + tentativa.id;
+  if (recarregando || ms <= Number(localStorage.getItem(chave) || 0) || agoraServidor() - ms > 3 * 60000) return;
+  recarregando = true;
+  localStorage.setItem(chave, String(ms));
+  sessionStorage.setItem("recargaDoProfessor", JSON.stringify({ t: tentativa.id, p: tentativa.provaId }));
+  toast("🔄 O professor está atualizando a sua página…", "ok");
+  try {
+    if (podeVoltar()) await comLimiteDeTempo(salvarTudo(), 8000).catch(() => {});
+    const guardar = Object.fromEntries(rascunhos);
+    for (const card of [...document.querySelectorAll("#qLista .questao[data-qid]"), ...estacionadas.values()]) {
+      const qid = card.dataset.qid;
+      if ((podeVoltar() || !respostas[qid]) && mudou(card, qid)) guardar[qid] = valorDoCartao(card, qid);
+    }
+    localStorage.setItem("rascunho_" + tentativa.id, JSON.stringify(guardar));
+  } catch (e) { console.warn("atualizar: não guardou o rascunho", e); }
+  location.reload();
+}
+
+// ---------- PAUSA DO BANHEIRO: o aluno pausa sozinho; esconde a prova, o tempo continua e não perde vida (até 10 min) ----------
+const PAUSA_MAX = 10 * 60000;
+function mostrarPausa(desde) {
+  pausa = desde;
+  $("#telaPausa").classList.remove("oculto");
+  document.body.classList.add("prova-coberta");
+  const tick = () => {
+    const resta = Math.ceil((PAUSA_MAX - (agoraServidor() - pausa)) / 1000);
+    if (resta <= 0) { encerrarPausa(); toast("A pausa de 10 minutos acabou: as vidas voltaram a valer.", "erro"); return; }
+    $("#pausaResta").textContent = Math.floor(resta / 60) + ":" + String(resta % 60).padStart(2, "0");
+    $("#pausaProva").textContent = $("#qTimer").classList.contains("oculto") ? "" : "Tempo de prova (continua correndo): " + $("#qTimer").textContent;
+  };
+  clearInterval(timerPausa); timerPausa = setInterval(tick, 500); tick();
+  $("#btnVoltarPausa").focus();
+}
+function limparPausa() {
+  clearInterval(timerPausa); timerPausa = null; pausa = 0;
+  $("#telaPausa")?.classList.add("oculto");
+}
+function encerrarPausa() {
+  if (!pausa) return;
+  const segundos = Math.max(0, Math.round((agoraServidor() - pausa) / 1000));
+  limparPausa();
+  if (!tipoSobreposicao) document.body.classList.remove("prova-coberta");
+  updateDoc(doc(db, "tentativas", tentativa.id), { pausaDesde: null, pausaSegundos: increment(segundos) }).catch(e => console.warn("pausa: não fechou", e));
+}
+$("#btnPausa").onclick = async () => {
+  if (!emProvaAtiva() || foraDaProva || pausa) return;
+  if (!(await confirmar("A prova fica escondida e você NÃO perde vida, por até 10 minutos.\n\nO tempo da prova continua contando e o professor vê a pausa.", { titulo: "🚻 Pausar para ir ao banheiro", ok: "Pausar" }))) return;
+  if (!emProvaAtiva() || foraDaProva) return;
+  try {
+    await comLimiteDeTempo(updateDoc(doc(db, "tentativas", tentativa.id), { pausaDesde: serverTimestamp(), pausas: increment(1) }), 10000);
+  } catch (e) { return toast("Não deu para pausar. " + traduzirErro(e), "erro"); }
+  mostrarPausa(agoraServidor());
+};
+$("#btnVoltarPausa").onclick = () => { voltandoAte = Date.now() + 2500; pedirTelaCheia(); encerrarPausa(); };
+
 // recarregou ou fechou a página no meio da prova: conta como saída (ou continua a saída que já estava aberta)
 function retomarSaida() {
   if (!emProvaAtiva() || naoTrava()) return;
   const desde = tentativa.foraDesde?.toMillis?.();
+  const pd = tentativa.pausaDesde?.toMillis?.();
+  if (pd) {
+    if (agoraServidor() - pd < PAUSA_MAX) return mostrarPausa(pd);
+    updateDoc(doc(db, "tentativas", tentativa.id), { pausaDesde: null }).catch(() => {});
+  }
+  if (!desde && JSON.parse(sessionStorage.getItem("recargaDoProfessor") || "null")?.t === tentativa.id) { mostrarSobreposicao("atualizada"); return; }
   // primeira entrada depois de o professor reabrir (página tinha sido fechada): não conta como saída
   if (!desde && !tentativa.trocasDeAba && Date.now() - (tentativa.reabertaEm?.toMillis?.() || 0) < 10 * 60000) { mostrarSobreposicao("reaberta"); return; }
   if (desde) {
@@ -1895,8 +1971,9 @@ function tentarVoltarOuContar() { if (naoTrava()) { if (foraDaProva) voltouParaP
 // conferência de 1 em 1 s (o foco no material ou um evento perdido não deixam passar a saída)
 setInterval(() => {
   if (!emProvaAtiva()) return;
+  if (pausa || recarregando || Date.now() < voltandoAte) return;
   if (foraDaProva) { tentarVoltarOuContar(); return; }
-  if (tipoSobreposicao === "reaberta") return;   // acabou de ser liberado pelo professor: só conta depois do clique em Continuar
+  if (tipoSobreposicao === "reaberta" || tipoSobreposicao === "atualizada") return;   // acabou de ser liberado pelo professor: só conta depois do clique em Continuar
   if (!document.hasFocus() && !focoNoMaterial()) { if (!naPrevia()) saida("aba"); }
   else if (!naoTrava() && suportaTelaCheia() && !document.fullscreenElement && tipoSobreposicao !== "entrar") { if (temPreviaEmAba() && Date.now() - previaFocadaEm < 6000) mostrarSobreposicao("entrar"); else saida("telaCheia"); }
 }, 1000);
@@ -2099,7 +2176,7 @@ window.addEventListener("offline", atualizarBanner);
 window.addEventListener("online", atualizarBanner);
 
 // avisa antes de fechar/recarregar a aba no meio da prova
-window.addEventListener("beforeunload", e => { if (emProvaAtiva()) { e.preventDefault(); e.returnValue = ""; } });
+window.addEventListener("beforeunload", e => { if (emProvaAtiva() && !recarregando) { e.preventDefault(); e.returnValue = ""; } });
 
 // ---------- resultado ----------
 // observação na questão que o aluno apontou: a resposta do professor (ou o aviso de que ainda vai conferir)
@@ -2152,7 +2229,7 @@ async function verResultado() {
       ${gami.apontamentos && !modoTeste ? `<button type="button" class="discreto mini b-apontar-res" data-qid="${esc(qid)}">🚩 Algo errado nesta questão?</button>` : ""}</details>`;
   });
   const nota = max ? Math.round((total / max) * 1000) / 10 : 0;
-  const notaFinal = tentativa.nota ?? nota, tom = notaFinal >= 70 ? "ok" : notaFinal >= 50 ? "aviso" : "erro";
+  const notaFinal = tentativa.nota ?? nota, tom = notaFinal >= 50 ? "ok" : "erro";
   $("#resResumo").innerHTML = statTiles([{ v: `${notaFinal}<small>/100</small>`, r: "sua nota", tom }, { v: `${certas}<small>/${ids.length}</small>`, r: "questões certas" },
     { v: `${total}<small>/${max}</small>`, r: "pontos" }]);
   // filtro por situação (só aparece quando há o que separar); a impressão mostra todas

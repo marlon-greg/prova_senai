@@ -38,7 +38,7 @@ export function iniciarRelatorios(c) {
   };
 }
 const nota = t => Number.isFinite(Number(t.nota)) && t.nota !== null ? Number(t.nota) : (Number.isFinite(Number(t.notaPrevia)) && t.notaPrevia !== null ? Number(t.notaPrevia) : null);
-const cor = n => n === null ? "" : n < MEDIA_MINIMA ? "rl-ruim" : n < 70 ? "rl-medio" : "rl-bom";
+const cor = n => n === null ? "" : n < MEDIA_MINIMA ? "rl-ruim" : "rl-bom";
 const fmt = n => n === null || n === undefined ? "—" : (Math.round(n * 10) / 10).toLocaleString("pt-BR");
 const media = l => l.length ? l.reduce((s, x) => s + x, 0) / l.length : null;
 
@@ -86,7 +86,7 @@ function dados() {
 const precisa = r => MEDIA_MINIMA * (r.l.length + 1) - r.l.reduce((s, x) => s + x.nota, 0);
 const iniciaisDe = n => String(n || "?").trim().split(/\s+/).filter(Boolean).map((p, i, a) => i === 0 || i === a.length - 1 ? p[0] : "").join("").slice(0, 2).toUpperCase();
 function porTurmaHTML({ porTurma, nomeTurma }) {
-  return [...porTurma].map(([t, ms]) => `<div class="rl-turma"><b>${esc(nomeTurma(t))}</b> ${[...ms].map(([m, l]) => `<span class="chip ${media(l) < MEDIA_MINIMA ? "err" : media(l) < 70 ? "warn" : "ok"}">${esc(m)}: ${fmt(media(l))} · ${pl(l.length, "nota")}</span>`).join("")}</div>`).join("") || `<p class="help">Sem notas com esses filtros.</p>`;
+  return [...porTurma].map(([t, ms]) => `<div class="rl-turma"><b>${esc(nomeTurma(t))}</b> ${[...ms].map(([m, l]) => `<span class="chip ${media(l) < MEDIA_MINIMA ? "err" : "ok"}">${esc(m)}: ${fmt(media(l))} · ${pl(l.length, "nota")}</span>`).join("")}</div>`).join("") || `<p class="help">Sem notas com esses filtros.</p>`;
 }
 // tendência: da primeira para a última prova da matéria
 function tendencia(notas, med) {

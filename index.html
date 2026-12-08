@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@500;600;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261208d">
+<link rel="stylesheet" href="css/style.css?v=20261208j">
 <link rel="stylesheet" href="css/aluno-nav.css">
 <link rel="icon" href="img/senai.svg">
 <script src="js/logo.js"></script>
@@ -123,6 +123,7 @@
               <div class="hud-stat" id="hudVidasBox"><span class="hud-rotulo">Vidas</span><span id="hudVidas" class="hud-vidas oculto" role="status" aria-live="polite"></span></div>
               <div class="hud-stat"><span class="hud-rotulo">Respondidas</span><span id="hudXp" class="hud-xp"></span></div>
               <button type="button" id="btnDica" class="hud-dica oculto"></button>
+              <button type="button" id="btnPausa" class="hud-pausa oculto" title="Esconde a prova para você ir ao banheiro, sem perder vida">🚻 Pausa</button>
               <button type="button" id="btnEncerrar" class="hud-encerrar" title="Encerrar a prova agora: o que não foi respondido fica em branco">Encerrar prova</button>
               <div class="hud-stat hud-agora"><span class="hud-rotulo">Agora</span><span id="hudRelogio" class="hud-relogio" title="Data e hora atuais"></span></div>
               <div class="hud-stat" id="hudTempoBox"><span class="hud-rotulo">Tempo</span><span id="qTimer" class="timer oculto" title="Tempo restante"></span></div>
@@ -207,8 +208,28 @@
     <button id="btnVoltarProva" class="grande">Voltar para a prova</button>
   </div>
 </div>
+<!-- pausa do banheiro: paisagem por cima de tudo -->
+<div id="telaPausa" class="tela-pausa oculto" role="alertdialog" aria-modal="true" aria-labelledby="pausaTitulo">
+  <svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <rect width="1200" height="700" fill="#bfe3f7"/>
+    <circle cx="930" cy="150" r="72" fill="#ffd76a"/>
+    <g fill="#fff"><ellipse cx="240" cy="140" rx="95" ry="34"/><ellipse cx="300" cy="120" rx="70" ry="34"/><ellipse cx="660" cy="220" rx="80" ry="28"/></g>
+    <path d="M0 470 Q220 300 470 450 T900 430 T1200 400 V700 H0Z" fill="#8fc98a"/>
+    <path d="M0 560 Q300 440 620 560 T1200 520 V700 H0Z" fill="#5fae6a"/>
+    <path d="M0 640 Q400 580 800 650 T1200 630 V700 H0Z" fill="#3f8f55"/>
+    <g fill="#2f6f45"><path d="M150 560 l38-95 38 95z"/><path d="M215 580 l30-76 30 76z"/><path d="M990 545 l40-100 40 100z"/></g>
+  </svg>
+  <div class="pausa-caixa">
+    <h2 id="pausaTitulo">🚻 Prova em pausa</h2>
+    <p>Pode ir tranquilo: você não perde vida.</p>
+    <p class="pausa-resta" id="pausaResta" role="timer">10:00</p>
+    <p class="pequeno">de pausa restante</p>
+    <p class="pequeno" id="pausaProva"></p>
+    <button type="button" id="btnVoltarPausa" class="grande">Voltar para a prova</button>
+  </div>
+</div>
 <!-- sem conexão / resposta não enviada -->
 <div id="bannerConexao" class="banner-conexao oculto" role="alert"></div>
-<script type="module" src="js/aluno.js?v=20261208f"></script>
+<script type="module" src="js/aluno.js?v=20261208j"></script>
 </body>
 </html>

@@ -3170,6 +3170,14 @@ function vidasDe(t) {
   const extras = Math.max(0, Number(t.vidasExtras || 0)), lim = base + extras, usadas = Math.min(lim, t.trocasDeAba || 0);
   return { base, extras, lim, usadas, restam: lim - usadas };
 }
+// "🚻 pausado" enquanto está no banheiro e quantas pausas já fez
+function pausaHTML(t) {
+  const n = Number(t?.pausas || 0);
+  if (!n) return "";
+  const min = Math.round(Number(t.pausaSegundos || 0) / 60), desde = !t.finalizadaEm && t.pausaDesde?.toMillis?.();
+  const agora = desde && Date.now() - desde < 10 * 60000;
+  return ` <span class="pequeno" title="Pausas para ir ao banheiro: ${n} (${min} min no total)">🚻 ${agora ? "<b>pausado agora</b>" : n + "×"}</span>`;
+}
 function coracoesHTML(v) {
   if (!v) return "";
   const max = Math.min(v.lim, 12);
@@ -3183,6 +3191,7 @@ function acoesVidaHTML(l) {
   if (!podeCuidar()) return "";
   const v = vidasDe(l.t), b = [];
   if (!l.t.finalizadaEm) {
+    b.push(`<button class="leve mini" data-recarregar="${l.t.id}" title="Atualiza a página do aluno sem tirar vida">🔄 Atualizar página</button>`);
     if (v) b.push(`<button class="ok mini" data-vrest="${l.t.id}" title="Devolve todas as vidas${l.perdidas ? " e as questões perdidas" : ""}"${v.usadas || l.perdidas ? "" : " disabled"}>${ic("heart", { size: 16 })}Restaurar vidas</button>`,
                   `<button class="leve mini" data-vmais="${l.t.id}" title="Reacende um coração perdido; com todos cheios, dá uma vida a mais">${ic("plus", { size: 16 })}1 vida</button>`,
                   `<button class="leve mini" data-vmenos="${l.t.id}" title="${v.restam > 1 ? "Tira uma vida deste aluno" : "Resta só 1 vida: use Encerrar prova"}"${v.restam > 1 ? "" : " disabled"}>− 1 vida</button>`);
@@ -3205,8 +3214,9 @@ function acoesVidaItens(l) {
     + itemMenu({ i: "lock", t: "Barrar aluno", attrs: `data-barrar="${l.t.id}" title="Encerra a prova deste aluno e impede que ele abra de novo"` });
   const encerrar = extrasEntrada + itemMenu({ i: "lock", t: "Encerrar prova", attrs: `data-encerrar="${l.t.id}" title="Encerra a prova só deste aluno, com as respostas já enviadas"` });
   const tempo = Number(resDados.prova.tempoMinutos) > 0 ? itemMenu({ i: "plus", t: "+ tempo", attrs: `data-tempo="${l.t.id}" title="Dá mais minutos só para este aluno"` }) : "";
-  if (!v) return tempo + encerrar + itemSinais(l);
-  return itemMenu({ i: "heart", t: "Restaurar vidas", attrs: `data-vrest="${l.t.id}" title="Devolve todas as vidas${l.perdidas ? " e as questões perdidas" : ""}"${v.usadas || l.perdidas ? "" : " disabled"}` })
+  const atualizar = itemMenu({ i: "unlock", t: "Atualizar página", attrs: `data-recarregar="${l.t.id}" title="Atualiza a página do aluno sem tirar vida"` });
+  if (!v) return atualizar + tempo + encerrar + itemSinais(l);
+  return atualizar + itemMenu({ i: "heart", t: "Restaurar vidas", attrs: `data-vrest="${l.t.id}" title="Devolve todas as vidas${l.perdidas ? " e as questões perdidas" : ""}"${v.usadas || l.perdidas ? "" : " disabled"}` })
     + itemMenu({ i: "plus", t: "+1 vida", attrs: `data-vmais="${l.t.id}" title="Reacende um coração perdido; com todos cheios, dá uma vida a mais"` })
     + itemMenu({ i: "x", t: "−1 vida", attrs: `data-vmenos="${l.t.id}" title="${v.restam > 1 ? "Tira uma vida deste aluno" : "Resta só 1 vida: use Encerrar prova"}"${v.restam > 1 ? "" : " disabled"}` })
     + tempo + encerrar + itemSinais(l);
@@ -3221,7 +3231,21 @@ function ligarAcoesVida(raiz) {
   raiz.querySelectorAll("[data-tempo]").forEach(b => b.onclick = () => maisTempo(achar(b.dataset.tempo)));
   raiz.querySelectorAll("[data-sinais]").forEach(b => b.onclick = () => apagarSinais(achar(b.dataset.sinais)));
   raiz.querySelectorAll("[data-liblogin]").forEach(b => b.onclick = () => liberarLogin(achar(b.dataset.liblogin)));
+  raiz.querySelectorAll("[data-recarregar]").forEach(b => b.onclick = () => atualizarPaginas([achar(b.dataset.recarregar)]));
   raiz.querySelectorAll("[data-barrar]").forEach(b => b.onclick = () => barrarAluno(achar(b.dataset.barrar)));
+}
+// manda a página do aluno recarregar sozinha (js/aluno.js, conferirRecarga): sem tirar vida
+async function atualizarPaginas(ls) {
+  ls = ls.filter(l => l && !l.t.finalizadaEm);
+  if (!ls.length) return toast("Nenhum aluno com a prova em andamento.", "erro");
+  const quem = ls.length === 1 ? `a página de ${ls[0].t.nome || ls[0].t.email}` : `a página dos ${ls.length} alunos com a prova em andamento`;
+  if (!(await confirmar(`Atualizar ${quem}?\n\nNão tira vida e guarda o que está digitado. O aluno precisa clicar em Continuar a prova.`, { titulo: "🔄 Atualizar página", ok: "Atualizar" }))) return;
+  try {
+    const lote = writeBatch(db);
+    ls.forEach(l => lote.update(doc(db, "tentativas", l.t.id), { recarregarEm: serverTimestamp() }));
+    await lote.commit();
+    toast("Pedido de atualização enviado 🔄", "ok");
+  } catch (e) { toast("Não foi possível atualizar. " + traduzirErro(e), "erro"); console.error(e); }
 }
 // questões perdidas por sair da prova (respostas com perdida: true): o professor pode devolver
 const perdidasDe = id => Object.entries(cacheTent.get(id)?.resp || {}).filter(([, r]) => r?.perdida === true).map(([q]) => q);
@@ -3472,7 +3496,7 @@ async function reabrirProva(l) {
     const dados = { finalizadaEm: null, encerradaPor: deleteField(), indiceAtual: 0, trocasDeAba: 0, trocasDeAbaTotal: increment(l.t.trocasDeAba || 0),
       tempoTotalSegundos: deleteField(), acertos: deleteField(), totalQuestoes: deleteField(), nota: deleteField(), notaPrevia: null, aguardandoCorrecao: 0,
       reabertaEm: serverTimestamp(), reabertaPor: eu.email, vidasRestauradasEm: serverTimestamp(), vidasRestauradasPor: eu.email,
-      foraDesde: null, fora: false, foraCobradas: 0 };   // sem isto o timer de volta cobra todo o tempo fechado e encerra de novo
+      foraDesde: null, fora: false, foraCobradas: 0, pausaDesde: null };   // sem isto o timer de volta cobra todo o tempo fechado e encerra de novo
     if (temTempo) {
       const ini = l.t.iniciadaEm?.toMillis?.() || Date.now(), fimNovo = Date.now() + min * 60000;
       dados.minutosExtras = Math.max(0, Math.ceil((fimNovo - ini) / 60000) - Number(p.tempoMinutos));
@@ -3501,6 +3525,7 @@ function chipSituacao(l) {
 function extrasSituacao(l) {
   const v = vidasDe(l.t), x = [];
   if (v && !l.t.finalizadaEm) x.push(coracoesHTML(v));
+  if (l.t.pausas) x.push(pausaHTML(l.t));
   if (l.temSinal) x.push(sinaisHTML(l.sinais));
   if (l.perdidas) x.push(`<span>${pl(l.perdidas, "perdida")}</span>`);
   const temasRec = temasDoAlunoNaRec(resDados?.prova, l.t.email);
@@ -3518,7 +3543,8 @@ function atalhosLinha(l) {
   if (l.t.finalizadaEm) return bt("data-reabrir", "🔓 Reabrir prova", "Volta a prova para o aluno continuar de onde parou");
   const v = vidasDe(l.t);
   return (v ? bt("data-vrest", "❤️ Restaurar", "Devolve todas as vidas", !(v.usadas || l.perdidas)) + bt("data-vmais", "+1 vida", "Dá ou reacende uma vida") : "")
-    + (Number(resDados.prova.tempoMinutos) > 0 ? bt("data-tempo", "⏱ + tempo", "Mais minutos só para este aluno") : "");
+    + (Number(resDados.prova.tempoMinutos) > 0 ? bt("data-tempo", "⏱ + tempo", "Mais minutos só para este aluno") : "")
+    + bt("data-recarregar", "🔄 Atualizar", "Atualiza a página do aluno sem tirar vida");
 }
 function tabelaHTML(lista, prefixo) {
   return `<div class="tabela sem-borda tabela-alunos"><table><thead><tr><th>Aluno</th><th>Situação</th><th>Acertos</th><th>Nota</th><th><span class="sr-only">Ações</span></th></tr></thead><tbody>` +
@@ -3529,7 +3555,7 @@ function tabelaHTML(lista, prefixo) {
       return `<tr><td><span class="aluno-celula"><span class="avatar-p">${esc(iniciais(l.t.nome || l.t.email))}</span><span class="ac-texto"><b>${esc(l.t.nome || l.t.email)}</b><span>${esc(l.t.email)}</span>${obsAda ? ` <span class="tag nota" title="${obsAda} adaptação(ões) registrada(s)">♿</span>` : ""}</span></span></td>
       <td>${chipSituacao(l)}${extrasSituacao(l)}</td>
       <td class="res-acertos" title="Início: ${esc(dataBR(l.t.iniciadaEm))} · tempo: ${esc(fmtTempo(l.tempo))}">${acertos} de ${l.itens.length}</td>
-      <td><span class="res-nota ${l.nota >= 60 ? "boa" : "baixa"}"${fechada ? ` title="${esc(fechada)}"` : ""}>${String(l.nota).replace(".", ",")}</span>${textoConvertida(resDados.prova, l.t.email, l.nota) ? `<br><span class="pequeno" title="${tipoRec(resDados.prova, l.t.email)}: nota final">→ <b>${textoConvertida(resDados.prova, l.t.email, l.nota)}</b> (${tipoRec(resDados.prova, l.t.email)})</span>` : ""}</td>
+      <td><span class="res-nota ${l.nota >= 50 ? "boa" : "baixa"}"${fechada ? ` title="${esc(fechada)}"` : ""}>${String(l.nota).replace(".", ",")}</span>${textoConvertida(resDados.prova, l.t.email, l.nota) ? `<br><span class="pequeno" title="${tipoRec(resDados.prova, l.t.email)}: nota final">→ <b>${textoConvertida(resDados.prova, l.t.email, l.nota)}</b> (${tipoRec(resDados.prova, l.t.email)})</span>` : ""}</td>
       <td class="td-acoes"><span class="atalhos-linha">${atalhosLinha(l)}</span> <button class="leve mini" data-ver="${l.t.id}">${ic("eye", { size: 16 })}Ver</button> ${itens ? menuHTML({ aria: `Mais ações: ${l.t.nome || l.t.email}`, itensHTML: itens }) : ""}</td></tr>`;
     }).join("") + `</tbody></table></div>`;
 }
@@ -3548,6 +3574,7 @@ function desenharResultados() {
   $("#resAcoes").classList.remove("oculto");
   { const andando = resDados.linhas.filter(l => !l.t.finalizadaEm).length, be = $("#btnEncerrarTodas");
     be.classList.toggle("oculto", !podeCuidar() || !andando); be.textContent = `⛔ Encerrar todas (${andando})`;
+    $("#btnAtualizarTodas").classList.toggle("oculto", !podeCuidar() || !andando);
     $("#btnTempoTodas").classList.toggle("oculto", !podeCuidar() || !andando || !(Number(resDados.prova.tempoMinutos) > 0)); }
   $("#resResumo").innerHTML = statTiles([{ v: String(media).replace(".", ","), r: "média da turma" }, { v: `${fin.length} / ${linhas.length}`, r: "finalizaram" },
     { v: revisar, r: "respostas a revisar", tom: revisar ? "aviso" : "" }, { v: comSinal, r: "com sinais de aba, tela cheia ou colar", tom: comSinal ? "erro" : "" }]);
@@ -3611,7 +3638,7 @@ function verAluno(id, rolar = true) {
   }
   const lim = limiteSaidas(resDados.prova);
   box.innerHTML = `<div class="card"><div class="linha"><h2 style="flex:3">${l.t.teste ? "🧪 " : ""}${esc(l.t.nome || l.t.email)} — ${l.nota}/100 (${l.pts} de ${l.max} pontos)${textoConvertida(resDados.prova, l.t.email, l.nota) ? ` → ${textoConvertida(resDados.prova, l.t.email, l.nota)} (${tipoRec(resDados.prova, l.t.email)})` : ""}</h2><button class="leve mini" id="btnPDFAluno" style="flex:0 0 auto">PDF deste aluno</button></div>
-    ${vidasDe(l.t) || podeEditar() ? `<div class="linha acoes detalhe-vidas">${vidasDe(l.t) ? `<span>Vidas: ${coracoesHTML(vidasDe(l.t))}</span>` : ""}${acoesVidaHTML(l)}</div>` : ""}
+    ${vidasDe(l.t) || podeEditar() ? `<div class="linha acoes detalhe-vidas">${vidasDe(l.t) ? `<span>Vidas: ${coracoesHTML(vidasDe(l.t))}${pausaHTML(l.t)}</span>` : ""}${acoesVidaHTML(l)}</div>` : ""}
     ${temasDoAlunoNaRec(resDados.prova, l.t.email) ? `<p class="pequeno"><b>Temas da recuperação dele:</b> ${temasDoAlunoNaRec(resDados.prova, l.t.email).map(esc).join(" · ")}</p>` : ""}<p class="pequeno">Tempo total: <b>${fmtTempo(l.tempo)}</b> · ${sinaisHTML(l.sinais)}${lim ? ` · vidas perdidas <b>${l.sinais.abas}</b>${l.t.vidasRestauradas ? ` · restauradas ${l.t.vidasRestauradas}×` : ""}` : ""}${l.t.reabertaEm ? ` · <span class="tag nota">↩ reaberta por ${esc(l.t.reabertaPor || "professor")}</span>` : ""}
       ${l.t.encerradaPor === "trocasDeAba" ? ` · <span class="tag erro">⛔ encerrada: limite de saídas atingido</span>` : ""}${l.t.encerradaPor === "professor" ? ` · <span class="tag erro">⛔ encerrada pelo professor</span>` : ""}${l.t.encerradaPor === "aluno" ? ` · <span class="tag aviso">⏹ o aluno encerrou com questões em branco</span>` : ""}${l.perdidas ? ` · <span class="tag erro">⛔ ${l.perdidas} questão(ões) perdida(s)</span>` : ""}</p>` + l.itens.map(x => {
     const rapida = x.r !== undefined && !x.perdida && typeof x.segundos === "number" && x.segundos < RAPIDO;
@@ -3763,6 +3790,7 @@ async function carregarSaidasDetalhe(tentativaId, l) {
   });
 }
 // mais tempo para todos que estão fazendo a prova agora (cada um conta do próprio início; quem ainda não começou já terá o tempo inteiro)
+$("#btnAtualizarTodas").onclick = () => resDados && atualizarPaginas(resDados.linhas);
 $("#btnTempoTodas").onclick = async () => {
   if (!resDados) return;
   const ls = resDados.linhas.filter(l => !l.t.finalizadaEm);

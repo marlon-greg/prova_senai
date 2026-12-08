@@ -358,6 +358,16 @@ service cloud.firestore {
     // TIMER DE VOLTA (aluno): fora da prova, perde 1 vida a cada prova.segundosVolta s (padrão 5).
     // foraDesde só nasce com a hora do servidor; enquanto está fora, as vidas cobradas (foraCobradas) só sobem, e cada uma
     // aumenta trocasDeAba; para apagar foraDesde (voltou), tudo o que o tempo fora deve precisa estar cobrado (folga de 1).
+    // pausa do banheiro: o início é sempre a hora do servidor e cada pausa nova conta em "pausas"
+    function pausaOk() {
+      let antes = resource.data.get('pausaDesde', null);
+      let depois = request.resource.data.get('pausaDesde', null);
+      let n = resource.data.get('pausas', 0);
+      let m = request.resource.data.get('pausas', 0);
+      return depois == antes ? m == n
+        : depois == null ? m == n
+        : (antes == null && depois == request.time && m == n + 1);
+    }
     function timerDeVoltaOk() {
       let antes = resource.data.get('foraDesde', null);
       let depois = request.resource.data.get('foraDesde', null);
@@ -430,7 +440,9 @@ service cloud.firestore {
                  ['finalizadaEm', 'indiceAtual', 'trocasDeAba',
                   'saidasTelaCheia', 'tentativasColar', 'tempoTotalSegundos',
                   'encerradaPor', 'trocasDeAbaTotal',
-                  'atalhosBloqueados', 'textoInjetado', 'extensoes', 'vistoEm', 'sessao', 'foraDesde', 'foraCobradas', 'fora'])
+                  'atalhosBloqueados', 'textoInjetado', 'extensoes', 'vistoEm', 'sessao', 'foraDesde', 'foraCobradas', 'fora',
+                  'pausaDesde', 'pausas', 'pausaSegundos'])
+            && pausaOk()
             // sessão única: o aluno só grava o computador quando não há nenhum (o professor apaga em "Liberar login")
             && (!('sessao' in request.resource.data.diff(resource.data).affectedKeys()) || resource.data.get('sessao', null) == null)
             && (!('vistoEm' in request.resource.data.diff(resource.data).affectedKeys()) || request.resource.data.vistoEm == request.time)
@@ -442,7 +454,7 @@ service cloud.firestore {
            // e cuida das VIDAS do aluno: restaurar, dar vida extra, reabrir a prova (ex.: aluno com TEA) e apagar sinais registrados por engano
         || (professor()
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
-                 ['sessao', 'foraDesde', 'foraCobradas', 'fora', 'obsAcessibilidade',
+                 ['sessao', 'foraDesde', 'foraCobradas', 'fora', 'obsAcessibilidade', 'recarregarEm', 'pausaDesde',
                   'nota', 'notaMaxima', 'corrigidaEm', 'corrigidaPor',
                   'acertos', 'totalQuestoes', 'notaPrevia', 'aguardandoCorrecao',
                   'trocasDeAba', 'trocasDeAbaTotal', 'vidasExtras', 'vidasRestauradas', 'vidasRestauradasEm',
@@ -454,7 +466,7 @@ service cloud.firestore {
                  ['trocasDeAba', 'trocasDeAbaTotal', 'vidasExtras', 'vidasRestauradas', 'vidasRestauradasEm',
                   'vidasRestauradasPor', 'finalizadaEm', 'encerradaPor', 'indiceAtual', 'tempoTotalSegundos',
                   'minutosExtras', 'reabertaEm', 'reabertaPor', 'acertos', 'totalQuestoes', 'nota', 'notaPrevia', 'aguardandoCorrecao',
-                  'saidasTelaCheia', 'tentativasColar', 'foraDesde', 'foraCobradas', 'fora', 'sessao', 'obsAcessibilidade']))
+                  'saidasTelaCheia', 'tentativasColar', 'foraDesde', 'foraCobradas', 'fora', 'sessao', 'obsAcessibilidade', 'recarregarEm', 'pausaDesde']))
            // equipe: a própria tentativa de teste
         || (equipe() && resource.data.get('teste', false) == true && resource.data.uid == uid())
         || (professor() && resource.data.get('simulado', false) == true);
