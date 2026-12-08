@@ -6,6 +6,7 @@
 export const ABAS = [
   { id: "somativas", e: "📝", t: "Somativas" },
   { id: "resultados", e: "📊", t: "Resultados" },
+  { id: "notas", e: "📒", t: "Notas" },
   { id: "estudos", e: "📚", t: "Estudos" },
   { id: "turma", e: "👥", t: "Turma" },
   { id: "perfil", e: "👤", t: "Perfil" }

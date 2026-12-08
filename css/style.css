@@ -2840,3 +2840,51 @@ button.sp-rec:hover { background:#fdefc8; color:#7a5200; transform:none; box-sha
 .pausa-caixa h2, .pausa-caixa p { margin:0 0 8px; color:#1f2937; }
 .pausa-resta { font-size:2.6em; font-weight:700; font-variant-numeric:tabular-nums; }
 .atalhos-linha { display:inline-flex; flex-wrap:wrap; justify-content:flex-end; gap:4px; vertical-align:middle; margin-right:4px; }
+
+/* ---------- aba Notas ---------- */
+.nt-filtros { display:flex; flex-wrap:wrap; gap:var(--sp-3); align-items:end; }
+.nt-filtros > div { flex:1 1 180px; }
+.nt-acoes { display:flex; flex-wrap:wrap; gap:var(--sp-2); margin-top:var(--sp-3); }
+.nt-estado { margin:var(--sp-3) 0; }
+.nt-rolagem { overflow-x:auto; }
+.nt-tabela { width:100%; border-collapse:collapse; }
+.nt-tabela th, .nt-tabela td { padding:6px 8px; border-bottom:1px solid var(--borda); text-align:center; vertical-align:middle; }
+.nt-tabela th small { display:block; font-weight:400; color:var(--suave); }
+.nt-tabela tbody th { text-transform:none; letter-spacing:0; font-size:14px; color:var(--texto); }
+.nt-tabela tbody th, .nt-tabela thead th:first-child { text-align:left; position:sticky; left:0; background:var(--cartao); z-index:1; min-width:150px; }
+.nt-cel input { width:72px; text-align:center; margin:0; }
+.nt-cel input::placeholder { color:var(--texto); opacity:1; }
+.nt-cel input.baixa, .nt-cel input.baixa::placeholder, .nt-media.baixa, .nt-baixa { color:var(--erro-texto); }
+.nt-cel.manual input { background:var(--ambar-claro); border-color:var(--ambar); }
+.nt-cel small { display:block; font-size:11px; color:var(--suave); min-height:14px; }
+.nt-media { font-weight:700; font-size:1.1em; }
+.nt-media.boa, .nt-boa { color:var(--ok-texto); }
+.nt-rec { display:flex; justify-content:space-between; gap:var(--sp-3); align-items:center; flex-wrap:wrap; padding:var(--sp-2) 0; border-bottom:1px solid var(--borda); }
+.nt-modelos { display:flex; flex-wrap:wrap; gap:var(--sp-2); }
+.nt-barra { display:flex; border-radius:8px; overflow:hidden; background:var(--trilho); min-height:28px; }
+.nt-barra span { color:#fff; font-size:12px; padding:6px 4px; text-align:center; white-space:nowrap; overflow:hidden; min-width:0; }
+.nt-av { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:var(--sp-2) 0; border-bottom:1px solid var(--borda); }
+.nt-av input, .nt-av select { margin:0; width:auto; }
+.nt-av [data-c="sigla"] { width:80px; }
+.nt-av [data-c="nome"] { flex:1 1 180px; }
+.nt-av select { max-width:100%; }
+.nt-peso b { display:inline-block; min-width:34px; text-align:center; }
+.nt-sim { display:flex; flex-wrap:wrap; gap:var(--sp-2); }
+.nt-sim input { width:80px; }
+.bn-cartoes { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:var(--sp-3); }
+.bn-cartao { display:flex; flex-direction:column; align-items:flex-start; gap:4px; text-align:left; background:var(--cor); color:#fff; border:0; border-radius:14px; padding:var(--sp-4); white-space:normal; }
+.bn-cartao:hover { background:var(--cor); filter:brightness(1.08); }
+.bn-cartao b { font-size:2.2em; line-height:1; }
+.bn-mat { font-weight:700; }
+.bn-per, .bn-sit { font-size:13px; opacity:.92; }
+.bn-topo { display:flex; gap:var(--sp-4); align-items:center; flex-wrap:wrap; margin-bottom:var(--sp-3); }
+.bn-anel { --c:var(--desligado); width:130px; height:130px; border-radius:50%; flex:0 0 auto; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  background:radial-gradient(closest-side, var(--cartao) 78%, transparent 79%), conic-gradient(var(--c) calc(var(--p) * 1%), var(--trilho) 0); }
+.bn-anel.boa { --c:var(--ok); } .bn-anel.baixa { --c:var(--erro); }
+.bn-anel b { font-size:2em; line-height:1; } .bn-anel span { font-size:12px; color:var(--suave); }
+.bn-lista { list-style:none; padding:0; margin:0 0 var(--sp-3); }
+.bn-lista li { padding:var(--sp-3) 0; border-bottom:1px solid var(--borda); }
+.bn-l1 { display:flex; justify-content:space-between; gap:var(--sp-3); }
+.bn-nota { font-weight:700; white-space:nowrap; } .bn-nota.boa { color:var(--ok-texto); } .bn-nota.baixa { color:var(--erro-texto); } .bn-nota.off { color:var(--suave); font-weight:400; }
+.bn-trilho { height:8px; border-radius:99px; background:var(--trilho); margin:6px 0; overflow:hidden; }
+.bn-trilho span { display:block; height:100%; } .bn-trilho span.boa { background:var(--ok); } .bn-trilho span.baixa { background:var(--erro); }

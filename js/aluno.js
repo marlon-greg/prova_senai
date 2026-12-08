@@ -23,6 +23,7 @@ import { topicosDaProva, htmlConhecimentos, rotuloTec, nivelK } from "./plano-cu
 import { criteriosDaProva, NIVEIS_RUBRICA, carregarCriteriosOficiais } from "./plano-ensino.js?v=20261116a";
 import { toolbar, collapsible, vazio, statTiles, chips } from "./ui.js";
 import { completar, aplicarVisual, mesclarQuestao } from "./acessibilidade.js";
+import { desenharNotasAluno } from "./aluno-notas.js?v=20261208a";
 import { textoRespostaSql, questaoDaTentativa } from "../servidor/sql-correcao.js?v=20261127a";
 import { montarBancada } from "./workbench.js?v=20261127b";
 import { montarBancadaWeb } from "./bancada-web.js?v=20261125a";
@@ -313,9 +314,9 @@ async function listarProvas() {
 let cqAtual = null;   // conquistas calculadas (Estudos, Turma, Recompensas)
 const gamiTurma = () => simulacao ? { ...gami, personagem: true, social: true, socialNotas: true, socialReal: gami.social } : gami;
 function prepararAbas() {
-  iniciarAbas({ aoMudar: id => { if (id === "turma" && cqAtual) desenharTurma($("#turmaMural"), { eu, cq: cqAtual, gami: gamiTurma(), simulacao }); } });
+  iniciarAbas({ aoMudar: id => { if (id === "notas" && !modoTeste && !simulacao) desenharNotasAluno($("#notasAluno"), eu?.email); if (id === "turma" && cqAtual) desenharTurma($("#turmaMural"), { eu, cq: cqAtual, gami: gamiTurma(), simulacao }); } });
   const g = gamiTurma();
-  definirAbasVisiveis(modoTeste ? ["resultados"] : ["resultados", "estudos", ...(g.social ? ["turma"] : []), ...(g.conquistas || g.personagem ? ["perfil"] : [])]);
+  definirAbasVisiveis(modoTeste ? ["resultados"] : ["resultados", ...(simulacao ? [] : ["notas"]), "estudos", ...(g.social ? ["turma"] : []), ...(g.conquistas || g.personagem ? ["perfil"] : [])]);
 }
 // depois das conquistas: perfil, recompensas, estudos e (se a aba estiver aberta) o mural
 async function desenharAbasDoPerfil(cq, g) {

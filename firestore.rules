@@ -557,6 +557,21 @@ service cloud.firestore {
       allow create, update: if professor() || (aluno() && souEu() && (resource == null || resource.data.email == email().lower()));
       allow delete: if professor();
     }
+    // ---------- NOTAS (média por turma + matéria + semestre) ----------
+    // configuração, notas digitadas e histórico: só professor. O aluno lê APENAS o próprio boletim, e só se liberado.
+    match /notas/{n} {
+      allow read, write: if professor();
+      match /alunos/{a} { allow read, write: if professor(); }
+      match /historico/{h} {
+        allow read: if professor();
+        allow create: if professor() && request.resource.data.por.lower() == email().lower() && request.resource.data.em == request.time;
+      }
+    }
+    match /boletins/{em}/materias/{n} {
+      allow read: if professor() || (eu(em) && resource.data.liberado == true);
+      allow write: if professor();
+    }
+
     // ações de recuperação do professor (orientação, outra explicação, divulgação de conteúdo); a turma lê as dela
     match /recuperacoes/{id} {
       allow read: if equipe() || naTurma(resource.data.turmaId) || (logado() && email().lower() in resource.data.get('alunos', []));
