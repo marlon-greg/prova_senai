@@ -1921,10 +1921,17 @@ function limparPausa() {
 }
 function encerrarPausa() {
   if (!pausa) return;
+  const pausaInicioMs = pausa;
   const segundos = Math.max(0, Math.round((agoraServidor() - pausa) / 1000));
   limparPausa();
   if (!tipoSobreposicao) document.body.classList.remove("prova-coberta");
-  updateDoc(doc(db, "tentativas", tentativa.id), { pausaDesde: null, pausaSegundos: increment(segundos) }).catch(e => console.warn("pausa: não fechou", e));
+  // cada ida ao banheiro fica registrada à parte (início em ms e duração em s) para o relatório do professor
+  const ini = pausaInicioMs;
+  const ref = doc(db, "tentativas", tentativa.id);
+  // se a regra do registro por ida ainda não estiver publicada, fecha a pausa sem o registro (nunca deixa a pausa aberta)
+  updateDoc(ref, { pausaDesde: null, pausaSegundos: increment(segundos), pausasLog: arrayUnion({ ini, fim: ini + segundos * 1000, seg: segundos }) })
+    .catch(() => updateDoc(ref, { pausaDesde: null, pausaSegundos: increment(segundos) }))
+    .catch(e => console.warn("pausa: não fechou", e));
 }
 $("#btnPausa").onclick = async () => {
   if (!emProvaAtiva() || foraDaProva || pausa) return;

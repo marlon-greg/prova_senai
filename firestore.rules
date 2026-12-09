@@ -364,9 +364,12 @@ service cloud.firestore {
       let depois = request.resource.data.get('pausaDesde', null);
       let n = resource.data.get('pausas', 0);
       let m = request.resource.data.get('pausas', 0);
-      return depois == antes ? m == n
+      // registro de cada ida (pausasLog): só cresce, de uma em uma, e nunca passa do total de pausas
+      let la = resource.data.get('pausasLog', []).size();
+      let lb = request.resource.data.get('pausasLog', []).size();
+      return lb >= la && lb <= la + 1 && lb <= m && (depois == antes ? m == n
         : depois == null ? m == n
-        : (antes == null && depois == request.time && m == n + 1);
+        : (antes == null && depois == request.time && m == n + 1));
     }
     function timerDeVoltaOk() {
       let antes = resource.data.get('foraDesde', null);
@@ -441,7 +444,7 @@ service cloud.firestore {
                   'saidasTelaCheia', 'tentativasColar', 'tempoTotalSegundos',
                   'encerradaPor', 'trocasDeAbaTotal',
                   'atalhosBloqueados', 'textoInjetado', 'extensoes', 'vistoEm', 'sessao', 'foraDesde', 'foraCobradas', 'fora',
-                  'pausaDesde', 'pausas', 'pausaSegundos'])
+                  'pausaDesde', 'pausas', 'pausaSegundos', 'pausasLog'])
             && pausaOk()
             // sessão única: o aluno só grava o computador quando não há nenhum (o professor apaga em "Liberar login")
             && (!('sessao' in request.resource.data.diff(resource.data).affectedKeys()) || resource.data.get('sessao', null) == null)

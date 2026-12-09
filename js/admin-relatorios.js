@@ -2,6 +2,7 @@
 // e desempenho por tópico (o "tema" das questões). desempenhoPorTopico() é a conta que a autoavaliação vai usar (docs/INTEGRACOES.md).
 import { db, esc, $, toast, traduzirErro, corrigir, bancosDaProva, temaDe, semestreDaProva, materiaDaProva, rotuloSemestre, chaveTexto } from "./common.js?v=20261208a";
 import { graficoLinhas, ligarGraficos } from "./graficos.js";
+import { ligarBanheiro, carregarBanheiro } from "./admin-banheiro.js";
 import { imprimir } from "./admin-relatorio-aluno.js";
 import { pl, ajudaHTML, vazio } from "./ui.js";
 import { ic } from "./icones.js";
@@ -16,10 +17,12 @@ let ctx = null, base = null, compBase = null;
 
 // toggle Notas ↔ Comparativo
 function ligarToggle() {
-  const btnN = $("#vistaNotas"), btnC = $("#vistaComp");
-  const pN = $("#painelNotas"), pC = $("#painelComp");
-  btnN.onclick = () => { btnN.classList.add("ativo"); btnC.classList.remove("ativo"); pN.classList.remove("oculto"); pC.classList.add("oculto"); };
-  btnC.onclick = () => { btnC.classList.add("ativo"); btnN.classList.remove("ativo"); pC.classList.remove("oculto"); pN.classList.add("oculto"); carregarComparativo(); };
+  const vistas = [["#vistaNotas", "#painelNotas"], ["#vistaComp", "#painelComp"], ["#vistaBanheiro", "#painelBanheiro"]];
+  vistas.forEach(([b, p]) => { $(b).onclick = () => {
+    vistas.forEach(([b2, p2]) => { $(b2).classList.toggle("ativo", b2 === b); $(p2).classList.toggle("oculto", p2 !== p); });
+    if (b === "#vistaComp") carregarComparativo();
+  }; });
+  ligarBanheiro();
 }
 
 export function iniciarRelatorios(c) {
@@ -52,6 +55,7 @@ export async function carregarRelatorios() {
       return { t, p, email: String(t.email || "").toLowerCase(), nome: t.nome || t.email, nota: notaQueConta(p, t.email, nota(t)), turmaId: p.turmaId || "", semestre: semestreDaProva(p), materia: materiaDaProva(p, bs) || "Sem matéria" };
     });
     base = { provas, turmas: ts, linhas, topicos: null };
+    carregarBanheiro({ provas, turmas: ts, tentativas: tn.docs.map(d => ({ id: d.id, ...d.data() })) });
   } catch (e) { $("#rlConteudo").innerHTML = `<p class="erro-texto">${esc(traduzirErro(e))}</p>`; return; }
   const sel = (el, primeira, vals) => { const a = el.value; el.innerHTML = `<option value="">${primeira}</option>` + vals.map(([v, r]) => `<option value="${esc(v)}">${esc(r)}</option>`).join(""); el.value = vals.some(([v]) => v === a) ? a : ""; };
   sel($("#rlTurma"), "👥 Todas as turmas", base.turmas.filter(t => base.linhas.some(l => l.turmaId === t.id)).map(t => [t.id, t.nome]));

@@ -389,6 +389,7 @@ Um aluno por linha: só o nome completo, nome + e-mail, ou só o e-mail. Dá par
       <div class="vista-toggle">
         <button id="vistaNotas" class="ativo" type="button">📊 Notas</button>
         <button id="vistaComp" type="button">🔀 Comparativo</button>
+        <button id="vistaBanheiro" type="button">🚻 Banheiro</button>
       </div>
       <div id="painelNotas">
       <div class="card">
@@ -406,6 +407,21 @@ Um aluno por linha: só o nome completo, nome + e-mail, ou só o e-mail. Dá par
       </div>
       <div id="rlConteudo" class="lista-grupos"></div>
       </div><!-- /painelNotas -->
+
+      <!-- painel das idas ao banheiro (js/admin-banheiro.js) -->
+      <div id="painelBanheiro" class="oculto">
+        <div class="card">
+          <div class="toolbar">
+            <input type="search" id="bnBusca" placeholder="Pesquisar aluno…" aria-label="Pesquisar aluno">
+            <label class="pf-campo"><span>Turma</span><select id="bnTurma" aria-label="Turma"></select></label>
+            <label class="pf-campo"><span>Prova</span><select id="bnProva" aria-label="Prova"></select></label>
+            <button type="button" class="leve" id="bnCSV">CSV (uma linha por ida)</button>
+            <button type="button" class="leve" id="bnPDF">PDF do relatório</button>
+          </div>
+          <p class="pequeno">Conta as idas à pausa do banheiro e o tempo de cada uma. "Frequente" = em média 2 idas ou mais por prova. Idas anteriores a esta função aparecem só com o total, sem o tempo de cada vez.</p>
+        </div>
+        <div id="bnConteudo" class="lista-grupos"></div>
+      </div>
 
       <!-- painel comparativo -->
       <div id="painelComp" class="oculto">
@@ -527,6 +543,6 @@ Um aluno por linha: só o nome completo, nome + e-mail, ou só o e-mail. Dá par
   </section>
   <section id="telaAviso" class="card centro oculto"><div id="avisoTexto"></div><button type="button" id="btnSairAviso" class="leve">Sair</button></section>
 </main>
-<script type="module" src="js/admin.js?v=20261209a"></script>
+<script type="module" src="js/admin.js?v=20261209b"></script>
 </body>
 </html>
