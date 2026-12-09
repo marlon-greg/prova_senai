@@ -180,13 +180,26 @@ async function darDica(env, usuario, { tentativaId, qid }) {
   if (!q) throw falha("Questão não encontrada.", 404);
   let texto = String(g?.dica || cache?.texto || "").trim();
   if (!texto) {
-    texto = await gerarDicaIA(env, q, g || {});
+    try { texto = await gerarDicaIA(env, q, g || {}); }
+    catch (e) { console.log("dica IA", e.message); throw falha("Não consegui montar a dica agora. Tente de novo em instantes (nenhuma dica foi gasta).", 503); }
     await fs.gravar(`bancos/${b}/dicas/${qid}`, { texto, geradaPor: "ia:" + (env.MODELO || "claude-haiku-5-5") }, "geradaEm").catch(e => console.log("cache da dica", e.message));
   }
-  const nova = { ...dicas, [qid]: { texto, em: new Date().toISOString() } };
-  const ok = await fs.gravarSeVersao(`tentativas/${tentativaId}`, versao, { dicas: nova, dicasUsadas: Object.keys(nova).length });
-  if (!ok) throw falha("Tente de novo (a prova acabou de mudar).", 409);
-  return { texto, restam: max - Object.keys(nova).length };
+  // a tentativa muda o tempo todo (respostas salvas no ir e voltar, vidas, sinais) e a IA leva alguns segundos: se a versão mudou
+  // no meio, relê e tenta de novo (rechecando o limite e a questão) em vez de devolver erro ao aluno
+  let atual = t, ver = versao;
+  for (let i = 0; i < 6; i++) {
+    const ja = atual.dicas || {};
+    if (atual.finalizadaEm) throw falha("A prova já foi finalizada.", 409);
+    if (ja[qid]) return { texto: ja[qid].texto, restam: max - Object.keys(ja).length, repetida: true };
+    if (Object.keys(ja).length >= max) throw falha(`Você já usou as ${max} dicas desta prova.`, 409);
+    const nova = { ...ja, [qid]: { texto, em: new Date().toISOString() } };
+    if (await fs.gravarSeVersao(`tentativas/${tentativaId}`, ver, { dicas: nova, dicasUsadas: Object.keys(nova).length })) return { texto, restam: max - Object.keys(nova).length };
+    await esperar(150 * (i + 1));
+    const novo = await fs.lerComVersao(`tentativas/${tentativaId}`);
+    if (!novo.dados) throw falha("Tentativa não encontrada.", 404);
+    atual = novo.dados; ver = novo.versao;
+  }
+  throw falha("O sistema está ocupado agora. Tente de novo em alguns segundos (nenhuma dica foi gasta).", 503);
 }
 const SISTEMA_DICA = `Você é o mascote de uma prova do SENAI (alunos de 15 a 18 anos, curso técnico). O aluno pediu UMA dica para uma questão.
 Escreva uma dica curta (no máximo 2 frases, até 220 caracteres), em português, tom acolhedor.

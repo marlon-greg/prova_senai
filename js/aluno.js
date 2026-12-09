@@ -963,9 +963,17 @@ async function pedirDica() {
     if (urlCorretor === undefined) { const c = await getDoc(doc(db, "config", "geral")).catch(() => null); urlCorretor = String(c?.data()?.urlCorretor || "").trim(); }
     if (!urlCorretor) throw new Error("as dicas precisam do servidor de correção (avise o professor)");
     const token = await auth.currentUser.getIdToken();
-    const r = await fetch(urlCorretor, { method: "POST", headers: { authorization: "Bearer " + token, "content-type": "application/json" }, body: JSON.stringify({ acao: "dica", tentativaId: tentativa.id, qid }) });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.erro || "erro " + r.status);
+    // erro temporário (servidor ocupado, rede) não gasta a dica: tenta de novo sozinho até 3 vezes
+    let r, d;
+    for (let i = 0; ; i++) {
+      try {
+        r = await fetch(urlCorretor, { method: "POST", headers: { authorization: "Bearer " + token, "content-type": "application/json" }, body: JSON.stringify({ acao: "dica", tentativaId: tentativa.id, qid }) });
+        d = await r.json().catch(() => ({}));
+        if (r.ok || ![409, 429, 500, 502, 503, 504].includes(r.status) || i >= 2 || /já usou|finalizada/.test(d.erro || "")) break;
+      } catch (e) { if (i >= 2) throw e; }
+      await new Promise(res => setTimeout(res, 1200 * (i + 1)));
+    }
+    if (!r?.ok) throw new Error(d?.erro || "erro " + (r?.status || "de conexão"));
     tentativa.dicas = { ...(tentativa.dicas || {}), [qid]: { texto: d.texto } };
     reagirMascote("falando");
     falarHud(`💡 ${esc(d.texto)}`, 15000);
