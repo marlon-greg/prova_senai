@@ -1,5 +1,5 @@
 // 📒 Aba Notas do aluno: lê só boletins/{meu e-mail}/materias (as regras não deixam ler o de mais ninguém).
-import { db, esc, dataCurta } from "./common.js?v=20261208a";
+import { db, esc, dataCurta } from "./common.js?v=20261209a";
 import { collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { br, textoSituacao, SITUACOES_NOTA } from "./notas-calculo.js?v=20261208a";
 import { semestreLongo } from "./ui.js";

@@ -3,7 +3,7 @@
 // notas/{id}/alunos/{chave}  notas digitadas e a nota congelada — só professor
 // notas/{id}/historico/{h}   quem mudou o quê
 // boletins/{email}/materias/{id}  cópia pronta de UM aluno (só ele lê, e só quando liberado)
-import { db, esc, $, toast, confirmar, modal, traduzirErro, materiaDaProva, semestreDaProva, semestreCursoAtual, periodoLetivo, chaveNome, temasDoAlunoNaRec, dataCurta } from "./common.js?v=20261208a";
+import { db, esc, $, toast, confirmar, modal, traduzirErro, materiaDaProva, semestreDaProva, semestreCursoAtual, periodoLetivo, chaveNome, temasDoAlunoNaRec, dataCurta } from "./common.js?v=20261209a";
 import { drawer, statTiles, semestreLongo, vazio, pl } from "./ui.js";
 import { collection, doc, getDoc, getDocs, setDoc, addDoc, deleteDoc, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import * as C from "./notas-calculo.js?v=20261208a";

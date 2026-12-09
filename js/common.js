@@ -250,17 +250,23 @@ export async function questoesDisponiveis(prova, { incluirRevisar = false } = {}
 const PARADAS = new Set("que qual quais como para por com sem uma uns umas dos das nos nas num numa pelo pela pelos pelas sobre entre quando onde quem cujo isso este esta esse essa aquele aquela seu sua seus suas mais menos muito ser sao esta estao tem ter abaixo acima seguinte seguintes correta corretamente certo errado alternativa opcao assinale marque indique responda explique descreva cite exemplo voce".split(" "));
 const normTexto = t => String(t ?? "").normalize("NFD").replace(/\p{M}+/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const palavrasDe = t => new Set(normTexto(t).split(" ").filter(p => p.length >= 3 && !PARADAS.has(p)));
-function parecidos(a, b) {   // fração de itens em comum (sobre o maior conjunto)
+function parecidos(a, b, minimo = 0) {   // fração de itens em comum (sobre o maior conjunto)
   if (!a.size || !b.size) return 0;
-  let n = 0; a.forEach(x => { if (b.has(x)) n++; });
-  return n / Math.max(a.size, b.size);
+  const maior = Math.max(a.size, b.size);
+  if (minimo && Math.min(a.size, b.size) / maior < minimo) return 0;   // nem com tudo em comum chegaria ao mínimo (atalho: mesmo resultado, sem contar)
+  const [p, g] = a.size <= b.size ? [a, b] : [b, a];
+  let n = 0; p.forEach(x => { if (g.has(x)) n++; });
+  return n / maior;
 }
 // mesmo contexto no começo (ex.: "Contexto: a empresa X..."): compara só a pergunta, o que vem depois do trecho igual
-function perguntasParecidas(a, b) {
+// (pa0/pb0 = palavras já calculadas de a e b inteiros: sem o contexto igual no começo, é só reaproveitar; o sorteio compara
+// milhares de pares e refazer a separação em palavras a cada par travava a tela, principalmente no teste da equipe)
+function perguntasParecidas(a, b, pa0 = null, pb0 = null) {
   let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++;
-  if (i >= 40) { const corte = a.lastIndexOf(" ", i); a = a.slice(corte + 1); b = b.slice(corte + 1); }
-  const pa = palavrasDe(a), pb = palavrasDe(b);
-  return pa.size >= 4 && pb.size >= 4 && parecidos(pa, pb) >= 0.6;
+  let pa, pb;
+  if (i >= 40) { const corte = a.lastIndexOf(" ", i); pa = palavrasDe(a.slice(corte + 1)); pb = palavrasDe(b.slice(corte + 1)); }
+  else { pa = pa0 || palavrasDe(a); pb = pb0 || palavrasDe(b); }
+  return pa.size >= 4 && pb.size >= 4 && parecidos(pa, pb, 0.6) >= 0.6;
 }
 // questões geradas por modelo: "Contexto: <empresa, tabelas…>\n\n<pergunta>". Cada contexto troca os nomes (padaria/encomenda,
 // cinema/sessao…), então a MESMA pergunta em dois contextos parecia diferente e caía duas vezes na prova (apontamentos de nov/2026).
@@ -277,17 +283,18 @@ export function gruposDeIrmas(dados) {
   const info = ids.map(id => {
     const q = dados[id] || {}; pai[id] = id;
     const alts = Array.isArray(q.alternativas) ? new Set(q.alternativas.map(normTexto).filter(Boolean)) : new Set();
-    return { id, grupo: String(q.grupo || "").trim().toLowerCase(), alts, txt: normTexto(q.enunciado), molde: moldeDe(q) };
+    const txt = normTexto(q.enunciado);
+    return { id, grupo: String(q.grupo || "").trim().toLowerCase(), alts, txt, pal: palavrasDe(txt), molde: moldeDe(q) };
   });
   for (let i = 0; i < info.length; i++) for (let j = i + 1; j < info.length; j++) {
     const a = info[i], b = info[j], ma = a.molde, mb = b.molde;
     const irmas = (a.grupo && a.grupo === b.grupo)
       || (a.txt && a.txt === b.txt)
-      || (a.alts.size >= 3 && b.alts.size >= 3 && parecidos(a.alts, b.alts) >= 0.75)
-      || perguntasParecidas(a.txt, b.txt)
+      || (a.alts.size >= 3 && b.alts.size >= 3 && parecidos(a.alts, b.alts, 0.75) >= 0.75)
+      || perguntasParecidas(a.txt, b.txt, a.pal, b.pal)
       // mesma pergunta em contextos diferentes (sem os nomes do contexto)
-      || (ma && mb && ma.perg.size >= 3 && mb.perg.size >= 3 && parecidos(ma.perg, mb.perg) >= 0.6)
-      || (ma && mb && ma.alts.size >= 3 && mb.alts.size >= 3 && parecidos(ma.alts, mb.alts) >= 0.75);
+      || (ma && mb && ma.perg.size >= 3 && mb.perg.size >= 3 && parecidos(ma.perg, mb.perg, 0.6) >= 0.6)
+      || (ma && mb && ma.alts.size >= 3 && mb.alts.size >= 3 && parecidos(ma.alts, mb.alts, 0.75) >= 0.75);
     if (irmas) pai[raiz(a.id)] = raiz(b.id);
   }
   const g = {}; ids.forEach(id => g[id] = raiz(id));

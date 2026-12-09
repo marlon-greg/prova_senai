@@ -1,5 +1,5 @@
 // 🔍 Conferir notas: procura incongruências na prova aberta em Resultados. Só mostra, não grava nada.
-import { esc, modal } from "./common.js?v=20261208a";
+import { esc, modal } from "./common.js?v=20261209a";
 
 const limpa = s => String(s ?? "").toLowerCase().normalize("NFD").replace(/\p{M}+/gu, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 const num = n => String(Math.round(n * 100) / 100).replace(".", ",");

@@ -1,7 +1,7 @@
 // Relatório das idas ao banheiro (Relatórios → 🚻 Banheiro): quantas vezes cada aluno pediu a pausa em cada prova e quanto
 // tempo durou cada ida. Cada ida fica em tentativa.pausasLog = [{ ini, fim, seg }] (ms e segundos); pausas = total de idas;
 // pausaDesde = ida em andamento. Tentativas antigas (antes do registro por ida) só têm o total (pausas e pausaSegundos).
-import { esc, $, chaveTexto } from "./common.js?v=20261208a";
+import { esc, $, chaveTexto } from "./common.js?v=20261209a";
 import { imprimir } from "./admin-relatorio-aluno.js";
 
 export const FREQUENTE = 2;   // média de idas por prova a partir da qual o aluno aparece como "frequente"
