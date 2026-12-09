@@ -1115,6 +1115,9 @@ pre.codigo { font-family:var(--fonte-mono); background:#1f2430; color:#e6e9ef; b
 .contador { text-align:right; font-size:.85em; color:var(--suave); margin-top:4px; }
 .acoes-questao { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:24px; }
 .acoes-questao .direita { margin-left:auto; }
+/* ir e voltar: botões compactos, para não estourar as bordas do cartão */
+.acoes-questao { max-width:100%; min-width:0; }
+.acoes-questao :is(button, .btn).grande { min-height:40px; padding:0 var(--sp-4); font-size:15px; min-width:0; max-width:100%; white-space:normal; }
 
 /* ---------- prova: cabeçalho, modo "todas", material de consulta ---------- */
 .q-cabecalho { position:sticky; top:8px; z-index:20; padding:12px 24px; margin-bottom:12px; }
@@ -1322,7 +1325,7 @@ body.sem-mascote .hud-fala { display:none; }
 .alt.sel .alt-letra { background:var(--marinho-2); border-color:var(--marinho-2); }
 .q-rodape { display:flex; align-items:center; justify-content:space-between; gap:12px 24px; flex-wrap:wrap; padding:14px 24px; border-top:1px solid var(--borda); background:#fbfcfe; margin-top:12px; }
 .q-rodape .q-dica { margin:0; flex:1 1 260px; }
-.q-rodape .acoes-questao { margin:0; flex:0 0 auto; }
+.q-rodape .acoes-questao { margin:0; flex:0 1 auto; max-width:100%; min-width:0; }
 .questao .q-feedback:not(.oculto) { margin:0 24px 16px; }
 .questao.enviada .q-cab { background:var(--ok-claro); }
 
