@@ -3174,14 +3174,46 @@ function vidasDe(t) {
   const extras = Math.max(0, Number(t.vidasExtras || 0)), lim = base + extras, usadas = Math.min(lim, t.trocasDeAba || 0);
   return { base, extras, lim, usadas, restam: lim - usadas };
 }
-// "🚻 pausado" enquanto está no banheiro e quantas pausas já fez
+// "🚻 fora há mm:ss" enquanto está no banheiro (contador ao vivo, sem limite para o aluno) e quantas pausas já fez
+const fmtPausa = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+const classePausa = ms => ms >= 15 * 60000 ? "pausa-15" : ms >= 10 * 60000 ? "pausa-10" : ms >= 5 * 60000 ? "pausa-5" : "";
 function pausaHTML(t) {
   const n = Number(t?.pausas || 0);
   if (!n) return "";
   const min = Math.round(Number(t.pausaSegundos || 0) / 60), desde = !t.finalizadaEm && t.pausaDesde?.toMillis?.();
-  const agora = desde && Date.now() - desde < 10 * 60000;
-  return ` <span class="pequeno" title="Pausas para ir ao banheiro: ${n} (${min} min no total)">🚻 ${agora ? "<b>pausado agora</b>" : n + "×"}</span>`;
+  const tit = `Pausas para ir ao banheiro: ${n} (${min} min no total, fora o que está em andamento)`;
+  if (desde) { const ms = Date.now() - desde; return ` <span class="pequeno pausa-vivo ${classePausa(ms)}" data-pausa-desde="${desde}" title="${tit}">🚻 <b>fora há ${fmtPausa(ms)}</b></span>`; }
+  return ` <span class="pequeno" title="${tit}">🚻 ${n}×</span>`;
 }
+// atualiza os contadores a cada segundo e avisa (faixa fixa no topo) quando alguém passa de 5, 10 e 15 minutos fora
+const pausaAvisados = new Set();
+function avisarPausas(linhas) {
+  const box = document.getElementById("avisosPausa") || Object.assign(document.body.appendChild(document.createElement("div")), { id: "avisosPausa" });
+  const agora = Date.now(), pausados = new Set();
+  for (const l of linhas || []) {
+    const t = l.t, ms = !t.finalizadaEm && !t.teste && t.pausaDesde?.toMillis?.();
+    if (!ms) continue;
+    pausados.add(t.id);
+    const min = Math.floor((agora - ms) / 60000), marco = [15, 10, 5].find(m => min >= m);
+    if (!marco || pausaAvisados.has(t.id + ":" + ms + ":" + marco)) continue;
+    [5, 10, 15].filter(m => m <= marco).forEach(m => pausaAvisados.add(t.id + ":" + ms + ":" + m));   // só o aviso mais alto, sem empilhar os anteriores
+    box.querySelector(`[data-tid="${t.id}"]`)?.remove();
+    const el = document.createElement("div");
+    el.className = "aviso-pausa m" + marco; el.dataset.tid = t.id; el.setAttribute("role", "alert");
+    el.innerHTML = `<span>🚻 <b>${esc(t.nome || t.email)}</b> está fora da prova há <b>${marco} minutos</b> (pausa do banheiro).</span><button type="button" class="leve mini" aria-label="Dispensar aviso">✕</button>`;
+    el.querySelector("button").onclick = () => el.remove();
+    box.appendChild(el);
+  }
+  box.querySelectorAll(".aviso-pausa").forEach(el => { if (!pausados.has(el.dataset.tid)) el.remove(); });   // o aluno voltou: o aviso some
+}
+setInterval(() => {
+  document.querySelectorAll("[data-pausa-desde]").forEach(el => {
+    const ms = Date.now() - Number(el.dataset.pausaDesde);
+    el.querySelector("b").textContent = "fora há " + fmtPausa(ms);
+    el.classList.remove("pausa-5", "pausa-10", "pausa-15"); const c = classePausa(ms); if (c) el.classList.add(c);
+  });
+  if (typeof resDados !== "undefined" && resDados && document.getElementById("rAoVivo")?.checked) avisarPausas(resDados.linhas);
+}, 1000);
 function coracoesHTML(v) {
   if (!v) return "";
   const max = Math.min(v.lim, 12);

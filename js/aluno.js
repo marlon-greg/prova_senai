@@ -1895,16 +1895,13 @@ async function conferirRecarga(ms) {
   location.reload();
 }
 
-// ---------- PAUSA DO BANHEIRO: o aluno pausa sozinho; esconde a prova, o tempo continua e não perde vida (até 10 min) ----------
-const PAUSA_MAX = 10 * 60000;
+// ---------- PAUSA DO BANHEIRO: o aluno pausa sozinho; esconde a prova, o tempo continua e não perde vida. Sem limite nem contador para o aluno:
+// quem acompanha o tempo fora (com avisos aos 5, 10 e 15 min) é o professor, no painel ----------
 function mostrarPausa(desde) {
   pausa = desde;
   $("#telaPausa").classList.remove("oculto");
   document.body.classList.add("prova-coberta");
   const tick = () => {
-    const resta = Math.ceil((PAUSA_MAX - (agoraServidor() - pausa)) / 1000);
-    if (resta <= 0) { encerrarPausa(); toast("A pausa de 10 minutos acabou: as vidas voltaram a valer.", "erro"); return; }
-    $("#pausaResta").textContent = Math.floor(resta / 60) + ":" + String(resta % 60).padStart(2, "0");
     $("#pausaProva").textContent = $("#qTimer").classList.contains("oculto") ? "" : "Tempo de prova (continua correndo): " + $("#qTimer").textContent;
   };
   clearInterval(timerPausa); timerPausa = setInterval(tick, 500); tick();
@@ -1923,7 +1920,7 @@ function encerrarPausa() {
 }
 $("#btnPausa").onclick = async () => {
   if (!emProvaAtiva() || foraDaProva || pausa) return;
-  if (!(await confirmar("A prova fica escondida e você NÃO perde vida, por até 10 minutos.\n\nO tempo da prova continua contando e o professor vê a pausa.", { titulo: "🚻 Pausar para ir ao banheiro", ok: "Pausar" }))) return;
+  if (!(await confirmar("A prova fica escondida e você NÃO perde vida enquanto estiver na pausa.\n\nO tempo da prova continua contando e o professor acompanha a pausa.", { titulo: "🚻 Pausar para ir ao banheiro", ok: "Pausar" }))) return;
   if (!emProvaAtiva() || foraDaProva) return;
   try {
     await comLimiteDeTempo(updateDoc(doc(db, "tentativas", tentativa.id), { pausaDesde: serverTimestamp(), pausas: increment(1) }), 10000);
@@ -1937,10 +1934,7 @@ function retomarSaida() {
   if (!emProvaAtiva() || naoTrava()) return;
   const desde = tentativa.foraDesde?.toMillis?.();
   const pd = tentativa.pausaDesde?.toMillis?.();
-  if (pd) {
-    if (agoraServidor() - pd < PAUSA_MAX) return mostrarPausa(pd);
-    updateDoc(doc(db, "tentativas", tentativa.id), { pausaDesde: null }).catch(() => {});
-  }
+  if (pd) return mostrarPausa(pd);   // continua a pausa que já estava aberta (sem limite de tempo)
   if (!desde && JSON.parse(sessionStorage.getItem("recargaDoProfessor") || "null")?.t === tentativa.id) { mostrarSobreposicao("atualizada"); return; }
   // primeira entrada depois de o professor reabrir (página tinha sido fechada): não conta como saída
   if (!desde && !tentativa.trocasDeAba && Date.now() - (tentativa.reabertaEm?.toMillis?.() || 0) < 10 * 60000) { mostrarSobreposicao("reaberta"); return; }
