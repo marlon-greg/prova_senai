@@ -387,7 +387,7 @@ function regrasDaProva(p) {
     ? "As questões aparecem <b>uma por vez</b>, mas você pode <b>ir e voltar</b> (← Anterior / Próxima → ou os números no topo) e alterar as respostas até clicar em <b>Finalizar prova</b>. Ao trocar de questão, o que você marcou ou escreveu é salvo sozinho."
     : "As questões aparecem <b>uma por vez</b>. Depois de enviar uma resposta, não é possível voltar.");
   r.push("A ordem das questões e das alternativas é diferente para cada aluno.");
-  if (Number(p.dicasMax || 0) > 0) r.push(`💡 Você pode pedir <b>até ${Number(p.dicasMax)} dica(s) para a prova toda</b>, clicando no mascote (ou em 💡 Dica, no topo). É só uma dica, não a resposta, e o professor vê que você pediu.`);
+  if (Number(p.dicasMax || 0) > 0) r.push(`💡 Você pode pedir <b>até ${Number(p.dicasMax)} dica(s) para a prova toda</b>, clicando em 💡 Dica, no topo. É só uma dica, não a resposta, e o professor vê que você pediu.`);
   r.push("No final você vê <b>quantas acertou e a nota</b>. Quais acertou e o gabarito aparecem só quando o professor liberar.");
   const base = !p.permitirTrocaAba && !semLimites() ? Math.max(0, Number(p.maxTrocasDeAba || 0)) : 0;
   const vidas = base ? base + Math.max(0, Number(ap().vidasExtras || 0)) : 0, colarCusta = vidas > 0 && !p.permitirColar && p.colarTiraVida !== false;
@@ -933,7 +933,7 @@ function atualizarDica() {
   $("#btnPausa")?.classList.toggle("oculto", !(tentativa && !tentativa.finalizadaEm && limiteSaidas() > 0 && !naoTrava()));
   const b = $("#btnDica"), m = $("#hudMascote"), max = dicasMax(), on = max > 0 && !!tentativa && !tentativa.finalizadaEm;
   if (b) { b.classList.toggle("oculto", !on); if (on) { const r = Math.max(0, max - dicasUsadas()); b.innerHTML = `💡 Dica <b>${r}</b>`; b.title = `Pedir uma dica para a questão (${r} de ${max} para a prova toda)`; } }
-  if (m) { m.classList.toggle("clicavel", on); m.title = on ? "Clique para pedir uma dica" : ""; m.setAttribute("aria-hidden", on ? "false" : "true"); if (on) { m.setAttribute("role", "button"); m.tabIndex = 0; } else { m.removeAttribute("role"); m.removeAttribute("tabindex"); } }
+  if (m) { m.classList.remove("clicavel"); m.title = ""; m.removeAttribute("role"); m.removeAttribute("tabindex"); m.removeAttribute("aria-hidden"); }
   pintarDicas();
 }
 // a dica já recebida aparece dentro da questão (para reler)
@@ -956,7 +956,7 @@ async function pedirDica() {
   if (ja) { falarHud(`💡 ${esc(ja.texto)}`, 12000); pintarDicas(); return; }
   const restam = max - dicasUsadas();
   if (restam <= 0) { falarHud(`Você já usou as ${max} dicas desta prova. Agora é com você! 💪`, 6000); toast(`Você já usou as ${max} dicas da prova.`, "erro"); return; }
-  if (!(await confirmar(`Pedir uma dica para a questão ${n}?\n\nVocê tem ${restam} de ${max} dica(s) para a prova TODA. O professor vê que você pediu.`, { titulo: "💡 Pedir dica", ok: "Quero a dica" }))) return;
+  if (!(await confirmar(`Pedir uma dica para a questão ${n}?\n\nVocê tem ${restam} de ${max} dica(s) para a prova TODA. O professor vê que você pediu.`, { titulo: "💡 Pedir dica", ok: "Quero a dica", cancelar: "Não, voltar", aoAbrir: cx => { const c = cx.querySelector('[data-r="0"]'), o = cx.querySelector('[data-r="1"]'); c?.classList.remove("leve"); o?.classList.add("leve"); c?.focus(); } }))) return;
   pedindoDica = true;
   falarHud("Deixa eu pensar numa dica… 🤔", 15000);
   try {
@@ -973,8 +973,7 @@ async function pedirDica() {
   } catch (e) { falarHud("", 1); toast("Não deu para pegar a dica: " + e.message, "erro"); }
   finally { pedindoDica = false; }
 }
-$("#hudMascote").addEventListener("click", () => { if (dicasMax() > 0) pedirDica(); });
-$("#hudMascote").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && dicasMax() > 0) { e.preventDefault(); pedirDica(); } });
+// o mascote não pede mais dica ao clicar (gastava dica sem querer): só o botão 💡 Dica
 $("#btnDica")?.addEventListener("click", pedirDica);
 
 // balão do mascote na barra da prova: dicas curtas (nunca diz se acertou)
