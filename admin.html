@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261210b">
+<link rel="stylesheet" href="css/style.css?v=20261210c">
 <link rel="icon" href="img/senai.svg">
 <script src="js/logo.js"></script>
 
@@ -389,6 +389,7 @@ Um aluno por linha: só o nome completo, nome + e-mail, ou só o e-mail. Dá par
       <template class="ajuda-aba">Notas das provas finalizadas por aluno, matéria e turma, com o <b>alerta de reprovação</b> e o <b>desempenho por tópico</b>. A aba <b>Comparativo</b> cruza participação nas aulas × autoavaliação × prova por critério.</template>
       <div class="vista-toggle">
         <button id="vistaNotas" class="ativo" type="button">📊 Notas</button>
+        <button id="vistaQuestoes" type="button">🎯 Questões</button>
         <button id="vistaComp" type="button">🔀 Comparativo</button>
         <button id="vistaBanheiro" type="button">🚻 Banheiro</button>
       </div>
@@ -408,6 +409,12 @@ Um aluno por linha: só o nome completo, nome + e-mail, ou só o e-mail. Dá par
       </div>
       <div id="rlConteudo" class="lista-grupos"></div>
       </div><!-- /painelNotas -->
+
+      <!-- análise por questão de uma somativa (js/admin-questoes.js) -->
+      <div id="painelQuestoes" class="oculto">
+        <div class="card"><div class="toolbar"><label class="pf-campo an-sel"><span>Somativa</span><select id="anProva" aria-label="Somativa"></select></label></div></div>
+        <div id="anConteudo" class="an-conteudo"></div>
+      </div>
 
       <!-- painel das idas ao banheiro (js/admin-banheiro.js) -->
       <div id="painelBanheiro" class="oculto">
@@ -552,6 +559,6 @@ Um aluno por linha: só o nome completo, nome + e-mail, ou só o e-mail. Dá par
   </section>
   <section id="telaAviso" class="card centro oculto"><div id="avisoTexto"></div><button type="button" id="btnSairAviso" class="leve">Sair</button></section>
 </main>
-<script type="module" src="js/admin.js?v=20261210b"></script>
+<script type="module" src="js/admin.js?v=20261210c"></script>
 </body>
 </html>

@@ -2896,3 +2896,22 @@ button.sp-rec:hover { background:#fdefc8; color:#7a5200; transform:none; box-sha
 .aviso-pausa { display:flex; align-items:center; gap:10px; justify-content:space-between; padding:10px 12px; border-radius:10px; border:2px solid #f59e0b; background:#fffbeb; color:#78350f; box-shadow:0 6px 20px rgba(0,0,0,.2); }
 .aviso-pausa.m10 { border-color:#ea580c; background:#fff7ed; color:#7c2d12; }
 .aviso-pausa.m15 { border-color:#b91c1c; background:#fef2f2; color:#7f1d1d; }
+
+/* ---------- Relatórios → 🎯 Questões ---------- */
+.an-sel { flex:1 1 320px; } .an-sel select { width:100%; }
+#painelQuestoes:not(.oculto), .an-conteudo, .an-lista { display:flex; flex-direction:column; gap:var(--sp-3); }
+.an-q summary { display:flex; gap:14px; align-items:flex-start; cursor:pointer; list-style:none; }
+.an-q summary::-webkit-details-marker { display:none; }
+.an-pct { flex:0 0 62px; padding:8px 0; border-radius:var(--raio-m); background:var(--marinho-claro); text-align:center; font-weight:700; font-size:var(--fs-lg); }
+.an-pct.rl-ruim { background:var(--erro-claro); color:var(--erro-texto); }
+.an-pct.rl-bom { color:var(--ok-texto); }
+.an-cab { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.an-alertas { display:flex; flex-wrap:wrap; gap:6px; }
+.an-corpo { margin-top:12px; padding-top:12px; border-top:1px solid var(--borda); }
+.an-enunciado { margin-top:0; white-space:pre-wrap; }
+.an-alts { list-style:none; margin:0 0 12px; padding:0; display:flex; flex-direction:column; gap:6px; }
+.an-alts li { position:relative; display:flex; gap:10px; align-items:baseline; padding:8px 12px 11px; border:1px solid var(--borda); border-radius:var(--raio-m); overflow:hidden; }
+.an-alts li.certa { border-color:var(--ok); }
+.an-letra { font-weight:700; } .an-texto { flex:1; min-width:0; } .an-n { flex:none; font-size:var(--fs-sm); color:var(--suave); }
+.an-fio { position:absolute; left:0; bottom:0; height:4px; background:var(--vermelho); }
+.an-alts li.certa .an-fio { background:var(--ok); }
