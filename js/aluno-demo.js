@@ -1,9 +1,9 @@
 // Aluno de DEMONSTRAÇÃO da simulação (index.html?simular=1): provas feitas com gabarito, notas e material de estudo.
 // Tudo é inventado e fica só na memória do navegador: nada é lido de aluno de verdade nem gravado no banco.
 // (A única coisa real são os PDFs da aba Bancos, que a equipe já pode abrir.)
-import { db, esc, $, modal, traduzirErro, periodoLetivo } from "./common.js?v=20261209a";
-import { listarMateriais, baixarMaterial, tamanhoTexto } from "./material.js";
-import { abrirLeitorPdf } from "./leitor-pdf.js";
+import { esc, traduzirErro, periodoLetivo } from "./common.js?v=20261209a";
+import { listarMateriais } from "./material.js";
+import { desenharMaterialEstudo } from "./aluno-estudo.js?v=20261210d";
 import { calcular, contaPorExtenso } from "./notas-calculo.js?v=20261208a";
 
 const BD = "Banco de Dados", MARC = "Linguagem de Marcação", LOG = "Lógica de Programação e Algoritmos";
@@ -109,8 +109,9 @@ export function boletinsDemo() {
 }
 
 // o que revisar: as questões que o aluno não acertou por inteiro
-const paraRevisar = materia => PROVAS.filter(p => p.materia === materia).flatMap(p => p.itens.filter(x => x.correcao ? x.correcao.pontos < 1 : x.r !== x.g.correta)
-  .map(x => ({ prova: p.id, titulo: p.titulo, texto: x.correcao ? x.correcao.comentario : x.g.explicacao })));
+const TEMAS_DEMO = { "demo-logica": "Laços de repetição", "demo-ddl": "Restrições e DDL", "demo-html": "Flexbox", "demo-dml": "DML", "demo-join": "Agrupamento (GROUP BY e HAVING)" };
+const revisarDemo = () => PROVAS.flatMap(p => p.itens.filter(x => x.correcao ? x.correcao.pontos < 1 : x.r !== x.g.correta)
+  .map(() => ({ materia: p.materia, tema: TEMAS_DEMO[p.id], provaId: p.id, provaTitulo: p.titulo })));
 
 // aba Estudos: material por matéria (PDFs reais enviados na aba Bancos) + o que revisar
 export async function materialDemo(box, aoVerResultado) {
@@ -119,31 +120,8 @@ export async function materialDemo(box, aoVerResultado) {
   box.innerHTML = `<h2>🗂 Material de estudo</h2><p class="pequeno">Carregando…</p>`;
   let materiais = [], erro = "";
   try { materiais = await listarMateriais(); } catch (e) { erro = traduzirErro(e); }
-  materiais.sort((a, b) => a.titulo.localeCompare(b.titulo, "pt-BR", { numeric: true }));
-  const grupos = [...new Set([BD, MARC, LOG, ...materiais.map(m => m.materia).filter(Boolean)])];
-  if (materiais.some(m => !m.materia)) grupos.push("");
-  box.innerHTML = `<h2>🗂 Material de estudo</h2>
-    <p class="aviso-sim">🧪 Demonstração: esta área ainda não aparece para os alunos. Os PDFs são os da aba <b>Bancos</b>, separados pela matéria que você escolher lá.</p>
-    ${erro ? `<p class="pequeno erro-texto">Não consegui listar os PDFs. ${esc(erro)}</p>` : ""}
-    ${grupos.map(g => {
-      const pdfs = materiais.filter(m => (m.materia || "") === g), rev = g ? paraRevisar(g) : [];
-      if (!pdfs.length && !rev.length) return "";
-      return `<h3>${esc(g || "Sem matéria definida")}</h3>
-        ${pdfs.map(m => `<div class="prova-item"><div class="info"><b>📄 ${esc(m.titulo)}</b><div class="pi-dados">PDF · ${tamanhoTexto(m.tamanho)}</div></div><div class="acao"><button type="button" class="leve" data-pdf="${esc(m.id)}">Abrir</button></div></div>`).join("")}
-        ${rev.length ? `<p class="pequeno"><b>🎯 Vale revisar:</b></p><ul>${rev.map(r => `<li class="pequeno">${esc(r.texto)} <button type="button" class="discreto mini" data-rev="${r.prova}">ver na prova</button></li>`).join("")}</ul>` : ""}`;
-    }).join("")}`;
-  box.querySelectorAll("[data-rev]").forEach(b => b.onclick = () => aoVerResultado(b.dataset.rev));
-  box.querySelectorAll("[data-pdf]").forEach(b => b.onclick = async () => {
-    const m = materiais.find(x => x.id === b.dataset.pdf);
-    let leitor = null, fechado = false;
-    await modal({ titulo: m.titulo, largo: true, ok: "Fechar", conteudo: `<div class="leitor-modal"><p class="pequeno">Carregando…</p></div>`,
-      aoAbrir: async caixa => {
-        const el = $(".leitor-modal", caixa);
-        try { const { bytes } = await baixarMaterial(m.id); const l = await abrirLeitorPdf(el, bytes); if (fechado) l.destruir(); else leitor = l; }
-        catch (e) { el.innerHTML = `<p class="erro-texto">Não foi possível abrir o PDF. ${esc(traduzirErro(e))}</p>`; }
-      } });
-    fechado = true; leitor?.destruir();
-  });
+  desenharMaterialEstudo(box, { materiais: materiais.map(m => ({ ...m, trancado: m.estudo !== true })), revisar: revisarDemo(), aoVerResultado,
+    aviso: `<p class="aviso-sim">🧪 Demonstração: aparecem todos os PDFs da aba <b>Bancos</b>. O aluno de verdade vê só os que você marcar em <b>Aluno vê em Estudos</b>.</p>${erro ? `<p class="pequeno erro-texto">Não consegui listar os PDFs. ${esc(erro)}</p>` : ""}` });
 }
 
 // o Alex já entra no mural da turma (só na primeira vez; "Zerar simulação" volta a este ponto)

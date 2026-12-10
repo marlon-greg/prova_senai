@@ -548,13 +548,18 @@ async function carregarMateriais() {
   const sel = $("#matMateria"), escolhida = sel.value;
   sel.innerHTML = opcoesMateriaPdf(escolhida);
   if (!materiaisCache.length) { box.innerHTML = `<p class="help">Nenhum PDF enviado ainda.</p>`; return; }
-  box.innerHTML = `<div class="tabela"><table><tr><th>Material</th><th>Matéria</th><th>Tamanho</th><th>Enviado</th><th></th></tr>` + materiaisCache.map(m =>
-    `<tr><td><b>${esc(m.titulo)}</b><br><span class="pequeno">${esc(m.arquivo || "")}</span></td><td>${podeEditar() ? `<select data-materia="${m.id}" aria-label="Matéria de ${esc(m.titulo)}">${opcoesMateriaPdf(m.materia)}</select>` : esc(m.materia || "—")}</td><td>${tamanhoTexto(m.tamanho)}</td><td class="pequeno">${dataBR(m.criadoEm)}<br>${esc(m.criadoPor || "")}</td>
+  box.innerHTML = `<div class="tabela"><table><tr><th>Material</th><th>Matéria</th><th title="O aluno encontra o PDF em Estudos, fora da prova">Aluno vê em Estudos</th><th>Tamanho</th><th>Enviado</th><th></th></tr>` + materiaisCache.map(m =>
+    `<tr><td><b>${esc(m.titulo)}</b><br><span class="pequeno">${esc(m.arquivo || "")}</span></td><td>${podeEditar() ? `<select data-materia="${m.id}" aria-label="Matéria de ${esc(m.titulo)}">${opcoesMateriaPdf(m.materia)}</select>` : esc(m.materia || "—")}</td><td><label class="check me-liberar"><input type="checkbox" data-estudo="${m.id}"${m.estudo ? " checked" : ""}${podeEditar() ? "" : " disabled"} aria-label="Liberar ${esc(m.titulo)} em Estudos"> <span>${m.estudo ? "liberado" : "não"}</span></label></td><td>${tamanhoTexto(m.tamanho)}</td><td class="pequeno">${dataBR(m.criadoEm)}<br>${esc(m.criadoPor || "")}</td>
      <td class="td-acoes"><button class="leve mini" data-vermat="${m.id}" title="Abre o PDF numa aba nova">${ic("eye", { size: 16 })}Ver</button> ${podeEditar() ? menuHTML({ aria: `Mais ações: ${m.titulo}`, itensHTML: itemMenu({ i: "trash", t: "Apagar", perigo: true, attrs: `data-delmat="${m.id}"` }) }) : ""}</td></tr>`).join("") + "</table></div>";
   box.querySelectorAll("[data-materia]").forEach(s => s.onchange = async () => {
     const m = materiaisCache.find(x => x.id === s.dataset.materia);
     try { await updateDoc(doc(db, "materiais", m.id), { materia: s.value }); m.materia = s.value; toast(s.value ? `"${m.titulo}" agora é de ${s.value}.` : `"${m.titulo}" ficou sem matéria.`, "ok"); }
     catch (e) { s.value = m.materia || ""; toast("Não foi possível salvar a matéria. " + erroMaterial(e, traduzirErro), "erro"); }
+  });
+  box.querySelectorAll("[data-estudo]").forEach(c => c.onchange = async () => {
+    const m = materiaisCache.find(x => x.id === c.dataset.estudo), liberar = c.checked;
+    try { await updateDoc(doc(db, "materiais", m.id), { estudo: liberar }); m.estudo = liberar; c.nextElementSibling.textContent = liberar ? "liberado" : "não"; toast(liberar ? `Os alunos já veem "${m.titulo}" em Estudos.` : `"${m.titulo}" saiu de Estudos.`, "ok"); }
+    catch (e) { c.checked = !liberar; toast("Não foi possível salvar. " + erroMaterial(e, traduzirErro), "erro"); }
   });
   box.querySelectorAll("[data-vermat]").forEach(b => b.onclick = () => abrirMaterialEmAba(b.dataset.vermat, traduzirErro).catch(e => toast(e.message, "erro")));
   box.querySelectorAll("[data-delmat]").forEach(b => b.onclick = async () => {

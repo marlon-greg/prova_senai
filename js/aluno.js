@@ -8,7 +8,8 @@ import { desenharConquistas } from "./aluno-conquistas.js?v=20261126a";
 import { regraDoTipo, calcNotaFinal } from "./nota-final.js";
 import { apontar, desenharFaleConosco } from "./aluno-retorno.js?v=20261116c";
 import { desenharPerfil, painelSimulacao, lerSimulacao, provasSimuladas, RESUMO_SIMULADO } from "./aluno-perfil.js?v=20261210a";
-import { listaDemo, resultadoDemo, provasDemo, boletinsDemo, materialDemo, semearMural } from "./aluno-demo.js?v=20261210a";
+import { listaDemo, resultadoDemo, provasDemo, boletinsDemo, materialDemo, semearMural } from "./aluno-demo.js?v=20261210d";
+import { desenharMaterialEstudo } from "./aluno-estudo.js?v=20261210d";
 import { iniciarAbas, definirAbasVisiveis, irParaAba, abaAtual } from "./aluno-nav.js";
 import { desenharTurma } from "./aluno-social.js";
 import { desenharRecompensas } from "./aluno-recompensas.js";
@@ -324,7 +325,7 @@ async function listarProvas() {
 let cqAtual = null;   // conquistas calculadas (Estudos, Turma, Recompensas)
 const gamiTurma = () => simulacao ? { ...gami, personagem: true, social: true, socialNotas: true, socialReal: gami.social } : gami;
 function prepararAbas() {
-  iniciarAbas({ aoMudar: id => { if (id === "notas" && !modoTeste) desenharNotasAluno($("#notasAluno"), eu?.email, simulacao ? boletinsDemo() : null); if (id === "turma" && cqAtual) desenharTurma($("#turmaMural"), { eu, cq: cqAtual, gami: gamiTurma(), simulacao }); } });
+  iniciarAbas({ aoMudar: id => { if (id === "estudos" && !modoTeste && !simulacao) carregarMaterialEstudo(); if (id === "notas" && !modoTeste) desenharNotasAluno($("#notasAluno"), eu?.email, simulacao ? boletinsDemo() : null); if (id === "turma" && cqAtual) desenharTurma($("#turmaMural"), { eu, cq: cqAtual, gami: gamiTurma(), simulacao }); } });
   const g = gamiTurma();
   definirAbasVisiveis(modoTeste ? ["resultados"] : ["resultados", "notas", "estudos", ...(g.social ? ["turma"] : []), ...(g.conquistas || g.personagem ? ["perfil"] : [])]);
 }
@@ -351,6 +352,41 @@ function desenharEstudos(cq) {
       <div class="linha acoes"><button type="button" class="leve" id="estudosResultados">📊 Ver meus resultados</button></div>`
     : `<p class="pequeno lp-nada">Faça a sua primeira prova para ver aqui como você está em cada matéria.</p>`}`;
   $("#estudosResultados", box)?.addEventListener("click", () => irParaAba("resultados"));
+}
+// 🗂 material de estudo do aluno: PDFs liberados + tópicos que ele errou (só provas com o gabarito já liberado)
+let estudoLido = null;   // { quando, dados }: não lê tudo de novo a cada troca de aba
+async function carregarMaterialEstudo() {
+  const box = $("#estudosMaterial"), meu = eu?.uid;
+  if (!meu) return;
+  if (!estudoLido || estudoLido.uid !== meu || Date.now() - estudoLido.quando > 5 * 60000) {
+    const [materiais, revisar] = await Promise.all([
+      getDocs(query(collection(db, "materiais"), where("estudo", "==", true))).then(s => s.docs.map(d => ({ id: d.id, ...d.data() }))).catch(e => { console.warn("material de estudo", e); return []; }),
+      oQueRevisar().catch(e => { console.warn("o que revisar", e); return []; })
+    ]);
+    estudoLido = { uid: meu, quando: Date.now(), materiais, revisar };
+  }
+  if (eu?.uid !== meu) return;
+  desenharMaterialEstudo(box, { materiais: estudoLido.materiais, revisar: estudoLido.revisar, aoVerResultado: id => abrirProva(id, "resultado") });
+}
+async function oQueRevisar() {
+  const ts = (await getDocs(query(collection(db, "tentativas"), where("uid", "==", eu.uid)))).docs.map(d => ({ id: d.id, ...d.data() }))
+    .filter(t => t.teste !== true && t.finalizadaEm).sort((a, b) => (b.finalizadaEm.seconds || 0) - (a.finalizadaEm.seconds || 0)).slice(0, 6);   // as 6 últimas
+  const porProva = await Promise.all(ts.map(async t => {
+    const p = (await getDoc(doc(db, "provas", t.provaId)).catch(() => null))?.data();
+    if (!p?.resultadosLiberados) return [];
+    const [rs, cs] = await Promise.all([getDocs(collection(db, "tentativas", t.id, "respostas")), getDocs(collection(db, "tentativas", t.id, "correcoes")).catch(() => ({ docs: [] }))]);
+    const resp = Object.fromEntries(rs.docs.map(d => [d.id, d.data()])), corr = Object.fromEntries(cs.docs.map(d => [d.id, d.data()]));
+    const erradas = await Promise.all((t.questoesIds || []).map(async qid => {
+      const { q, g } = await questaoEGabarito(qid, t.bancoId, false);
+      if (!q || !g) return null;
+      const questao = questaoDaTentativa({ id: qid, ...q }, qid, t), peso = Number(questao.peso || 1), r = resp[qid];
+      const manual = corr[qid]?.pontos;
+      const c = manual !== undefined ? { pontos: Number(manual) } : corrigir(questao, g, r?.resposta ?? undefined, r?.perdida === true);
+      return c.status === "revisar" || c.pontos >= peso ? null : { materia: p.materia || "", tema: temaDe(questao), provaId: t.provaId, provaTitulo: p.titulo || "Prova" };
+    }));
+    return erradas.filter(Boolean);
+  }));
+  return porProva.flat();
 }
 const normBusca = t => String(t || "").toLowerCase().normalize("NFD").replace(/\p{M}+/gu, "");
 // turma da prova: sem turma = qualquer aluno; com turma = o e-mail precisa estar na lista
