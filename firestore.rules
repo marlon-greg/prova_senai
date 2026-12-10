@@ -651,6 +651,10 @@ service cloud.firestore {
       allow update: if professor() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'resposta', 'respondidoPor', 'respondidoEm']);
       allow delete: if admin();
     }
+    // mapa de sala (modelos, desavenças/amizades entre alunos e auxiliar de inclusão): só professor, nunca o aluno
+    match /aulasMapas/{id} {
+      allow read, write: if professor();
+    }
     // <<< AULAS <<<
 
   }
