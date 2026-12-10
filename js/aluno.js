@@ -7,7 +7,7 @@ import { baixarMaterial } from "./material.js";
 import { desenharConquistas } from "./aluno-conquistas.js?v=20261126a";
 import { regraDoTipo, calcNotaFinal } from "./nota-final.js";
 import { apontar, desenharFaleConosco } from "./aluno-retorno.js?v=20261116c";
-import { desenharPerfil, painelSimulacao, lerSimulacao, provasSimuladas, RESUMO_SIMULADO } from "./aluno-perfil.js?v=20261210a";
+import { desenharPerfil, painelSimulacao, lerSimulacao, provasSimuladas, RESUMO_SIMULADO } from "./aluno-perfil.js?v=20261210f";
 import { listaDemo, resultadoDemo, provasDemo, boletinsDemo, materialDemo, semearMural } from "./aluno-demo.js?v=20261210d";
 import { abrirAula } from "./aula-embutida.js?v=20261210e";
 import { desenharMaterialEstudo } from "./aluno-estudo.js?v=20261210d";

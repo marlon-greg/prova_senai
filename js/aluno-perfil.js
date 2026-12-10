@@ -90,10 +90,10 @@ function editarPersonagem({ eu, perfil, titulos, simulacao, aoSalvar }) {
   let av = { ...inicial }, grupo = 0, parte = GRUPOS[0].partes[0];
   const html = `<div class="ed-perso"><div class="ep-previa"><div id="epPrevia"></div>
         <div class="linha acoes" style="justify-content:center"><button type="button" class="leve" id="epSorte">🎲 Aleatório</button><button type="button" class="leve" id="epDesfaz">↺ Desfazer</button></div>
-        <div class="ep-saves"><span class="pequeno"><b>💾 Meus visuais</b> (até 4)</span><div id="epSaves"></div></div>
         <label for="epApelido">Como quer ser chamado(a)</label><input type="text" id="epApelido" maxlength="30" value="${esc(perfil.apelido || "")}" placeholder="${esc(String(eu.nome || "").split(/\s+/)[0] || "")}"></div>
       <div class="ep-controles"><div class="ep-grupos" role="tablist">${GRUPOS.map((g, i) => `<button type="button" role="tab" data-grupo="${i}">${g.nome}</button>`).join("")}</div>
-        <div class="ep-abas" id="epPartes"></div><div class="ep-cores" id="epCores"></div><div class="ep-itens" id="epItens"></div></div></div>
+        <div class="ep-abas" id="epPartes"></div><div class="ep-cores" id="epCores"></div><div class="ep-itens" id="epItens"></div></div>
+      <div class="ep-saves"><span class="pequeno"><b>💾 Meus visuais</b> (até 4)</span><div id="epSaves"></div></div></div>
     <p class="pequeno">Escolha primeiro <b>Masculino</b> ou <b>Feminino</b> em “Corpo”: as opções de rosto, cabelo, olhos e acessórios se ajustam ao corpo, e o 🎲 Aleatório sorteia só do mesmo corpo. 🔒 Itens com cadeado são <b>skins</b>: liberam com as conquistas. Você tem ${titulos.length} conquista(s).</p>`;
   // cores na ordem de mostrar (a pele vai da mais clara para a mais escura)
   const corCabeloAtual = () => hexValido(av.corCabeloHex) || CORES.corCabelo[Number(av.corCabelo)] || CORES.corCabelo[1];
