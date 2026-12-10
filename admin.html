@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261208n">
+<link rel="stylesheet" href="css/style.css?v=20261210b">
 <link rel="icon" href="img/senai.svg">
 <script src="js/logo.js"></script>
 
@@ -530,6 +530,14 @@ Um aluno por linha: só o nome completo, nome + e-mail, ou só o e-mail. Dá par
           <p class="pequeno" style="margin:4px 0 0">Aparece nas turmas, no diário e no relatório do aluno. Os dias de aula ficam em cada turma (aba Turmas).</p><div class="rodape-card"><button type="button" data-salvar-config>Salvar</button></div></div></details>
       <details class="card sem-padding bloco-linha"  data-chave="cfg-mascotes"><summary class="sub-cab"><span class="ch ch-esq" aria-hidden="true" data-ic="chev"></span><span class="sc-tile sc-navy" data-ic="mascote" data-ic-size="20" aria-hidden="true"></span><span class="sc-texto"><span class="sc-titulo">Mascotes e donos</span><span class="sc-resumo">quem edita cada mascote</span></span></summary>
         <div class="bloco-linha-corpo"><p class="help">O dono de cada mascote e os visuais ficam na aba <b>Meu mascote</b>.</p><div><button type="button" class="leve" data-ir-aba="meumascote">Abrir Meu mascote</button></div></div></details>
+      <details class="card sem-padding bloco-linha" id="cardBackup" data-chave="cfg-backup"><summary class="sub-cab"><span class="ch ch-esq" aria-hidden="true" data-ic="chev"></span><span class="sc-tile sc-navy" data-ic="download" data-ic-size="20" aria-hidden="true"></span><span class="sc-texto"><span class="sc-titulo">Backup dos dados</span><span class="sc-resumo" id="bkResumo">baixar tudo num arquivo</span></span></summary>
+        <div class="bloco-linha-corpo">
+          <p class="help" style="max-width:none">Baixa turmas, somativas, respostas, correções, notas, equipe e planos num arquivo para você guardar. A chave da IA <b>não</b> vai junto.</p>
+          <label class="check"><input type="checkbox" id="bkBancos" checked> <span>Bancos de questões <span class="pequeno">(é a parte mais pesada: milhares de leituras. Não faça em dia de prova.)</span></span></label>
+          <label class="check"><input type="checkbox" id="bkPdfs" checked> <span>PDFs de consulta</span></label>
+          <label class="check"><input type="checkbox" id="bkAcess"> <span>Acessibilidade, laudos e diário <span class="pequeno">(dados de saúde: marque só se for guardar em lugar protegido)</span></span></label>
+          <div class="rodape-card"><button type="button" id="btnBackup">⬇ Baixar backup</button></div>
+          <p class="pequeno" id="msgBackup" role="status" aria-live="polite"></p></div></details>
       <details class="card sem-padding bloco-linha"  data-chave="cfg-avancado"><summary class="sub-cab"><span class="ch ch-esq" aria-hidden="true" data-ic="chev"></span><span class="sc-tile sc-navy" data-ic="config" data-ic-size="20" aria-hidden="true"></span><span class="sc-texto"><span class="sc-titulo">Avançado</span><span class="sc-resumo">servidor de correção automática</span></span></summary>
         <div class="bloco-linha-corpo">
           <label for="cCorretor">Servidor de correção automática (opcional)</label>
@@ -544,6 +552,6 @@ Um aluno por linha: só o nome completo, nome + e-mail, ou só o e-mail. Dá par
   </section>
   <section id="telaAviso" class="card centro oculto"><div id="avisoTexto"></div><button type="button" id="btnSairAviso" class="leve">Sair</button></section>
 </main>
-<script type="module" src="js/admin.js?v=20261210a"></script>
+<script type="module" src="js/admin.js?v=20261210b"></script>
 </body>
 </html>

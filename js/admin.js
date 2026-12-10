@@ -32,6 +32,7 @@ import { textoRespostaDiagrama, textoGabaritoDiagrama, validarQuestaoDiagrama, N
 import { HUMOR } from "./diario-perguntas.js";
 import { iniciarNotas, ligarNotas, carregarNotas } from "./admin-notas.js?v=20261208a";
 import { abrirConferencia } from "./admin-conferir.js?v=20261208a";
+import { iniciarBackup } from "./admin-backup.js?v=20261210b";
 import { drawer, drawerForm, ligarFiltros, atualizarFiltros, ajudasEmPopover, menuHTML, itemMenu, vazio, chips, statTiles, pl, semestreLongo, seta } from "./ui.js";
 import { collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, query, where, writeBatch, serverTimestamp, onSnapshot, increment, deleteField, Timestamp, arrayUnion, arrayRemove, runTransaction }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
@@ -115,7 +116,7 @@ const ABAS = {
   bancos: { titulo: "Bancos de questões", icone: "bancos", primaria: { id: "btnImportarTopo", rotulo: "Importar banco", icone: "download" } },
   turmas: { titulo: "Turmas", icone: "turmas", primaria: { id: "btnNovaTurma", rotulo: "Nova turma", icone: "plus" } },
   resultados: { titulo: "Resultados", icone: "resultados" },
-  notas: { titulo: "Notas", icone: "relatorios" },
+  notas: { titulo: "Notas", icone: "notas" },
   relatorios: { titulo: "Relatórios", icone: "relatorios" },
   diario: { titulo: "Diário", icone: "diario" },
   acessibilidade: { titulo: "Acessibilidade", icone: "acess", primaria: { id: "btnAcessNovo", rotulo: "Marcar acessibilidade", icone: "plus" } },
@@ -3938,6 +3939,8 @@ $("#btnAddEquipe").onclick = async () => {
 
 // ============================================================ CONFIG
 async function carregarConfig() {
+  $("#cardBackup").classList.toggle("oculto", !ehAdmin());
+  iniciarBackup({ quem: () => eu.email });
   const c = await getDoc(doc(db, "config", "geral"));
   $("#cDominios").value = (c.exists() ? c.data().dominiosAlunos || [] : []).join(", ");
   $("#cMinimo").value = Number(c.data()?.minimoPorTopico) > 0 ? c.data().minimoPorTopico : 50;

@@ -9,6 +9,7 @@ const P = {
   turmas: `<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>`,
   resultados: `<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>`,
   relatorios: `<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>`,
+  notas: `<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 12.5l2 2 4.5-4.5M9 18h6"/>`,
   diario: `<path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v17H7.5A2.5 2.5 0 0 0 5 21.5z"/><path d="M5 21.5A2.5 2.5 0 0 0 7.5 22H20v-3M9 7h7"/>`,
   acess: `<circle cx="12" cy="4.5" r="2"/><path d="M4.5 9c5 1.3 10 1.3 15 0M12 10.5V15M8.5 21.5 12 15l3.5 6.5"/>`,
   adapt: `<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/>`,

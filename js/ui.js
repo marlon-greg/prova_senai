@@ -431,13 +431,11 @@ function ligarRecolherMenu(nav) {
   nav.addEventListener("mouseleave", tirarDica); nav.addEventListener("focusout", tirarDica); nav.addEventListener("scroll", tirarDica, { passive: true }); nav.addEventListener("click", tirarDica);
 }
 export function ligarMenuLateral(nav) {
-  if (nav.querySelector(".menu-mais")) return;
+  if (nav.dataset.ligado) return;
+  nav.dataset.ligado = "1";
   ligarRecolherMenu(nav);
-  const mais = document.createElement("button");
-  mais.type = "button"; mais.className = "menu-mais"; mais.textContent = "▾ Mais opções";
-  mais.onclick = () => nav.scrollTo({ top: nav.scrollHeight, behavior: "smooth" });
-  nav.append(mais);
-  const ver = () => { mais.hidden = nav.scrollHeight - nav.clientHeight - nav.scrollTop <= 4; };
+  // há itens abaixo: só uma sombra em cima de "Recolher menu" (um botão flutuante tampava os itens)
+  const ver = () => nav.classList.toggle("tem-mais", nav.scrollHeight - nav.clientHeight - nav.scrollTop > 4);
   nav.addEventListener("scroll", ver, { passive: true });
   new ResizeObserver(ver).observe(nav);
   document.fonts?.ready.then(ver);
