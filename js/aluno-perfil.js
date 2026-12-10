@@ -292,7 +292,7 @@ function pdfPerfil({ svg, nome, cq }) {
 
 // ---------- simulação (equipe): notas de mentira, medalhas dadas e diário, tudo só no navegador ----------
 export function lerSimulacao() {
-  try { return { notas: "Banco de Dados | 85\nFront-End | 90\nBanco de Dados | 92\nLógica | 70", acess: false, dados: [], ...JSON.parse(localStorage.getItem("sim:config") || "{}") }; }
+  try { return { notas: "", acess: false, dados: [], ...JSON.parse(localStorage.getItem("sim:config") || "{}") }; }
   catch (e) { return { notas: "", acess: false, dados: [] }; }
 }
 export function provasSimuladas(cfg) {
@@ -305,7 +305,7 @@ export function painelSimulacao(box, todas, aoAplicar) {
   box.classList.remove("oculto");
   box.innerHTML = `<h2>🧪 Painel da simulação</h2>
     <p class="pequeno" style="margin-top:0">Isto só existe para a equipe testar. <b>Nada é gravado no sistema</b> (fica só neste navegador) e nenhum aluno vê.</p>
-    <label for="simNotas">Notas de mentira — uma prova por linha: <span class="mono">Matéria | nota | vidas perdidas (opcional)</span></label>
+    <label for="simNotas">Notas extras (o Alex já tem 5 provas feitas) — uma por linha: <span class="mono">Matéria | nota | vidas perdidas (opcional)</span></label>
     <textarea id="simNotas" style="min-height:110px">${esc(cfg.notas)}</textarea>
     <label class="check"><input type="checkbox" id="simAcess"${cfg.acess ? " checked" : ""}> <span>Simular aluno com acessibilidade (medalhas da sala de aula, a partir do diário)</span></label>
     <details class="ajuda-extra"><summary>🏅 Me dar conquistas (marque para ganhar na hora)</summary>
@@ -319,5 +319,5 @@ export function painelSimulacao(box, todas, aoAplicar) {
   $("#simAplicar", box).onclick = () => salvar({ notas: $("#simNotas", box).value, acess: $("#simAcess", box).checked, dados: [...box.querySelectorAll("[data-dar]:checked")].map(x => x.dataset.dar) });
   $("#simTudo", box).onclick = () => salvar({ notas: $("#simNotas", box).value, acess: true, dados: (todas || []).map(m => m.t) });
   $("#simZerar", box).onclick = async () => {
-    if (!(await confirmar("Zerar a simulação? Somem as notas de mentira, as conquistas dadas, o personagem, o cartão, o mural e as reações desta simulação (só neste navegador).", { titulo: "Zerar simulação", ok: "Zerar", perigo: true }))) return; localStorage.removeItem("sim:config"); localStorage.removeItem("sim:perfil"); localStorage.removeItem("sim:vitrine"); localStorage.removeItem("sim:reacoes"); localStorage.removeItem("conquistas:sim:" + "x"); aoAplicar(); };
+    if (!(await confirmar("Zerar a simulação? Somem as notas de mentira, as conquistas dadas, o personagem, o cartão, o mural e as reações desta simulação (só neste navegador).", { titulo: "Zerar simulação", ok: "Zerar", perigo: true }))) return; localStorage.removeItem("sim:config"); localStorage.removeItem("sim:perfil"); localStorage.removeItem("sim:vitrine"); localStorage.removeItem("sim:reacoes"); localStorage.removeItem("sim:semeado"); localStorage.removeItem("conquistas:sim:" + "x"); aoAplicar(); };
 }

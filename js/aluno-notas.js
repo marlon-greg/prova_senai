@@ -7,12 +7,13 @@ import { semestreLongo } from "./ui.js";
 const tom = (m, corte) => m === null ? "off" : m >= corte ? "boa" : "baixa";
 const anel = (m, corte) => `<div class="bn-anel ${tom(m, corte)}" style="--p:${m ?? 0}"><b>${br(m)}</b><span>${m === null ? "sem nota" : "média"}</span></div>`;
 
-export async function desenharNotasAluno(box, email) {
+// prontos = boletins já montados (aluno de demonstração): não lê o banco
+export async function desenharNotasAluno(box, email, prontos = null) {
   if (!box || !email) return;
   if (!box.dataset.lido) box.innerHTML = `<p class="pequeno">Carregando…</p>`;
   let lista;
   try {
-    lista = (await getDocs(query(collection(db, "boletins", String(email).toLowerCase(), "materias"), where("liberado", "==", true)))).docs.map(d => d.data());
+    lista = prontos || (await getDocs(query(collection(db, "boletins", String(email).toLowerCase(), "materias"), where("liberado", "==", true)))).docs.map(d => d.data());
   } catch (e) { console.warn("notas", e); box.innerHTML = `<p class="pequeno">Não consegui carregar as notas agora. Tente de novo mais tarde.</p>`; return; }
   box.dataset.lido = "1";
   lista.sort((a, b) => b.periodo.localeCompare(a.periodo) || a.materia.localeCompare(b.materia, "pt-BR"));

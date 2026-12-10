@@ -165,6 +165,7 @@ function pintarTopo(a) {
 function abrirAba(a) {
   window.scrollTo({ top: 0, behavior: "instant" });   // toda aba começa no topo
   abaAtual = a; pintarTopo(a); ligarAjuda(() => abaAtual);
+  recAbertas.clear();   // as recuperações abertas em Somativas voltam recolhidas
   if (a !== "resultados" && $("#rAoVivo").checked) { $("#rAoVivo").checked = false; pararAoVivo(); }   // sair da aba desliga o ao vivo
   document.querySelectorAll("[data-aba]").forEach(b => { const ativa = b.dataset.aba === a; b.classList.toggle("ativa", ativa); if (ativa) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); if (ativa && matchMedia("(max-width:900px)").matches) b.scrollIntoView({ inline: "center", block: "nearest" }); });
   ["organizacao", "diario", "historico", "retorno", "relatorios", "gamificacao", "provas", "bancos", "turmas", "resultados", "notas", "acessibilidade", "equipe", "config", "simulacao", "meumascote", "itens"].forEach(x => $("#aba-" + x).classList.toggle("oculto", x !== a));
@@ -533,14 +534,27 @@ async function verMaterial(id) {
   });
   leitor?.destruir();
 }
+// matérias do plano de curso (mantém a que já está gravada, mesmo que tenha outro nome)
+function opcoesMateriaPdf(atual = "") {
+  const nomes = PLANO_CURSO.unidades.map(u => u.nome).sort((a, b) => a.localeCompare(b, "pt-BR"));
+  if (atual && !nomes.includes(atual)) nomes.unshift(atual);
+  return `<option value="">— sem matéria —</option>` + nomes.map(n => `<option value="${esc(n)}"${n === atual ? " selected" : ""}>${esc(n)}</option>`).join("");
+}
 async function carregarMateriais() {
   const box = $("#listaMateriais");
   try { await listarMateriaisCache(); } catch (e) { box.innerHTML = `<p class="pequeno">Não foi possível listar. ${esc(traduzirErro(e))}</p>`; return; }
   $("#matResumo").textContent = `${pl(materiaisCache.length, "arquivo")} · o aluno lê dentro da tela da prova`;
+  const sel = $("#matMateria"), escolhida = sel.value;
+  sel.innerHTML = opcoesMateriaPdf(escolhida);
   if (!materiaisCache.length) { box.innerHTML = `<p class="help">Nenhum PDF enviado ainda.</p>`; return; }
-  box.innerHTML = `<div class="tabela"><table><tr><th>Material</th><th>Tamanho</th><th>Enviado</th><th></th></tr>` + materiaisCache.map(m =>
-    `<tr><td><b>${esc(m.titulo)}</b><br><span class="pequeno">${esc(m.arquivo || "")}</span></td><td>${tamanhoTexto(m.tamanho)}</td><td class="pequeno">${dataBR(m.criadoEm)}<br>${esc(m.criadoPor || "")}</td>
+  box.innerHTML = `<div class="tabela"><table><tr><th>Material</th><th>Matéria</th><th>Tamanho</th><th>Enviado</th><th></th></tr>` + materiaisCache.map(m =>
+    `<tr><td><b>${esc(m.titulo)}</b><br><span class="pequeno">${esc(m.arquivo || "")}</span></td><td>${podeEditar() ? `<select data-materia="${m.id}" aria-label="Matéria de ${esc(m.titulo)}">${opcoesMateriaPdf(m.materia)}</select>` : esc(m.materia || "—")}</td><td>${tamanhoTexto(m.tamanho)}</td><td class="pequeno">${dataBR(m.criadoEm)}<br>${esc(m.criadoPor || "")}</td>
      <td class="td-acoes"><button class="leve mini" data-vermat="${m.id}" title="Abre o PDF numa aba nova">${ic("eye", { size: 16 })}Ver</button> ${podeEditar() ? menuHTML({ aria: `Mais ações: ${m.titulo}`, itensHTML: itemMenu({ i: "trash", t: "Apagar", perigo: true, attrs: `data-delmat="${m.id}"` }) }) : ""}</td></tr>`).join("") + "</table></div>";
+  box.querySelectorAll("[data-materia]").forEach(s => s.onchange = async () => {
+    const m = materiaisCache.find(x => x.id === s.dataset.materia);
+    try { await updateDoc(doc(db, "materiais", m.id), { materia: s.value }); m.materia = s.value; toast(s.value ? `"${m.titulo}" agora é de ${s.value}.` : `"${m.titulo}" ficou sem matéria.`, "ok"); }
+    catch (e) { s.value = m.materia || ""; toast("Não foi possível salvar a matéria. " + erroMaterial(e, traduzirErro), "erro"); }
+  });
   box.querySelectorAll("[data-vermat]").forEach(b => b.onclick = () => abrirMaterialEmAba(b.dataset.vermat, traduzirErro).catch(e => toast(e.message, "erro")));
   box.querySelectorAll("[data-delmat]").forEach(b => b.onclick = async () => {
     const m = materiaisCache.find(x => x.id === b.dataset.delmat);
@@ -556,7 +570,7 @@ async function carregarMateriais() {
 $("#btnEnviarMaterial").onclick = async () => {
   const file = $("#matArquivo").files[0];
   if (!file) return toast("Escolha o arquivo PDF.", "erro");
-  const m = await enviarPdf(file, $("#matTitulo").value, $("#msgMaterial"));
+  const m = await enviarPdf(file, $("#matTitulo").value, $("#msgMaterial"), $("#matMateria").value);
   if (m) { $("#matArquivo").value = ""; $("#matTitulo").value = ""; carregarMateriais(); }
 };
 
@@ -1431,7 +1445,8 @@ let provasCache = [], filtroTurmaPendente = null;
 const gruposFechados = new Set();   // turmas que o professor fechou (fica enquanto a página estiver aberta)
 // visualização da página Somativas: "abas" (padrão) ou "tabela"; fica salva por pessoa (preferencias/{email})
 let visaoProvas = localStorage.getItem("visaoSomativas") || "abas", turmaAba = null, materiaAba = "", prefCarregada = false;
-const recAbertas = new Set();
+const recAbertas = new Set();   // só enquanto o professor está na tela: F5, trocar de menu ou voltar à página recolhe
+window.addEventListener("pageshow", e => { if (e.persisted && recAbertas.size) { recAbertas.clear(); desenharListaProvas(); } });
 async function carregarPreferencias() {
   if (prefCarregada || !eu?.email) return; prefCarregada = true;
   try { const d = await getDoc(doc(db, "preferencias", eu.email.toLowerCase())); const v = d.data()?.visaoSomativas; if (v === "abas" || v === "tabela") { visaoProvas = v; localStorage.setItem("visaoSomativas", v); } }

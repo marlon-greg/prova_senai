@@ -7,7 +7,8 @@ import { baixarMaterial } from "./material.js";
 import { desenharConquistas } from "./aluno-conquistas.js?v=20261126a";
 import { regraDoTipo, calcNotaFinal } from "./nota-final.js";
 import { apontar, desenharFaleConosco } from "./aluno-retorno.js?v=20261116c";
-import { desenharPerfil, painelSimulacao, lerSimulacao, provasSimuladas, RESUMO_SIMULADO } from "./aluno-perfil.js";
+import { desenharPerfil, painelSimulacao, lerSimulacao, provasSimuladas, RESUMO_SIMULADO } from "./aluno-perfil.js?v=20261210a";
+import { listaDemo, resultadoDemo, provasDemo, boletinsDemo, materialDemo, semearMural } from "./aluno-demo.js?v=20261210a";
 import { iniciarAbas, definirAbasVisiveis, irParaAba, abaAtual } from "./aluno-nav.js";
 import { desenharTurma } from "./aluno-social.js";
 import { desenharRecompensas } from "./aluno-recompensas.js";
@@ -23,7 +24,7 @@ import { topicosDaProva, htmlConhecimentos, rotuloTec, nivelK } from "./plano-cu
 import { criteriosDaProva, NIVEIS_RUBRICA, carregarCriteriosOficiais } from "./plano-ensino.js?v=20261116a";
 import { toolbar, collapsible, vazio, statTiles, chips } from "./ui.js";
 import { completar, aplicarVisual, mesclarQuestao } from "./acessibilidade.js";
-import { desenharNotasAluno } from "./aluno-notas.js?v=20261208a";
+import { desenharNotasAluno } from "./aluno-notas.js?v=20261210a";
 import { textoRespostaSql, questaoDaTentativa } from "../servidor/sql-correcao.js?v=20261127a";
 import { montarBancada } from "./workbench.js?v=20261127b";
 import { montarBancadaWeb } from "./bancada-web.js?v=20261125a";
@@ -211,15 +212,23 @@ function lerQuestao(qid, botao) {
 // ---------- simulação da equipe: perfil, personagem e conquistas com dados de mentira ----------
 async function desenharSimulacao() {
   mostrar("telaProvas"); desenharSaudacao(); prepararAbas();
-  $("#listaProvas").innerHTML = `<p class="pequeno">🧪 Na simulação a lista de provas fica vazia. Use o <b>Painel da simulação</b> para inventar notas e ganhar conquistas.</p>`;
-  $("#listaFeitas").innerHTML = `<p class="pequeno">🧪 Na simulação não há provas feitas de verdade. As notas inventadas no <b>Painel da simulação</b> aparecem em <b>Estudos</b> e nas conquistas.</p>`;
+  listaDemo($("#listaProvas"), $("#listaFeitas"), verResultadoDemo);
+  materialDemo($("#estudosMaterial"), verResultadoDemo).catch(e => console.warn("material da demonstração", e));
   const cfg = lerSimulacao(), forcar = new Set(cfg.dados || []);
-  const cq = await desenharConquistas(gami.conquistas ? $("#conquistas") : null, eu, cfg.acess ? RESUMO_SIMULADO : null, { provas: provasSimuladas(cfg), forcar, simulacao: true });
+  const cq = await desenharConquistas(gami.conquistas ? $("#conquistas") : null, eu, cfg.acess ? RESUMO_SIMULADO : null, { provas: [...provasDemo(), ...provasSimuladas(cfg)], forcar, simulacao: true });
+  semearMural(cq);
   if (!gami.conquistas) $("#conquistas").classList.add("oculto");
   // na simulação a parte social aparece sempre (para a equipe ver como fica), mesmo desligada para os alunos
   await desenharAbasDoPerfil(cq, gamiTurma());
   painelSimulacao($("#simPainel"), cq?.todas || [], desenharSimulacao);
   desenharFaleConosco($("#faleConosco"), eu, gami, true);
+}
+// resultado de uma prova do aluno de demonstração: mesma tela da prova de verdade, com dados em memória
+function verResultadoDemo(id) {
+  const d = resultadoDemo(id);
+  if (!d) return;
+  provaAtual = d.prova; tentativa = d.tentativa;
+  verResultado(d);
 }
 // ---------- lista de provas ----------
 let provasDaLista = {};   // id -> prova (para saber, no clique, se a prova pede tela cheia)
@@ -236,6 +245,7 @@ function desenharSaudacao() {
   ligarEscolha(box, () => { desenharSaudacao(); humorHud = "feliz"; });
 }
 async function listarProvas() {
+  if (simulacao) { tentativa = null; return desenharSimulacao(); }   // "← Voltar" na demonstração
   mostrar("telaProvas");
   desenharSaudacao();
   // Somativas (#listaProvas: para fazer) e Resultados (#listaFeitas: já feitas) são abas da mesma tela (js/aluno-nav.js)
@@ -314,9 +324,9 @@ async function listarProvas() {
 let cqAtual = null;   // conquistas calculadas (Estudos, Turma, Recompensas)
 const gamiTurma = () => simulacao ? { ...gami, personagem: true, social: true, socialNotas: true, socialReal: gami.social } : gami;
 function prepararAbas() {
-  iniciarAbas({ aoMudar: id => { if (id === "notas" && !modoTeste && !simulacao) desenharNotasAluno($("#notasAluno"), eu?.email); if (id === "turma" && cqAtual) desenharTurma($("#turmaMural"), { eu, cq: cqAtual, gami: gamiTurma(), simulacao }); } });
+  iniciarAbas({ aoMudar: id => { if (id === "notas" && !modoTeste) desenharNotasAluno($("#notasAluno"), eu?.email, simulacao ? boletinsDemo() : null); if (id === "turma" && cqAtual) desenharTurma($("#turmaMural"), { eu, cq: cqAtual, gami: gamiTurma(), simulacao }); } });
   const g = gamiTurma();
-  definirAbasVisiveis(modoTeste ? ["resultados"] : ["resultados", ...(simulacao ? [] : ["notas"]), "estudos", ...(g.social ? ["turma"] : []), ...(g.conquistas || g.personagem ? ["perfil"] : [])]);
+  definirAbasVisiveis(modoTeste ? ["resultados"] : ["resultados", "notas", "estudos", ...(g.social ? ["turma"] : []), ...(g.conquistas || g.personagem ? ["perfil"] : [])]);
 }
 // depois das conquistas: perfil, recompensas, estudos e (se a aba estiver aberta) o mural
 async function desenharAbasDoPerfil(cq, g) {
@@ -2196,14 +2206,15 @@ function obsApontamento(l) {
   if (l.some(a => !["aberto", "aberta"].includes(a.status))) return `<p class="pequeno">📝 O professor conferiu o problema que você avisou nesta questão.</p>`;
   return `<p class="pequeno">🚩 Você avisou um problema nesta questão. O professor ainda vai conferir.</p>`;
 }
-async function verResultado() {
+async function verResultado(demo = null) {
   if (!tentativa) return toast("Você não fez esta prova.", "erro");
   if (!modoTeste && provaAtual.resultadosLiberados !== true) return toast("O gabarito desta prova ainda não foi liberado.", "erro");
   mostrar("telaResultado");
   $("#resTitulo").textContent = provaAtual.titulo;
   $("#resResumo").innerHTML = "<p class='pequeno'>Carregando…</p>"; $("#resLista").innerHTML = "";
   const ids = tentativa.questoesIds;
-  const [qgs, rs, cs, aps] = await Promise.all([
+  const emMemoria = o => ({ forEach: f => Object.entries(o).forEach(([id, v]) => f({ id, data: () => v })) });
+  const [qgs, rs, cs, aps] = demo ? [demo.qgs, emMemoria(demo.resp), emMemoria(demo.corr), null] : await Promise.all([
     Promise.all(ids.map(q => questaoEGabarito(q, tentativa.bancoId))),
     getDocs(collection(db, "tentativas", tentativa.id, "respostas")),
     getDocs(collection(db, "tentativas", tentativa.id, "correcoes")).catch(() => ({ forEach() {} })),
@@ -2250,5 +2261,5 @@ async function verResultado() {
   // o PDF mostra todas as questões, abertas
   window.onbeforeprint = () => { $("#resLista").querySelectorAll("details.res-q").forEach(d => { d.dataset.antes = d.open ? "1" : ""; d.open = true; }); };
   window.onafterprint = () => { $("#resLista").querySelectorAll("details.res-q").forEach(d => { d.open = d.dataset.antes === "1"; }); };
-  $("#resLista").querySelectorAll(".b-apontar-res").forEach(b => b.onclick = () => { const qid = b.dataset.qid; apontar(eu, { provaId: provaAtual.id, provaTitulo: provaAtual.titulo, qid, enunciado: qgs[ids.indexOf(qid)]?.q?.enunciado || "" }); });
+  $("#resLista").querySelectorAll(".b-apontar-res").forEach(b => b.onclick = () => { const qid = b.dataset.qid; apontar(eu, { provaId: provaAtual.id, provaTitulo: provaAtual.titulo, qid, enunciado: qgs[ids.indexOf(qid)]?.q?.enunciado || "" }, simulacao); });
 }
