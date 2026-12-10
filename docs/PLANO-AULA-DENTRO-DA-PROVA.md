@@ -1,7 +1,9 @@
 # Plano: abrir a aula do sistema de aulas dentro do sistema de provas
 
-> Pedido do professor em 10/12/2026. **Ainda não construído.** Hoje o material de consulta é PDF (agora com matéria).
-> A ideia é abrir a aula do sistema de aulas ali, no mesmo painel, navegando como slide.
+> Pedido do professor em 10/12/2026. **Construído e publicado no mesmo dia** (provas `6d71126`, aulas `b338675`).
+> Diferença do plano: a aula vai copiada dentro da prova (`provas/{id}.aulasConsulta`), sem leitura nem login no quadro.
+> Código: `js/aula-embutida.js` (provas) e `site/embutir.html` + `site/js/embutir.js` (aulas). Falta: aulas em Estudos.
+> O texto abaixo é o plano original.
 
 ## O que o professor vê
 
