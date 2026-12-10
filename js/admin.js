@@ -9,6 +9,7 @@ import { abrirLeitorPdf } from "./leitor-pdf.js";
 import { htmlEditorTopicos, editorTopicos } from "./plano-curso-ui.js?v=20261126c";
 import { criteriosDaUnidade, codigoCriterio, carregarCriteriosOficiais } from "./plano-ensino.js?v=20261116a";
 import { PLANO_CURSO, unidadeDaMateria, unidadesDoSemestre } from "./plano-curso.js?v=20261113a";
+import { abrirAula, resumoDaAula } from "./aula-embutida.js?v=20261210e";
 import { proporCapacidades, capsDoTema } from "./temas-capacidades.js?v=20261126a";
 import { CATEGORIAS_SQL, categoriaSql, MODELOS_WEB, modeloWeb, TAGS_WEB, cobreTags, TIPOS_TAREFA, tarefasPorTipo, cenarioAtende, textoPedido } from "./praticas-categorias.js?v=20261127a";
 import { iniciarOrganizacao, carregarOrganizacao, listarPlanos, listarCursos, materiasSugeridas, editarTopicosBanco, editarCriteriosBanco, topicosDaMateria } from "./admin-org.js";
@@ -595,6 +596,15 @@ async function listarBancos() {
 // f = prefixo dos ids: "p" (nova prova) ou "e" (editar)
 const ordemNatural = (a, b) => String(a).localeCompare(String(b), "pt-BR", { numeric: true, sensitivity: "base" });
 const AJUDA_MATERIAL = "Google Drive: Compartilhar → Qualquer pessoa com o link → copiar link. Google Slides: Arquivo → Compartilhar → Publicar na web. Cole o link aqui.";
+// aulas do sistema de aulas (mesmo banco): lidas uma vez por visita ao painel
+let aulasCache = [], aulasLendo = null;
+const listarAulasCache = () => aulasLendo ||= getDocs(collection(db, "aulas")).then(s => { aulasCache = s.docs.map(d => ({ id: d.id, ...d.data() })); }).catch(e => { aulasLendo = null; throw e; });
+async function verAula(aula) {
+  let quadro = null;
+  await modal({ titulo: aula.titulo, largo: true, ok: "Fechar", conteudo: `<div class="leitor-modal"></div><p class="pequeno erro-texto oculto" data-falhou>A aula não abriu. Confira a internet.</p>`,
+    aoAbrir: caixa => { quadro = abrirAula($(".leitor-modal", caixa), aula, { aoFalhar: () => $("[data-falhou]", caixa).classList.remove("oculto") }); } });
+  quadro?.destruir();
+}
 function formProvaHTML(f) {
   return `
   <div class="grade">
@@ -695,6 +705,10 @@ function formProvaHTML(f) {
       <p class="pequeno" style="margin:4px 0 0">PDF de até ${MAX_MB} MB (PowerPoint: Arquivo → Exportar → PDF · Google Slides: Arquivo → Fazer download → PDF).</p>
     </div>
     <div id="${f}MatSemMateria" class="aviso-box oculto mat-aviso"></div>
+    <div class="qb-card">
+      <div class="qb-pcab"><div><b>🖥 Aulas do sistema de aulas</b><small>O aluno passa os slides no mesmo painel, sem as suas anotações e sem gabarito</small></div></div>
+      <div id="${f}AulaLista" class="mat-cartoes" role="group" aria-label="Aulas de consulta"></div>
+    </div>
   </fieldset>`;
 }
 
@@ -724,7 +738,7 @@ function gerarCodigo() {
 // Controla um formulário de prova: temas do banco, resumo ao vivo, validação, leitura e preenchimento.
 function controleProva(f) {
   const $f = s => $("#" + f + s);
-  let travado = false, turmaLegada = "", matMarcados = [];
+  let travado = false, turmaLegada = "", matMarcados = [], aulasMarcadas = [];
   // tópicos do plano de curso: a unidade automática segue a matéria (ou a do 1º banco marcado)
   const topicosPlano = editorTopicos(f, () => $f("Materia").value.trim() || (bancosCache.find(x => x.id === bancosMarcados()[0])?.materia || ""),
     () => ({ turma: turmaEscolhida().turma, titulo: $f("Titulo").value, data: $f("Data").value }),
@@ -1163,9 +1177,27 @@ function controleProva(f) {
     }
     desenharTemas();
   }
+  // aulas do sistema de aulas (as da matéria que têm slides prontos; as marcadas aparecem sempre)
+  async function desenharAulas() {
+    const lista = $f("AulaLista"), unidade = unidadeDaMateria($f("Materia").value)?.id;
+    try { await listarAulasCache(); } catch (e) { lista.innerHTML = `<p class="pequeno erro-texto" style="margin:0">Não consegui listar as aulas. ${esc(traduzirErro(e))}</p>`; return; }
+    const marcada = id => aulasMarcadas.some(a => a.id === id);
+    const doBanco = aulasCache.filter(a => marcada(a.id) || (a.deckId && unidade && a.unidade === unidade))
+      .sort((a, b) => String(b.data || "").localeCompare(String(a.data || "")));
+    const todas = [...doBanco, ...aulasMarcadas.filter(a => !aulasCache.some(x => x.id === a.id))];
+    lista.innerHTML = todas.length ? todas.map(a => `<div class="mat-cartao${marcada(a.id) ? " ativo" : ""}"><label class="check" style="margin:0;flex:1"><input type="checkbox" value="${esc(a.id)}"${marcada(a.id) ? " checked" : ""}> <span><b>${esc(a.titulo)}</b><small>${esc([a.turmaNome, String(a.data || "").split("-").reverse().join("/")].filter(Boolean).join(" · "))}</small></span></label><button type="button" class="leve mini" data-veraula="${esc(a.id)}" title="Ver como o aluno vai ver">Ver</button></div>`).join("")
+      : `<p class="pequeno" style="margin:0">${unidade ? "Nenhuma aula com slides prontos nesta matéria." : "Escolha a matéria no topo para ver as aulas dela."}</p>`;
+    const achar = id => { const a = aulasCache.find(x => x.id === id); return a ? resumoDaAula(a) : aulasMarcadas.find(x => x.id === id); };
+    lista.querySelectorAll("input[type=checkbox]").forEach(c => c.onchange = () => {
+      aulasMarcadas = c.checked ? [...aulasMarcadas.filter(a => a.id !== c.value), achar(c.value)] : aulasMarcadas.filter(a => a.id !== c.value);
+      desenharAulas(); previaMaterial();
+    });
+    lista.querySelectorAll("[data-veraula]").forEach(b => b.onclick = () => verAula(achar(b.dataset.veraula)));
+  }
   // lista de PDFs enviados, com caixa de marcar (vários por prova). selecionados = null mantém as marcações
   async function opcoesMaterial(selecionados = null) {
     if (selecionados) matMarcados = [...selecionados];
+    desenharAulas();
     try { await listarMateriaisCache(); } catch (e) { /* sem materiais */ }
     desenharMateriais();
   }
@@ -1206,8 +1238,10 @@ function controleProva(f) {
   }
   function previaMaterial() {
     const n = matMarcados.length;
-    $f("MatUrl").disabled = n > 0;
-    const url = n ? "" : $f("MatUrl").value.trim(), conv = converterLinkMaterial(url), el = $f("MatPrevia");
+    const na = aulasMarcadas.length;
+    $f("MatUrl").disabled = n + na > 0;
+    const url = n + na ? "" : $f("MatUrl").value.trim(), conv = converterLinkMaterial(url), el = $f("MatPrevia");
+    if (na) { el.innerHTML = `🖥 ${na === 1 ? "1 aula" : `${na} aulas`}${n ? ` e ${n === 1 ? "1 PDF" : `${n} PDFs`}` : ""}: o aluno abre dentro da prova${n + na > 1 ? " e troca pelas abas no topo do painel" : ""}.`; return; }
     if (n) { el.innerHTML = `📄 ${n === 1 ? "1 PDF" : `${n} PDFs`}: o aluno lê num leitor dentro da prova (◀ ▶ para passar os slides, zoom)${n > 1 ? " e troca de PDF pelas abas no topo do painel" : ""}.` + ($f("MatUrl").value.trim() ? " O link externo é ignorado." : ""); return; }
     if (!url) { el.textContent = ""; return; }
     if (!/^https:\/\//.test(conv)) { el.innerHTML = `⚠ Use um link que comece com <b>https://</b>.`; return; }
@@ -1260,7 +1294,7 @@ function controleProva(f) {
     opcoesSemestre();
     $f("Semestre").onchange = () => { semestreMexido = true; };
     $f("Turma").addEventListener("change", opcoesMateria);
-    $f("Materia").onchange = () => { autoSel = true; bancosExtras = new Set(); bancosFora = new Set(); topicosPlano.aoMudarMateria(); selecaoAuto(); desenharTemas(); desenharMateriais(); };
+    $f("Materia").onchange = () => { autoSel = true; bancosExtras = new Set(); bancosFora = new Set(); topicosPlano.aoMudarMateria(); selecaoAuto(); desenharTemas(); desenharMateriais(); desenharAulas(); };
     $f("PcBlocos").addEventListener("change", () => { autoSel = true; });
     topicosPlano.ligar(); topicosPlano.definir();
     $f("Turma").addEventListener("change", topicosPlano.aoMudarMateria);
@@ -1337,6 +1371,7 @@ function controleProva(f) {
     $f("Voltar").checked = p.permitirVoltar === true;
     $f("PermitirTrocaAba").checked = p.permitirTrocaAba === true; $f("PermitirColar").checked = p.permitirColar === true;
     $f("MatTitulo").value = p.materialConsultaTitulo || ""; $f("MatUrl").value = p.materialConsultaUrl || "";
+    aulasMarcadas = Array.isArray(p.aulasConsulta) ? [...p.aulasConsulta] : [];
     opcoesMaterial(idsConsulta(p));
     $f("MaxTrocas").value = p.maxTrocasDeAba || 0; $f("AcaoExceder").value = p.acaoAoExceder === "perderQuestao" ? "perderQuestao" : "encerrar";
     $f("ColarVida").checked = p.colarTiraVida !== false;
@@ -1360,7 +1395,7 @@ function controleProva(f) {
     const prob = problema();
     if (prob) { atualizar(); return { erro: prob }; }
     const arquivos = idsMarcados();
-    const urlBruta = arquivos.length ? "" : $f("MatUrl").value.trim(), url = converterLinkMaterial(urlBruta);
+    const urlBruta = arquivos.length || aulasMarcadas.length ? "" : $f("MatUrl").value.trim(), url = converterLinkMaterial(urlBruta);
     if (url && !/^https:\/\//.test(url)) return { erro: "O link do material de consulta precisa começar com https://." };
     const tp = topicosPlano.ler();
     if (tp.erro) return { erro: tp.erro };
@@ -1381,7 +1416,8 @@ function controleProva(f) {
       acaoAoExceder: $f("Modo").value !== "todas" && !$f("Voltar").checked && $f("AcaoExceder").value === "perderQuestao" ? "perderQuestao" : "encerrar",
       // vários PDFs em materiaisConsultaIds; materialConsultaArquivoId (um PDF só) fica para provas antigas
       materialConsultaUrl: url, materiaisConsultaIds: arquivos, materialConsultaArquivoId: null,
-      materialConsultaTitulo: url || arquivos.length ? ($f("MatTitulo").value.trim() || (arquivos.length === 1 ? materiaisCache.find(m => m.id === arquivos[0])?.titulo : "") || "Material de consulta") : ""
+      aulasConsulta: aulasMarcadas,
+      materialConsultaTitulo: url || arquivos.length || aulasMarcadas.length ? ($f("MatTitulo").value.trim() || (arquivos.length === 1 && !aulasMarcadas.length ? materiaisCache.find(m => m.id === arquivos[0])?.titulo : "") || (!arquivos.length && aulasMarcadas.length === 1 ? aulasMarcadas[0].titulo : "") || "Material de consulta") : ""
     };
     // campos do sorteio: só entram se não estiverem travados
     // bancoId = o primeiro (as regras do Firestore e as tentativas antigas usam); temas = os do primeiro banco (compatibilidade)
@@ -1440,9 +1476,10 @@ function opcoesDaProvaHTML(p) {
   if (p.codigoAcesso) t.push(`<span class="tag nota" title="Código de acesso (informe na sala)">🔑 ${esc(p.codigoAcesso)}</span>`);
   if (p.permitirColar) t.push(`<span class="tag aviso">📋 colar permitido</span>`);
   if (!p.permitirTrocaAba && Number(p.maxTrocasDeAba) > 0) t.push(`<span class="tag erro" title="Vidas: perde 1 ao trocar de aba ou sair da tela cheia${!p.permitirColar && p.colarTiraVida !== false ? " ou tentar colar" : ""}">❤️ ${Number(p.maxTrocasDeAba)} vida(s) · ${p.acaoAoExceder === "perderQuestao" && p.modoExibicao !== "todas" && !p.permitirVoltar ? "perde a questão" : "encerra"}</span>`);
-  const pdfs = idsConsulta(p);
+  const pdfs = idsConsulta(p), aulas = p.aulasConsulta || [];
+  if (aulas.length) t.push(`<span class="tag nota" title="${esc(aulas.map(a => a.titulo).join(" · "))}">🖥 ${aulas.length === 1 ? "aula na consulta" : `${aulas.length} aulas na consulta`}</span>`);
   if (pdfs.length) t.push(`<span class="tag nota" title="${esc(pdfs.map(id => materiaisCache.find(m => m.id === id)?.titulo || "PDF").join(" · "))}">📄 ${esc(p.materialConsultaTitulo || "consulta")}${pdfs.length > 1 ? ` (${pdfs.length} PDFs)` : ""}</span>`);
-  else if (p.materialConsultaUrl) t.push(`<span class="tag nota" title="${esc(p.materialConsultaUrl)}">📖 ${esc(p.materialConsultaTitulo || "consulta")}</span>`);
+  else if (!aulas.length && p.materialConsultaUrl) t.push(`<span class="tag nota" title="${esc(p.materialConsultaUrl)}">📖 ${esc(p.materialConsultaTitulo || "consulta")}</span>`);
   return t.join(" ");
 }
 
@@ -1921,7 +1958,7 @@ async function gerarRecuperacao(p) {
       const bancoIds = bancos.filter(b => temasPorBanco[b]);
       bancoIds.forEach(b => temasPorBanco[b] = ordenarTemas(temasPorBanco[b]));
       const copiar = ["turmaId", "turma", "semestre", "materia", "planoCurso", "permitirVoltar", "tempoMinutos", "modoExibicao", "permitirTrocaAba", "permitirColar",
-        "maxTrocasDeAba", "colarTiraVida", "segundosVolta", "dicasMax", "iaAutomatica", "acaoAoExceder", "materialConsultaUrl", "materiaisConsultaIds", "materialConsultaArquivoId", "materialConsultaTitulo"];
+        "maxTrocasDeAba", "colarTiraVida", "segundosVolta", "dicasMax", "iaAutomatica", "acaoAoExceder", "materialConsultaUrl", "materiaisConsultaIds", "materialConsultaArquivoId", "materialConsultaTitulo", "aulasConsulta"];
       const dados = Object.fromEntries(copiar.filter(k => p[k] !== undefined).map(k => [k, p[k]]));
       Object.assign(dados, { titulo, dataProva: corpo.querySelector("#recData").value || "", codigoAcesso: "",
         bancoId: bancoIds[0], bancoIds, temasPorBanco, temas: temasPorBanco[bancoIds[0]], nQuestoes: nA + nD, nAlternativas: nA, nDissertativas: nD,

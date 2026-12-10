@@ -9,6 +9,7 @@ import { regraDoTipo, calcNotaFinal } from "./nota-final.js";
 import { apontar, desenharFaleConosco } from "./aluno-retorno.js?v=20261116c";
 import { desenharPerfil, painelSimulacao, lerSimulacao, provasSimuladas, RESUMO_SIMULADO } from "./aluno-perfil.js?v=20261210a";
 import { listaDemo, resultadoDemo, provasDemo, boletinsDemo, materialDemo, semearMural } from "./aluno-demo.js?v=20261210d";
+import { abrirAula } from "./aula-embutida.js?v=20261210e";
 import { desenharMaterialEstudo } from "./aluno-estudo.js?v=20261210d";
 import { iniciarAbas, definirAbasVisiveis, irParaAba, abaAtual } from "./aluno-nav.js";
 import { desenharTurma } from "./aluno-social.js";
@@ -56,7 +57,10 @@ const colarPermitido = () => provaAtual?.permitirColar === true;
 // ir e voltar, alterando as respostas até finalizar. Aluno com ACESSIBILIDADE: sempre (padrão; acessibilidade.prova.navegacaoLivre = false desliga)
 const voltarNaProva = p => p?.permitirVoltar === true || (!!acess && ap().navegacaoLivre !== false);
 const podeVoltar = () => voltarNaProva(provaAtual);
-const temConsulta = () => !!(idsConsulta(provaAtual).length || provaAtual?.materialConsultaUrl);
+const aulasDe = p => Array.isArray(p?.aulasConsulta) ? p.aulasConsulta : [];
+// abas do painel de consulta: PDFs (id) e aulas do sistema de aulas ("aula:" + id)
+const itensConsulta = p => [...idsConsulta(p), ...aulasDe(p).map(a => "aula:" + a.id)];
+const temConsulta = () => !!(itensConsulta(provaAtual).length || provaAtual?.materialConsultaUrl);
 // código de acesso (o modo teste da equipe não pede)
 const pedeCodigo = () => !modoTeste && !!String(provaAtual?.codigoAcesso || "").trim();
 const normalizarCodigo = c => String(c || "").toUpperCase().replace(/\s+/g, "");
@@ -450,8 +454,8 @@ function regrasDaProva(p) {
   if (semLimites()) r.push("<b>Sem limite de tempo e sem vidas para você.</b> Faça com calma: sair da tela fica só registrado.");
   else if (Number(p.tempoMinutos) > 0) r.push(`<b>Tempo limite: ${Number(p.tempoMinutos) + Math.max(0, Number(ap().tempoExtraMin || 0))} min${ap().tempoExtraMin > 0 ? ` (com ${ap().tempoExtraMin} min a mais para você)` : ""}.</b>${ap().ocultarCronometro ? " O relógio fica escondido para você ficar tranquilo; avisamos quando faltar 1 minuto." : ""} O cronômetro começa ao clicar em Começar; quando zerar, a prova é finalizada com as respostas já enviadas.`);
   if (String(p.codigoAcesso || "").trim() && !modoTeste) r.push("Esta prova pede um <b>código de acesso</b>, informado pelo professor na sala.");
-  const nPdfs = idsConsulta(p).length;
-  if (nPdfs || p.materialConsultaUrl) r.push(`Consulta permitida: <b>${esc(p.materialConsultaTitulo || "material de consulta")}</b>${nPdfs > 1 ? ` (${nPdfs} PDFs: troque pelas abas no topo do painel)` : ""}, aberto ao lado das questões (no celular, pelo botão <b>📖 Consulta</b>).`);
+  const nPdfs = idsConsulta(p).length, nAulas = aulasDe(p).length, nItens = nPdfs + nAulas;
+  if (nItens || p.materialConsultaUrl) r.push(`Consulta permitida: <b>${esc(p.materialConsultaTitulo || "material de consulta")}</b>${nItens > 1 ? ` (${nItens} materiais: troque pelas abas no topo do painel)` : ""}, aberto ao lado das questões (no celular, pelo botão <b>📖 Consulta</b>).`);
   r.push(`Se a página fechar sem querer, entre de novo: você continua de onde parou${p.modoExibicao === "todas" ? ", com as respostas já enviadas" : ""}.`);
   return r;
 }
@@ -1533,7 +1537,8 @@ function prepararConsulta() {
   const tem = temConsulta(), fr = $("#consultaFrame");
   $("#provaLayout").classList.toggle("com-consulta", tem);
   $("#painelConsulta").classList.toggle("oculto", !tem); $("#btnConsulta").classList.toggle("oculto", !tem);
-  const ids = tem ? idsConsulta(provaAtual) : [];
+  const ids = tem ? itensConsulta(provaAtual) : [];
+  for (const a of aulasDe(provaAtual)) titulosMaterial["aula:" + a.id] = "🖥 " + a.titulo;
   if (!ids.length && leitorAtual) fecharLeitor();
   if (!tem || ids.length) { if (consultaUrlAtual) { fr.removeAttribute("src"); consultaUrlAtual = null; } }
   if (!ids.length) { consultaIds = []; consultaAtiva = null; $("#consultaAbas").classList.add("oculto"); }
@@ -1573,6 +1578,11 @@ async function carregarArquivoConsulta(id) {
   const box = $("#consultaLeitor"), erro = $("#consultaErro");
   erro.classList.add("oculto");
   box.innerHTML = `<p class="pequeno leitor-carregando">Carregando o material…</p>`;
+  if (id.startsWith("aula:")) {
+    const aula = aulasDe(provaAtual).find(a => "aula:" + a.id === id);
+    leitorAtual = abrirAula(box, aula, { aoFalhar: () => { $("#consultaErroMsg").textContent = "A aula não abriu. Confira a internet e toque em recarregar, ou avise o professor."; erro.classList.remove("oculto"); } });
+    return;
+  }
   try {
     const { bytes } = await baixarMaterial(id);   // fica em memória: trocar de aba ou de questão não baixa de novo
     if (leitorArquivoId !== id) return;   // trocou de PDF/prova enquanto carregava
@@ -1802,7 +1812,7 @@ $("#btnVoltarProva").onclick = () => {
 // Sinais: a janela perdeu o foco (conferido ~60 ms depois), aba oculta, saiu da tela cheia, conferência de 1 em 1 s
 // e recarregar/fechar a página. Vários sinais da mesma saída contam UMA vez. Volta = foco + aba visível + tela cheia.
 let foraDaProva = false;
-const focoNoMaterial = () => document.activeElement === $("#consultaFrame");
+const focoNoMaterial = () => document.activeElement === $("#consultaFrame") || document.activeElement?.classList.contains("aula-quadro") === true;   // clicar nos slides não é sair da prova
 const dentroDaProva = () => document.hasFocus() && !document.hidden && (naoTrava() || !suportaTelaCheia() || !!document.fullscreenElement);
 
 // TECLAS DE ADERÊNCIA (falso positivo da FATEC): Shift 5x abre uma janela do Windows que rouba o foco.
