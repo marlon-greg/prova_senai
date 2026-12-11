@@ -444,7 +444,7 @@ service cloud.firestore {
                   'saidasTelaCheia', 'tentativasColar', 'tempoTotalSegundos',
                   'encerradaPor', 'trocasDeAbaTotal',
                   'atalhosBloqueados', 'textoInjetado', 'extensoes', 'vistoEm', 'sessao', 'foraDesde', 'foraCobradas', 'fora',
-                  'pausaDesde', 'pausas', 'pausaSegundos', 'pausasLog'])
+                  'pausaDesde', 'pausas', 'pausaSegundos', 'pausasLog', 'recadoVisto'])
             && pausaOk()
             // sessão única: o aluno só grava o computador quando não há nenhum (o professor apaga em "Liberar login")
             && (!('sessao' in request.resource.data.diff(resource.data).affectedKeys()) || resource.data.get('sessao', null) == null)
@@ -458,6 +458,7 @@ service cloud.firestore {
         || (professor()
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
                  ['sessao', 'foraDesde', 'foraCobradas', 'fora', 'obsAcessibilidade', 'recarregarEm', 'pausaDesde',
+                  'recado', 'ocorrencias',   // aviso em popup e ocorrências com ajuste de nota (o aluno só lê)
                   'nota', 'notaMaxima', 'corrigidaEm', 'corrigidaPor',
                   'acertos', 'totalQuestoes', 'notaPrevia', 'aguardandoCorrecao',
                   'trocasDeAba', 'trocasDeAbaTotal', 'vidasExtras', 'vidasRestauradas', 'vidasRestauradasEm',

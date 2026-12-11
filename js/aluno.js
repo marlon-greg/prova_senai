@@ -1,11 +1,12 @@
 // Página do aluno: login, lista de provas, prova (uma questão por vez ou todas na página), resultado.
 import { ic } from "./icones.js";
 import { temasDoAlunoNaRec, db, auth, entrar, sair, aoMudarLogin, identificar, corrigir, embaralhar, sortearAleatorio, esc, $, toast, dataBR, letra,
-         idTentativaTeste, apagarTentativaTeste, confirmar, avisar, traduzirErro, iniciais, fecharModais, temaDe, chaveNome, placar, idsConsulta, bancosDaProva, temasDoBanco, bancoDaQuestao, sortearQuestoes }
+         idTentativaTeste, apagarTentativaTeste, confirmar, avisar, modal, traduzirErro, iniciais, fecharModais, temaDe, chaveNome, placar, idsConsulta, bancosDaProva, temasDoBanco, bancoDaQuestao, sortearQuestoes }
   from "./common.js?v=20261209a";
 import { baixarMaterial } from "./material.js";
 import { desenharConquistas } from "./aluno-conquistas.js?v=20261126a";
 import { regraDoTipo, calcNotaFinal } from "./nota-final.js";
+import { AVISOS as AVISOS_PROF, notaAjustada, ocorrenciasAtivas, ocorrenciasAlunoHTML } from "./ocorrencias.js";
 import { apontar, desenharFaleConosco } from "./aluno-retorno.js?v=20261116c";
 import { desenharPerfil, painelSimulacao, lerSimulacao, provasSimuladas, RESUMO_SIMULADO } from "./aluno-perfil.js?v=20261210f";
 import { listaDemo, resultadoDemo, provasDemo, boletinsDemo, materialDemo, semearMural } from "./aluno-demo.js?v=20261210d";
@@ -300,11 +301,13 @@ async function listarProvas() {
   $("#lpBusca")?.addEventListener("input", buscar(box, "#lpContagem"));
   $("#lfBusca")?.addEventListener("input", buscar(boxF, "#lfContagem"));
   let mostradas = 0, nFazer = 0, nFeitas = 0;
+  const comOcorrencia = [];   // provas em que o professor registrou ocorrência: alerta já na primeira aba
   for (const p of lista) {
     const t = await getDoc(doc(db, "tentativas", idTentativa(p.id)));
     const td = t.exists() ? t.data() : null;
     if (!td && !(await alunoNaTurma(p))) continue;   // prova de outra turma: não aparece
     mostradas++;
+    if (ocorrenciasAtivas(td).length) comOcorrencia.push(p.titulo);
     const podeFazer = modoTeste || p.liberada, podeVerResultado = modoTeste || p.resultadosLiberados;
     const andamento = p.modoExibicao === "todas" ? `${td?.indiceAtual || 0} de ${nQ(p, td)} enviadas` : `questão ${(td?.indiceAtual || 0) + 1} de ${nQ(p, td)}`;
     let status, acao;
@@ -312,7 +315,7 @@ async function listarProvas() {
     else if (!td.finalizadaEm)  { status = `<span class="chip warn">em andamento · ${andamento}</span>`; acao = podeFazer ? `<button class="leve" data-acao="continuar" data-id="${p.id}">Continuar</button>` : `<span class="pequeno">prova encerrada</span>`; }
     else                        { status = `<span class="chip ok">✓ ${dataBR(td.finalizadaEm)}</span><span class="chip navy" data-placar="${p.id}">…</span>`; acao = podeVerResultado ? `<button class="leve" data-acao="resultado" data-id="${p.id}">Ver resultado</button>` : `<span class="pequeno">gabarito ainda não liberado</span>`; }
     const item = `<div class="prova-item" data-busca="${esc(normBusca(`${p.titulo} ${p.turma || ""} ${p.materia || ""}`))}"><div class="info"><b>${esc(p.titulo)}</b>
-      <div class="pi-meta">${status}</div><div class="pi-dados">${[p.materia, `${nQ(p, td)} questões`, p.tempoMinutos > 0 && !semLimites() ? `${p.tempoMinutos} min` : ""].filter(Boolean).map(esc).join(" · ")}${!p.permitirTrocaAba && Number(p.maxTrocasDeAba) > 0 && !semLimites() ? ` · <span class="e" aria-hidden="true">${"❤️".repeat(Math.min(5, Number(p.maxTrocasDeAba)))}</span>` : ""}</div></div><div class="acao">${acao}</div></div>`;
+      <div class="pi-meta">${status}</div><div class="pi-dados">${[p.materia, `${nQ(p, td)} questões`, p.tempoMinutos > 0 && !semLimites() ? `${p.tempoMinutos} min` : ""].filter(Boolean).map(esc).join(" · ")}${!p.permitirTrocaAba && Number(p.maxTrocasDeAba) > 0 && !semLimites() ? ` · <span class="e" aria-hidden="true">${"❤️".repeat(Math.min(5, Number(p.maxTrocasDeAba)))}</span>` : ""}</div>${ocorrenciasAlunoHTML(td)}</div><div class="acao">${acao}</div></div>`;
     if (td?.finalizadaEm) { feitas.insertAdjacentHTML("beforeend", item); nFeitas++; }
     else { fazer.insertAdjacentHTML(td ? "afterbegin" : "beforeend", item); nFazer++; }   // em andamento vai para o topo
     if (td?.finalizadaEm) {   // placar sem esperar: a lista não fica travada lendo gabaritos
@@ -323,6 +326,7 @@ async function listarProvas() {
   if (!mostradas) { box.innerHTML = vazio({ e: "📭", texto: `<b>Nenhuma prova liberada para você no momento.</b></p><p class="pequeno">Quando o professor liberar uma prova da sua turma, ela aparece aqui. Se a prova já começou na sala, recarregue a página; se continuar sem aparecer, mostre ao professor o nome e o e-mail da sua conta: <b>${esc(eu.nomeConta || "(conta sem nome)")}</b> · <b>${esc(eu.email)}</b>. O nome cadastrado na turma precisa ser igual ao da conta.</p>${avisoVinculo ? `<p class="pequeno erro-texto">${esc(avisoVinculo)}` : ""}` }); boxF.innerHTML = semFeitas; return; }
   if (!nFazer) fazer.innerHTML = `<p class="pequeno lp-nada">🎉 Nenhuma prova para fazer agora.${nFeitas ? ` <button type="button" class="leve mini" data-ir="resultados">📊 Ver as que você já fez</button>` : ""}</p>`;
   if (!nFeitas) feitas.innerHTML = semFeitas;
+  if (comOcorrencia.length) fazer.insertAdjacentHTML("afterbegin", `<div class="ocorrencias-aluno" role="alert"><b>📋 O professor registrou uma ocorrência em: ${comOcorrencia.map(esc).join(", ")}</b><p><button type="button" class="leve mini" data-ir="resultados">Ver o que aconteceu</button></p></div>`);
 }
 
 // ---------- abas da lista (Somativas · Resultados · Estudos · Turma · Perfil) ----------
@@ -717,8 +721,9 @@ function ouvirTentativa() {
     if (Number(novo.foraCobradas || 0) > foraCobradas && foraDaProva) foraCobradas = Number(novo.foraCobradas);
     const vidasAntes = limiteSaidas() - (tentativa.trocasDeAba || 0), minAntes = Number(tentativa.minutosExtras || 0);
     const restAntes = tentativa.vidasRestauradasEm?.toMillis?.() || 0, restDepois = novo.vidasRestauradasEm?.toMillis?.() || 0;
-    ["trocasDeAba", "trocasDeAbaTotal", "vidasExtras", "minutosExtras", "vidasRestauradasEm", "dicas"].forEach(k => { tentativa[k] = novo[k]; });
+    ["trocasDeAba", "trocasDeAbaTotal", "vidasExtras", "minutosExtras", "vidasRestauradasEm", "dicas", "ocorrencias"].forEach(k => { tentativa[k] = novo[k]; });
     atualizarDica();
+    mostrarRecado(id, novo);
     const rec = novo.recarregarEm?.toMillis?.() || 0;
     if (rec && !modoTeste) conferirRecarga(rec);
     const vidasDepois = limiteSaidas() - (tentativa.trocasDeAba || 0);
@@ -737,6 +742,32 @@ function ouvirTentativa() {
       carregarTentativa().then(() => toast("❤️ O professor devolveu a questão que você tinha perdido.", "ok")).catch(e => console.warn(e));
     }
   }, e => console.warn("acompanhamento da tentativa parou", e));
+}
+// 📣 aviso do professor durante a prova: janela na hora. "Entendi" grava recadoVisto (o painel mostra que ele viu).
+// Se o aluno recarregar antes de clicar, o aviso aparece de novo.
+let recadoNaTela = 0;
+async function mostrarRecado(id, dados) {
+  const r = dados.recado, em = r?.em?.toMillis?.();
+  if (!em || em <= recadoNaTela || em <= Number(dados.recadoVisto || 0)) return;
+  recadoNaTela = em;
+  const velho = document.querySelector(".recado-prof")?.closest(".modal-fundo")?.querySelector("[data-r='1']");
+  if (velho) { velho.disabled = false; velho.click(); }   // o novo substitui o anterior
+  const a = AVISOS_PROF[r.tipo] || AVISOS_PROF.recado;
+  const entendeu = await modal({
+    titulo: `${a.icone} ${a.titulo}`, ok: "Entendi",
+    conteudo: `<div class="recado-prof" role="alert">${a.frase ? `<p class="rp-frase">${esc(a.frase)}</p>` : ""}${r.texto ? `<p class="rp-texto">${esc(r.texto)}</p>` : ""}<p class="pequeno">Aviso do professor.</p></div>`,
+    aoAbrir: c => {   // 2 s antes de poder fechar: quem está digitando não fecha com Enter sem ler
+      c.closest(".modal-fundo").classList.add("recado-fundo");
+      const b = c.querySelector("[data-r='1']"); b.disabled = true; c.tabIndex = -1; setTimeout(() => { c.focus(); }, 0);
+      setTimeout(() => { b.disabled = false; }, 2000);
+    }
+  });
+  if (tentativa?.id !== id || tentativa.finalizadaEm) return;
+  if (!entendeu) {   // o sistema fechou as janelas (ex.: o aluno saiu da prova): o aviso volta
+    setTimeout(() => { if (tentativa?.id === id && !tentativa.finalizadaEm && recadoNaTela === em) { recadoNaTela = 0; mostrarRecado(id, dados); } }, 1500);
+    return;
+  }
+  updateDoc(doc(db, "tentativas", id), { recadoVisto: em }).catch(e => console.warn("aviso visto", e));
 }
 // O professor reabriu a prova (ex.: aluno com TEA encerrado pelo limite de vidas): volta para as questões.
 async function provaReaberta(novo) {
@@ -1394,7 +1425,7 @@ async function questaoEGabarito(qid, bancoId, usarCache = false) {
   return { q, g: gd?.exists?.() ? gd.data() : null };
 }
 async function placarDaTentativa(t) {
-  if (typeof t.acertos === "number") return { acertos: t.acertos, totalQuestoes: t.totalQuestoes, nota: t.nota ?? t.notaPrevia, pendentes: t.aguardandoCorrecao || 0 };
+  if (typeof t.acertos === "number") return { acertos: t.acertos, totalQuestoes: t.totalQuestoes, nota: t.nota ?? notaAjustada(t.notaPrevia, t.ocorrencias), pendentes: t.aguardandoCorrecao || 0 };
   const ids = t.questoesIds, banco = t.bancoId;
   const [qgs, rs] = await Promise.all([Promise.all(ids.map(q => questaoEGabarito(q, banco, tentativa?.id === t.id))), getDocs(collection(db, "tentativas", t.id, "respostas"))]);
   const resp = {}; rs.forEach(d => resp[d.id] = d.data());
@@ -1404,7 +1435,7 @@ async function placarDaTentativa(t) {
     return { peso, ...corrigir(q, qgs[i].g, resp[qid]?.resposta ?? undefined, resp[qid]?.perdida === true) };
   });
   const p = placar(itens);
-  return { acertos: p.acertos, totalQuestoes: p.totalQuestoes, nota: t.nota ?? p.notaPrevia, pendentes: p.aguardandoCorrecao };
+  return { acertos: p.acertos, totalQuestoes: p.totalQuestoes, nota: t.nota ?? notaAjustada(p.notaPrevia, t.ocorrencias), pendentes: p.aguardandoCorrecao };
 }
 function notaFinalAluno(prova, nota) {
   const v = Number(prova?.valeAte?.[String(eu?.email || "").toLowerCase()]);
@@ -1435,7 +1466,8 @@ function mostrarFim() {
     if (!d.exists() || tentativa?.id !== id) return;
     const novo = d.data();
     if (!novo.finalizadaEm && tentativa.finalizadaEm) { provaReaberta(novo); return; }   // o professor reabriu a prova
-    if (["acertos", "notaPrevia", "aguardandoCorrecao", "nota"].some(k => novo[k] !== tentativa[k])) { Object.assign(tentativa, novo); desenharFim(); }
+    const mudouOcorrencia = JSON.stringify(ocorrenciasAtivas(novo)) !== JSON.stringify(ocorrenciasAtivas(tentativa));
+    if (mudouOcorrencia || ["acertos", "notaPrevia", "aguardandoCorrecao", "nota"].some(k => novo[k] !== tentativa[k])) { Object.assign(tentativa, novo); desenharFim(); }
   }, e => console.warn("placar ao vivo parou", e));
   // o professor pode liberar o gabarito com esta tela aberta (prova encerrada e sem gabarito: sem permissão, ignora)
   if (!modoTeste) ouvinteProvaFim = onSnapshot(doc(db, "provas", tentativa.provaId), d => {
@@ -1477,7 +1509,7 @@ async function desenharFim() {
   if (n !== desenhoFim) return;   // outro desenho começou depois deste
   if (r?.pendentes) pedirCorrecao();   // dissertativas sem correção: chama o servidor (uma vez por tentativa nesta página)
   desenharCelebracao(r);
-  $("#fimNota").innerHTML = avisos + (r ? `
+  $("#fimNota").innerHTML = avisos + ocorrenciasAlunoHTML(tentativa) + (r ? `
     <p class="placar">Você acertou <b>${r.acertos}</b> de <b>${r.totalQuestoes}</b></p>
     <p class="placar-nota">Nota: <b>${r.nota}</b> / 100</p>
     ${(f => f ? `<p class="placar-nota">Nota final da ${f.tipo}: <b>${f.texto}</b></p>` : "")(notaFinalAluno(provaAtual, r.nota))}
@@ -2295,9 +2327,10 @@ async function verResultado(demo = null) {
       ${gami.apontamentos && !modoTeste ? `<button type="button" class="discreto mini b-apontar-res" data-qid="${esc(qid)}">🚩 Algo errado nesta questão?</button>` : ""}</details>`;
   });
   const nota = max ? Math.round((total / max) * 1000) / 10 : 0;
-  const notaFinal = tentativa.nota ?? nota, tom = notaFinal >= 50 ? "ok" : "erro";
+  const notaFinal = tentativa.nota ?? notaAjustada(nota, tentativa.ocorrencias), tom = notaFinal >= 50 ? "ok" : "erro";
   $("#resResumo").innerHTML = statTiles([{ v: `${notaFinal}<small>/100</small>`, r: "sua nota", tom }, { v: `${certas}<small>/${ids.length}</small>`, r: "questões certas" },
     { v: `${total}<small>/${max}</small>`, r: "pontos" }]);
+  $("#resResumo").insertAdjacentHTML("beforeend", ocorrenciasAlunoHTML({ ...tentativa, notaPrevia: nota }));
   // filtro por situação (só aparece quando há o que separar); a impressão mostra todas
   const opcoes = [{ v: "todas", t: `Todas · ${ids.length}` }, { v: "erradas", t: `❌ Erradas · ${contagem.erradas}` }, { v: "parciais", t: `🟡 Parciais · ${contagem.parciais}` }, { v: "certas", t: `✅ Certas · ${contagem.certas}` }]
     .filter(o => o.v === "todas" || contagem[o.v]);

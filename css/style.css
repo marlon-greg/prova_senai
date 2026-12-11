@@ -2947,3 +2947,28 @@ button.sp-rec:hover { background:#fdefc8; color:#7a5200; transform:none; box-sha
 }
 /* Meu mascote em tela baixa (notebook): prévia menor para os botões caberem sem rolagem própria */
 @media (min-width:901px) and (max-height:820px) { .mm-grade .mm-previa .mm-palco { padding-top:12px; } .mm-grade .mm-previa .mm-palco svg { max-width:170px; } }
+
+/* 📣 aviso do professor na tela do aluno */
+.modal-fundo.recado-fundo { z-index:1000; }
+.modal-fundo.recado-fundo .modal { border:4px solid #f59e0b; text-align:center; }
+.modal-fundo.recado-fundo .modal h2 { font-size:1.5em; }
+.modal-fundo.recado-fundo .modal-acoes { justify-content:center; }
+.rp-frase { font-size:1.15em; font-weight:700; }
+.rp-texto { font-size:1.1em; white-space:pre-line; overflow-wrap:anywhere; }
+.av-opcoes { display:grid; gap:6px; margin-bottom:10px; }
+.av-op { display:flex; gap:8px; align-items:flex-start; padding:8px 10px; border:1px solid var(--borda); border-radius:10px; cursor:pointer; margin:0; }
+.av-op input { width:auto; margin-top:3px; }
+.av-op small { display:block; color:var(--suave); font-weight:400; }
+.av-op:has(input:checked) { border-color:#f59e0b; box-shadow:0 0 0 1px #f59e0b; }
+/* 📋 ocorrências da prova */
+.ocorrencias-aluno, .ocorrencias-prof { text-align:left; margin:10px 0; padding:10px 12px; border-radius:10px; border:1px solid var(--borda); }
+.ocorrencias-aluno { border-color:#c1272d; border-left-width:5px; width:100%; grid-column:1 / -1; }
+.ocorrencias-aluno ul, .ocorrencias-prof ul { list-style:none; margin:6px 0 0; padding:0; display:grid; gap:8px; }
+.oc-texto { white-space:pre-line; overflow-wrap:anywhere; }
+.oc-ajuste { display:inline-block; padding:0 8px; border-radius:999px; border:1px solid currentColor; font-size:.85em; font-weight:700; }
+.oc-ajuste.diminuir, .oc-ajuste.zerar { color:#c1272d; }
+.oc-ajuste.aumentar { color:#1f7a4d; }
+.ocorrencias-prof li.cancelada { opacity:.55; }
+.ocorrencias-prof li.cancelada .oc-texto { text-decoration:line-through; }
+.oc-resumo { margin:8px 0 0; }
+.oc-previa { margin:10px 0 0; }

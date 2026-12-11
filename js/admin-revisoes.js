@@ -9,6 +9,7 @@ import { db, esc, toast, confirmar, traduzirErro, dataBR, corrigir, contaAcerto,
 import { analisarApontamentoIA } from "./ia.js?v=20261116b";
 import { drawer, collapsible, vazio, pl } from "./ui.js";
 import { PRONTAS } from "./revisoes-prontas.js?v=20261116b";
+import { notaAjustada } from "./ocorrencias.js";
 import { collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, query, where, writeBatch, serverTimestamp, deleteField, increment }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
@@ -208,7 +209,7 @@ async function ajustarPlacar(t, ganho, acertoAntes, acertoDepois, revisarAntes) 
   const pts = d.notaPrevia / 100 * max + ganho, nova = Math.round(Math.max(0, pts) / max * 1000) / 10;
   const p = { notaPrevia: nova, acertos: Math.max(0, (d.acertos || 0) + (acertoDepois - acertoAntes)) };
   if (revisarAntes) p.aguardandoCorrecao = Math.max(0, (d.aguardandoCorrecao || 0) - 1);
-  if (d.nota !== undefined) p.nota = nova;
+  if (d.nota !== undefined) p.nota = notaAjustada(nova, d.ocorrencias);
   await updateDoc(doc(db, "tentativas", t.id), p);
 }
 async function responderApontamentos(g, status, resposta) {

@@ -37,6 +37,7 @@ import { SISTEMA_SQL, ESQUEMA_SQL, lerSqlIA } from "./sql-ia.js";
 import { corrigirDiagrama, pedidoDiagramaIA, lerRespostaDiagramaIA } from "./diagrama-correcao.js";
 const gabWeb = g => g?.web ? (() => { try { return JSON.parse(g.web); } catch { return {}; } })() : g;
 import { montarEvidencia, NIVEIS_PROVA, chaveEmail } from "../js/evidencias.js";
+import { notaAjustada } from "../js/ocorrencias.js";
 import { pedidoPlano, lerRespostaPlano, pedidoTopicos, lerRespostaTopicos, MAX_QUESTOES_TOPICOS, pedidoCurso, lerRespostaCurso, pedidoConquistas, lerRespostaConquistas, pedidoPerfil, lerRespostaPerfil, pedidoAnalise, lerRespostaAnalise, contextoPeriodo } from "./organizar.js";
 
 export default {
@@ -384,7 +385,8 @@ async function corrigirTentativa(env, usuario, tid) {
     return { peso, ...c };
   });
   const placar = calcularPlacar(itens);
-  if (t.nota !== undefined && t.nota !== null && t.nota !== placar.notaPrevia) placar.nota = placar.notaPrevia;
+  // nota fechada ou com ocorrência registrada pelo professor: "nota" acompanha a correção, com os ajustes
+  if ((t.nota !== undefined && t.nota !== null) || t.ocorrencias?.length) placar.nota = notaAjustada(placar.notaPrevia, t.ocorrencias);
   if (Object.keys(placar).some(k => t[k] !== placar[k])) await fs.atualizar(`tentativas/${tid}`, placar);
   // evidência da prova: critérios atingidos (não bloqueia o retorno se falhar)
   if (prova) gravarEvidenciaProva(fs, t, prova, ids, docs, atuais).catch(e => console.log("evidência prova:", e.message));
