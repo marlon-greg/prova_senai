@@ -1873,9 +1873,10 @@ async function gerarRecuperacao(p) {
   if (!abaixo.length && !faltaram.length && !acima.length) return toast("Ninguém fez esta somativa: não há recuperação para gerar.", "ok");
   // temas em FALHA: os que os alunos de recuperação acertaram menos da metade (soma dos pontos deles no tema)
   const temasTodos = new Map();   // chave -> { banco, tema, pts, max }
-  for (const b of bancos) {
+  const PRAT = ["sql", "web", "diagrama"], bancosT = bancosTeoricos(p);   // temas/sorteio da teoria: as práticas vêm à parte (p.praticas)
+  for (const b of bancosT) {
     const marcados = temasDoBanco(p, b);
-    (await questoesDoBanco(b)).forEach(q => { const tema = temaDe(q); if (marcados && !marcados.has(tema)) return; const k = chaveTema(b, tema); if (!temasTodos.has(k)) temasTodos.set(k, { banco: b, tema, pts: 0, max: 0 }); });
+    (await questoesDoBanco(b)).forEach(q => { if (PRAT.includes(q.tipo)) return; const tema = temaDe(q); if (marcados && !marcados.has(tema)) return; const k = chaveTema(b, tema); if (!temasTodos.has(k)) temasTodos.set(k, { banco: b, tema, pts: 0, max: 0 }); });
   }
   abaixo.forEach(a => Object.entries(a.porTema).forEach(([k, v]) => { const x = temasTodos.get(k); if (x) { x.pts += v.pts; x.max += v.max; } }));
   const emFalha = x => x.max > 0 && x.pts / x.max < 0.5;
@@ -1883,6 +1884,9 @@ async function gerarRecuperacao(p) {
   const nomeBanco = id => bancosCache.find(x => x.id === id)?.nome || id;
   const pct = x => x.max ? `${Math.round(x.pts / x.max * 100)}% de acerto` : "não caiu para eles";
   const cota = cotaDaProva(p);
+  // práticas que a somativa de origem tem configuradas (SQL físico, página web, diagrama): a recuperação/substitutiva pode levar as mesmas
+  const temPrat = [["Sql", "SQL físico (Bancada)", "sql", p.nSql], ["Web", "Páginas web (Bancada)", "web", p.nWeb], ["Diag", "Diagramas", "diagrama", p.nDiagramas]]
+    .filter(([, , t, n]) => p.praticas?.[t] || Number(n) > 0).map(([k, rot, , n]) => [k, rot, Number(n) || 0]);
   // temas em falha de CADA aluno: os temas da prova dele em que acertou menos de 50%
   const falhaDoAluno = a => Object.entries(a.porTema || {}).filter(([k, v]) => temasTodos.has(k) && v.max > 0 && v.pts / v.max < 0.5).map(([k]) => k);
   const temasAlunoHTML = a => { if (!a.porTema) return ""; const f = new Set(falhaDoAluno(a)), seus = Object.keys(a.porTema).filter(k => temasTodos.has(k));
@@ -1910,6 +1914,7 @@ async function gerarRecuperacao(p) {
     ${htmlRegrasNota(null)}
     <div class="grade"><div><label for="recNAlt">Questões de alternativa</label><input id="recNAlt" type="number" min="0" value="${cota.nA}"></div>
       <div><label for="recNDiss">Questões dissertativas</label><input id="recNDiss" type="number" min="0" value="${cota.nD}"></div></div>
+    ${temPrat.length ? `<p class="pequeno" style="margin:8px 0 2px"><b>Questões práticas</b> (mesma configuração da somativa de origem; ponha 0 para não ter):</p><div class="grade">${temPrat.map(([k, rot, n]) => `<div><label for="recN${k}">${rot}</label><input id="recN${k}" type="number" min="0" value="${n}"></div>`).join("")}</div>` : ""}
     <p class="pequeno" id="recDisp"></p>`;
   let novo = null;
   const salvou = await drawerForm({ titulo: "Gerar recuperação", ok: "Gerar recuperação", conteudo,
@@ -1918,7 +1923,7 @@ async function gerarRecuperacao(p) {
       const disp = async () => {
         const marc = new Set([...corpo.querySelectorAll("[data-rec-tema]:checked")].map(i => i.dataset.recTema));
         let a = 0, d = 0;
-        for (const b of bancos) (await questoesDoBanco(b)).forEach(q => { if (!marc.has(chaveTema(b, temaDe(q)))) return; q.tipo === "dissertativa" ? d++ : a++; });
+        for (const b of bancosT) (await questoesDoBanco(b)).forEach(q => { if (PRAT.includes(q.tipo) || !marc.has(chaveTema(b, temaDe(q)))) return; q.tipo === "dissertativa" ? d++ : a++; });
         corpo.querySelector("#recDisp").textContent = `Nos temas marcados há ${a} alternativa(s) e ${d} dissertativa(s).`;
         return { a, d };
       };
@@ -1953,19 +1958,28 @@ async function gerarRecuperacao(p) {
       if (!titulo) { toast("Preencha o título.", "erro"); return false; }
       const rg = lerRegrasNota(corpo); if (rg.erro) { toast(rg.erro, "erro"); return false; }
       if (!emails.length) { toast("Marque pelo menos um aluno.", "erro"); return false; }
-      if (!marc.length) { toast("Marque pelo menos um tema.", "erro"); return false; }
-      if (nA + nD < 1) { toast("A recuperação precisa de pelo menos uma questão.", "erro"); return false; }
+      const nPrat = k => Math.max(0, Math.round(Number(corpo.querySelector(`#recN${k}`)?.value || 0))), nS = nPrat("Sql"), nW = nPrat("Web"), nG = nPrat("Diag");
+      if (!marc.length && nA + nD > 0) { toast("Marque pelo menos um tema.", "erro"); return false; }
+      if (nA + nD + nS + nW + nG < 1) { toast("A recuperação precisa de pelo menos uma questão.", "erro"); return false; }
       const { a, d } = await corpo._disp();
       if (a < nA || d < nD) { toast(`Não há questões suficientes nos temas marcados (${a} alternativas e ${d} dissertativas). Diminua a quantidade ou marque mais temas.`, "erro"); return false; }
       const temasPorBanco = {};
       marc.forEach(x => (temasPorBanco[x.banco] ||= []).push(x.tema));
-      const bancoIds = bancos.filter(b => temasPorBanco[b]);
+      const bancoIds = bancosT.filter(b => temasPorBanco[b]);
       bancoIds.forEach(b => temasPorBanco[b] = ordenarTemas(temasPorBanco[b]));
       const copiar = ["turmaId", "turma", "semestre", "materia", "planoCurso", "permitirVoltar", "tempoMinutos", "modoExibicao", "permitirTrocaAba", "permitirColar",
         "maxTrocasDeAba", "colarTiraVida", "segundosVolta", "dicasMax", "iaAutomatica", "acaoAoExceder", "materialConsultaUrl", "materiaisConsultaIds", "materialConsultaArquivoId", "materialConsultaTitulo", "aulasConsulta"];
+      const praticas = {};   // só as práticas que a recuperação realmente leva
+      for (const [t, n] of [["sql", nS], ["web", nW], ["diagrama", nG]]) if (n && p.praticas?.[t]) praticas[t] = p.praticas[t];
       const dados = Object.fromEntries(copiar.filter(k => p[k] !== undefined).map(k => [k, p[k]]));
       Object.assign(dados, { titulo, dataProva: corpo.querySelector("#recData").value || "", codigoAcesso: "",
-        bancoId: bancoIds[0], bancoIds, temasPorBanco, temas: temasPorBanco[bancoIds[0]], nQuestoes: nA + nD, nAlternativas: nA, nDissertativas: nD,
+        bancoId: bancoIds[0] || Object.values(praticas).flatMap(o => Object.keys(o))[0] || p.bancoId, bancoIds, temasPorBanco, temas: temasPorBanco[bancoIds[0]] || null, nQuestoes: nA + nD + nS + nW + nG, nAlternativas: nA, nDissertativas: nD,
+        nSql: nS, nWeb: nW, nDiagramas: nG, praticas, tiposDiagrama: nG ? p.tiposDiagrama || null : null,
+        diagramasPorTipo: nG && p.diagramasPorTipo && Object.values(p.diagramasPorTipo).reduce((x, y) => x + Number(y || 0), 0) === nG ? p.diagramasPorTipo : null,
+        sqlPerguntas: nS && Array.isArray(p.sqlPerguntas) && p.sqlPerguntas.length ? Array.from({ length: nS }, (_, i) => ({ tarefas: [...(p.sqlPerguntas[i % p.sqlPerguntas.length].tarefas || ["qualquer"])] })) : null,
+        sqlPorCategoria: nS && p.sqlPorCategoria && Object.values(p.sqlPorCategoria).reduce((x, y) => x + Number(y || 0), 0) === nS ? p.sqlPorCategoria : null,
+        webModelos: nW && p.webModelos && Object.values(p.webModelos).reduce((x, y) => x + Number(y || 0), 0) === nW ? p.webModelos : null,
+        webTags: nW ? p.webTags || null : null, webSubtopicos: nW ? p.webSubtopicos || null : null,
         temasPorAluno, recuperacao: true, provaOrigemId: p.id, provaOrigemTitulo: p.titulo || "", notaCorte: NOTA_RECUPERACAO, alunosEmails: emails, valeAte, tipoPorAluno, regraNota: rg.regraNota,
         adicionadosMao: Object.fromEntries([...corpo.querySelectorAll("[data-rec-manual]:checked")].map(i => [i.dataset.recAluno, { por: eu.email, em: new Date().toISOString() }])),
         liberada: false, resultadosLiberados: false, criadoEm: serverTimestamp(), criadoPor: eu.email,
