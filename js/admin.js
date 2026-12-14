@@ -1905,7 +1905,7 @@ async function gerarRecuperacao(p) {
         <button type="button" class="leve mini" id="recAddBtn" style="flex:0 0 auto">+ Adicionar aluno</button></div>
       <div id="recAddLista"></div></fieldset>` : ""}
     <fieldset class="temas-box"><legend>Temas da recuperação</legend>
-      <p class="pequeno" style="margin-top:0"><b>Por aluno:</b> cada aluno recebe primeiro as questões dos temas em que <b>ele</b> acertou menos de 50% (abra "Temas da prova dele" em cada um para conferir). Os temas abaixo valem para quem <b>faltou</b> (substitutiva) e para <b>completar</b> a prova de quem tem poucos temas em falha. ${nenhumEmFalha ? "Nenhum tema ficou abaixo de 50% no geral: todos vêm marcados." : "Já vêm marcados os temas em falha de algum aluno."}</p>
+      <p class="pequeno" style="margin-top:0"><b>Por aluno:</b> cada aluno recebe primeiro as questões dos temas em que <b>ele</b> acertou menos de 50% (abra "Temas da prova dele" em cada um para conferir). Quem <b>faltou</b> (substitutiva) recebe <b>todos os temas da prova</b>. Os temas abaixo valem para <b>completar</b> a prova de quem tem poucos temas em falha. ${nenhumEmFalha ? "Nenhum tema ficou abaixo de 50% no geral: todos vêm marcados." : "Já vêm marcados os temas em falha de algum aluno."}</p>
       ${[...temasTodos.entries()].map(([k, x]) => `<label style="display:flex;gap:8px;align-items:center;padding:2px 0"><input type="checkbox" data-rec-tema="${esc(k)}" ${nenhumEmFalha || emFalha(x) || abaixo.some(a => falhaDoAluno(a).includes(k)) ? "checked" : ""}> <span>${bancos.length > 1 ? `<span class="pequeno">${esc(nomeBanco(x.banco))} ›</span> ` : ""}<b>${esc(x.tema)}</b> <span class="pequeno">${pct(x)}</span>${emFalha(x) ? ` <span class="chip warn">em falha</span>` : ""}</span></label>`).join("")}</fieldset>
     ${htmlRegrasNota(null)}
     <div class="grade"><div><label for="recNAlt">Questões de alternativa</label><input id="recNAlt" type="number" min="0" value="${cota.nA}"></div>
@@ -1946,6 +1946,8 @@ async function gerarRecuperacao(p) {
         const x = temasTodos.get(i.value); if (!x) continue;
         ((temasPorAluno[e] ||= {})[x.banco] ||= []).push(x.tema); extras.add(i.value);
       }
+      // substitutiva (faltou): recebe TODOS os temas da prova de origem, como se tivesse feito a prova
+      for (const e of emails) if (tipoPorAluno[e] === "substitutiva") for (const [k, x] of temasTodos) { ((temasPorAluno[e] ||= {})[x.banco] ||= []).push(x.tema); extras.add(k); }
       const marc = [...new Set([...[...corpo.querySelectorAll("[data-rec-tema]:checked")].map(i => i.dataset.recTema), ...extras])].map(k => temasTodos.get(k));
       const nA = Math.max(0, Math.round(Number(corpo.querySelector("#recNAlt").value || 0))), nD = Math.max(0, Math.round(Number(corpo.querySelector("#recNDiss").value || 0)));
       if (!titulo) { toast("Preencha o título.", "erro"); return false; }
