@@ -64,6 +64,7 @@
         <span data-topo="turmas" hidden><button type="button" id="btnNovaTurma" aria-haspopup="dialog"></button></span>
         <span data-topo="acessibilidade" hidden><button type="button" id="btnAcessNovo" aria-haspopup="dialog"></button></span>
         <span data-topo="itens" hidden><button type="button" id="btnNovoItem"></button></span>
+        <span data-topo="projetos" hidden><button type="button" id="btnNovoProjeto"></button></span>
         <span data-topo="equipe" hidden><button type="button" id="btnNovoMembro" aria-haspopup="dialog"></button></span>
       </div>
       <div class="menu-wrap topo-usuario">
@@ -477,11 +478,10 @@ Um aluno por linha: só o nome completo, nome + e-mail, ou só o e-mail. Dá par
       <div id="itensLista"></div>
     </div>
 
-    <!-- PROJETOS: em construção (o simulador com dados de exemplo está em docs/SIMULADOR-PROJETOS.html; ver docs/PROJETOS-PENDENTE.md) -->
+    <!-- PROJETOS (js/admin-projetos.js): projetos com áreas da nota e critérios editáveis. Equipes, GitHub e dailies: docs/PROJETOS-PENDENTE.md -->
     <div id="aba-projetos" class="oculto">
-      <template class="ajuda-aba">Acompanhamento de projetos por equipe (GitHub, dailies, notas e pareceres). <b>Em construção.</b></template>
-      <article class="card"><h3>🚧 Projetos — em construção</h3>
-        <p class="dica">Esta aba ainda não está pronta. Em breve: equipes, importação do GitHub, dailies, alertas, notas por área e pareceres.</p></article>
+      <template class="ajuda-aba">Crie o projeto e <b>escolha o que vai valer nota</b>: ligue ou desligue áreas (ex.: sem Apresentação), renomeie, crie outras e decida se usa requisitos. Equipes, GitHub, dailies e notas por aluno entram nas próximas etapas.</template>
+      <div id="projetosLista"></div>
     </div>
 
     <!-- SIMULAÇÃO: todas as formas de testar e demonstrar num lugar só (nada é gravado) -->

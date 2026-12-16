@@ -2972,3 +2972,18 @@ button.sp-rec:hover { background:#fdefc8; color:#7a5200; transform:none; box-sha
 .ocorrencias-prof li.cancelada .oc-texto { text-decoration:line-through; }
 .oc-resumo { margin:8px 0 0; }
 .oc-previa { margin:10px 0 0; }
+
+/* ---- Projetos: áreas da nota editáveis ---- */
+.proj-card { margin-bottom:12px; }
+.proj-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-bottom:8px; }
+.proj-form label { display:flex; flex-direction:column; gap:4px; font-size:var(--fs-sm); font-weight:500; }
+.pj-areas { display:grid; gap:8px; margin:10px 0; }
+.pj-ar { display:grid; grid-template-columns:24px minmax(0,1fr) 170px 96px 34px; gap:10px; align-items:center; }
+.pj-ar > input[type=checkbox] { width:20px; height:20px; min-height:0; }
+.pj-ar.off > input:not([type=checkbox]), .pj-ar.off > select { opacity:.55; }
+.pj-ar .linha input { width:64px; }
+.pj-formula { background:var(--marinho-claro); border-radius:10px; padding:8px 12px; margin:10px 0; font-size:var(--fs-sm); }
+.pj-crit { margin:6px 0; gap:8px; }
+.pj-crit input:first-child { flex:1; min-width:140px; }
+.pj-crit input[type=number] { width:76px; }
+@media (max-width:700px) { .pj-ar { grid-template-columns:24px minmax(0,1fr) 80px 34px; } .pj-ar select { grid-column:2 / -1; order:5; } }

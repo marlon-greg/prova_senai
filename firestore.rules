@@ -96,6 +96,12 @@ service cloud.firestore {
                    && request.resource.data.get('saves', []).size() <= 4;
     }
 
+    // ---------- projetos (áreas da nota e critérios; equipes e notas vêm depois) ----------
+    match /projetos/{p} {
+      allow read: if equipeGeral();
+      allow write: if professor();
+    }
+
     // ---------- itens criados pela equipe (PNG em data URL, até ~600 KB) ----------
     match /itensCustom/{i} {
       allow read: if logado();

@@ -94,7 +94,7 @@ aoMudarLogin(async user => {
   iniciarRelatorios({ listarTurmas, listarBancos });
   iniciarCriterios({ eu });
   iniciarNotas({ eu, podeEditar, listarTurmas, alunosDaTurma, listarBancos, gerarRecuperacao }); ligarNotas();
-  iniciarMeuMascote({ eu, ehAdmin, podeEditar }); iniciarItens({ eu, podeEditar }); carregarItensCustom().then(() => carregarEstilosMascotes()).catch(() => {});
+  iniciarMeuMascote({ eu, ehAdmin, podeEditar }); iniciarItens({ eu, podeEditar }); iniciarProjetos({ eu, podeEditar, listarTurmas }); carregarItensCustom().then(() => carregarEstilosMascotes()).catch(() => {});
   iniciarGamificacao({ eu, ehAdmin, podeEditar, auth, iaCfg: () => iaCfg, urlCorretor: () => urlCorretorCfg });
   iniciarOrganizacao({ eu, podeEditar, ehAdmin, auth, iaCfg: () => iaCfg, urlCorretor: () => urlCorretorCfg,
     listarTurmas, alunosDaTurma, listarBancos, questoesDoBanco, questoesDoBancoCache: id => questoesCache[id],
@@ -126,7 +126,7 @@ const ABAS = {
   provas: { titulo: "Somativas", icone: "provas", primaria: { id: "btnNovaProva", rotulo: "Criar nova somativa", icone: "plus" } },
   bancos: { titulo: "Bancos de questões", icone: "bancos", primaria: { id: "btnImportarTopo", rotulo: "Importar banco", icone: "download" } },
   turmas: { titulo: "Turmas", icone: "turmas", primaria: { id: "btnNovaTurma", rotulo: "Nova turma", icone: "plus" } },
-  projetos: { titulo: "Projetos", icone: "org" },
+  projetos: { titulo: "Projetos", icone: "org", primaria: { id: "btnNovoProjeto", rotulo: "Novo projeto", icone: "plus" } },
   resultados: { titulo: "Resultados", icone: "resultados" },
   notas: { titulo: "Notas", icone: "notas" },
   relatorios: { titulo: "Relatórios", icone: "relatorios" },
@@ -183,13 +183,14 @@ function abrirAba(a) {
   document.querySelectorAll("[data-aba]").forEach(b => { const ativa = b.dataset.aba === a; b.classList.toggle("ativa", ativa); if (ativa) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); if (ativa && matchMedia("(max-width:900px)").matches) b.scrollIntoView({ inline: "center", block: "nearest" }); });
   ["organizacao", "diario", "historico", "retorno", "relatorios", "gamificacao", "provas", "bancos", "turmas", "resultados", "notas", "acessibilidade", "equipe", "config", "simulacao", "meumascote", "itens", "projetos"].forEach(x => $("#aba-" + x).classList.toggle("oculto", x !== a));
   return ({ organizacao: () => { carregarCriterios(); return carregarOrganizacao(); }, diario: carregarDiario, historico: carregarHistorico, retorno: carregarRetorno, relatorios: carregarRelatorios, notas: carregarNotas, gamificacao: carregarGamificacao, provas: carregarProvas, bancos: () => { carregarBancos(); carregarMateriais(); }, turmas: carregarTurmas, resultados: prepararResultados,
-     acessibilidade: () => { carregarAcessibilidade(); if (podeEditar()) prepararNovoAcess(); }, equipe: carregarEquipe, config: carregarConfig, simulacao: carregarSimulacao, meumascote: carregarMeuMascote, itens: carregarAbaItens, projetos: () => {} })[a]();
+     acessibilidade: () => { carregarAcessibilidade(); if (podeEditar()) prepararNovoAcess(); }, equipe: carregarEquipe, config: carregarConfig, simulacao: carregarSimulacao, meumascote: carregarMeuMascote, itens: carregarAbaItens, projetos: carregarProjetos })[a]();
 }
 
 // ============================================================ SIMULAÇÃO (tudo para testar e demonstrar num lugar só)
 import { criarAmbiente, apagarAmbiente, existeAmbiente, SIM, ALUNOS_ACESS_SIM } from "./admin-sandbox.js";
 import { iniciarMeuMascote, carregarMeuMascote, carregarEstilosMascotes } from "./admin-mascote.js";
 import { iniciarItens, carregarAbaItens, carregarItensCustom } from "./admin-itens.js";
+import { iniciarProjetos, carregarProjetos } from "./admin-projetos.js";
 async function estadoAmbiente() {
   const tem = await existeAmbiente();
   $("#simAmbStatus").textContent = tem ? "✅ criado" : "não criado"; $("#simAmbStatus").className = "chip " + (tem ? "ok" : "");

@@ -14,7 +14,8 @@ Colocar a aba **Projetos** no sistema de verdade (menu do professor em `admin.ht
 das outras abas), mesmo incompleta: só a aba com um aviso de "em construção". Publicar. O recheio vem depois,
 a partir do simulador.
 
-## DEPOIS DISSO: PRÓXIMA TAREFA (pedida em 16/12, ainda NÃO feita)
+## ✅ FEITO (simulador + sistema real): áreas da nota editáveis e requisitos opcionais
+No real: `js/admin-projetos.js`, coleção `projetos` (regras em `firestore.rules`). Ainda falta no real: equipes, GitHub, dailies, sprints, notas por aluno e o painel do aluno. O texto abaixo é o pedido original.
 
 Nas palavras do pedido:
 > "Eu quero BEM EDITÁVEL a questão das notas, do que eu quero avaliar, porque o professor do meu lado tá pedindo
