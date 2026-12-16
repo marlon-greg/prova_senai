@@ -6,13 +6,13 @@ Nada deste módulo foi ligado ao sistema de verdade. Existe só o **simulador** 
 - Testes de clique: `node t9.js <caminho do playwright-core>` e `node t13.js <caminho>`
 - Link privado: https://claude.ai/artifact/GUdZHjGaK2cQVhbEai4vZ8
 
-## FAZER PRIMEIRO no outro PC (pedido em 16/12)
+## ✅ FEITO: aba Projetos (em construção) já está no sistema
 
 > "E já deixa dito para o outro PC já inserir essa aba Projetos agora mesmo, não pronta ainda, lá no sistema. Para depois."
 
 Colocar a aba **Projetos** no sistema de verdade (menu do professor em `admin.html` / `js/admin-*.js`, no mesmo padrão
 das outras abas), mesmo incompleta: só a aba com um aviso de "em construção". Publicar. O recheio vem depois,
-a partir do simulador. Ainda não foi feito.
+a partir do simulador.
 
 ## DEPOIS DISSO: PRÓXIMA TAREFA (pedida em 16/12, ainda NÃO feita)
 
