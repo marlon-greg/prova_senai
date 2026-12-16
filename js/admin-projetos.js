@@ -1,84 +1,216 @@
-// Painel → "Projetos": cada projeto define COMO a nota é montada.
-// O professor liga/desliga, renomeia e cria as áreas da nota (ex.: sem Apresentação), escolhe se usa requisitos
-// e edita os critérios de cada área. Mesmo modelo do simulador (docs/SIMULADOR-PROJETOS.html).
-// Equipes, GitHub, dailies e notas por aluno vêm nas próximas etapas (docs/PROJETOS-PENDENTE.md).
+// Painel → "Projetos": cada projeto define COMO a nota é montada (áreas ligáveis, requisitos opcionais, critérios),
+// tem equipes, dailies e notas por área/aluno. Mesmo modelo do simulador (docs/SIMULADOR-PROJETOS.html).
+// Ainda não tem: GitHub (commits, cards, alertas automáticos), sprints e relatos — ver docs/PROJETOS-PENDENTE.md.
 import { db, esc, $, toast, confirmar, traduzirErro } from "./common.js";
 import { drawer, vazio } from "./ui.js";
+import { ESC, GRAV, SEMANA, FREQ, areasPadrao, partesDe, areasOn, partes, parteDe, rubricaDe, garantir, repartir, soma, problema, chaveDe, indicesDeAcesso,
+  agenda, textoDias, idDaily, dataBr, hojeISO, critsDe, notaCrit, avaliada, notaParte, notasAreas, notaFinal, um } from "./projetos-calculo.js";
 import { collection, doc, getDocs, addDoc, setDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 let ctx = null, projetos = [];
+let det = null;   // projeto aberto: { p, sub, eq, av, resp, nota: { alvo, parte, quadro } }
 export function iniciarProjetos(c) { ctx = c; }
+const box = () => $("#projetosLista");
+const pode = () => ctx.podeEditar();
+const K = (nome, pts) => ({ nome, pts });
 
-/* ---------- modelo (puro) ---------- */
-export const ESC = { grupo: "Equipe", aluno: "Individual", ambos: "Equipe e individual" };
-export const areasPadrao = () => [
-  { id: "codigo", nome: "Código", peso: 25, on: true, esc: "grupo", fixa: true },
-  { id: "doc", nome: "Documentação", peso: 25, on: true, esc: "grupo", fixa: true },
-  { id: "apres", nome: "Apresentação", peso: 25, on: true, esc: "ambos", fixa: true },
-  { id: "desemp", nome: "Desempenho", peso: 25, on: true, esc: "aluno", fixa: true }];
-export const partesDe = a => a.esc === "ambos"
-  ? [{ k: a.id + "G", esc: "grupo", nome: a.nome + " (equipe)" }, { k: a.id + "I", esc: "aluno", nome: a.nome + " (individual)" }]
-  : [{ k: a.id, esc: a.esc, nome: a.nome }];
-export const areasOn = o => o.areas.filter(a => a.on);
-export const partes = o => areasOn(o).flatMap(partesDe);
-const K = (nome, pts, auto) => (auto ? { nome, pts, auto } : { nome, pts });
-export function rubricaDe(funcs) {
-  const l = funcs.length ? funcs : ["Funcionalidades do projeto"], base = Math.floor(65 / l.length);
-  return {
-    codigo: [...l.map((n, i) => K(n, i ? base : 65 - base * (l.length - 1))), K("Roda sem erros", 15), K("Organização e boas práticas", 10, "org"), K("Versionamento (Git)", 10, "git")],
-    doc: [K("Introdução e ferramentas", 10), K("Requisitos funcionais", 20), K("Requisitos não funcionais", 15), K("Regras de negócio", 15), K("Diagrama de caso de uso", 15), K("Diagrama do banco", 15), K("Padrão e coerência", 10)],
-    apresG: [K("Slides", 25), K("Problema e solução claros", 25), K("Demonstração do sistema", 25), K("Organização e tempo", 25)],
-    apresI: [K("Clareza e segurança", 35), K("Domínio do conteúdo", 35), K("Participação", 30)],
-    desemp: [K("Entrega", 25, "entrega"), K("Contribuição técnica", 25, "contrib"), K("Colaboração", 25, "colab"), K("Constância", 25, "const")] };
-}
-const generico = () => [K("Critério 1", 50), K("Critério 2", 50)];
-export function garantir(o) { o.areas.forEach(a => partesDe(a).forEach(x => { if (!o.rubrica[x.k]) o.rubrica[x.k] = generico(); })); }
-function repartir(o, igual) {   // pesos das áreas ligadas somam 100 (igual, ou mantendo a proporção)
-  const on = areasOn(o); if (!on.length) return;
-  const t = on.reduce((s, a) => s + (+a.peso || 0), 0); let r = 100;
-  on.forEach((a, i) => { const v = i === on.length - 1 ? r : Math.round(igual || !t ? 100 / on.length : (+a.peso || 0) * 100 / t); a.peso = v; r -= v; });
-}
-const soma = l => l.reduce((s, c) => s + (+c.pts || 0), 0);
-// o que impede de salvar (texto) ou "" se está tudo certo
-export function problema(o) {
-  if (!o.nome.trim()) return "Dê um nome ao projeto.";
-  if (!o.inicio || !o.fim || o.fim <= o.inicio) return "O fim precisa ser depois do início.";
-  if (!areasOn(o).length) return "Ligue pelo menos uma área da nota.";
-  if (o.areas.some(a => !a.nome.trim())) return "Toda área precisa de um nome.";
-  if (areasOn(o).reduce((s, a) => s + (+a.peso || 0), 0) !== 100) return "Os pesos das áreas ligadas precisam somar 100%.";
-  if (partes(o).some(x => soma(o.rubrica[x.k]) !== 100)) return "Os critérios de cada área precisam somar 100.";
-  return "";
-}
-
-/* ---------- lista ---------- */
+/* ============================================================ LISTA */
 export async function carregarProjetos() {
-  const box = $("#projetosLista"), pode = ctx.podeEditar();
-  const b = $("#btnNovoProjeto"); if (b) { b.classList.toggle("oculto", !pode); b.onclick = () => editarProjeto(null); }
-  box.innerHTML = `<p class="pequeno">Carregando…</p>`;
+  const b = $("#btnNovoProjeto"); if (b) { b.classList.toggle("oculto", !pode()); b.onclick = () => editarProjeto(null); }
+  if (det) return abrirProjeto(det.p.id);
+  await listar();
+}
+async function listar() {
+  det = null; box().innerHTML = `<p class="pequeno">Carregando…</p>`;
   try { projetos = (await getDocs(collection(db, "projetos"))).docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.inicio || "").localeCompare(a.inicio || "")); }
-  catch (e) { box.innerHTML = `<div class="card"><p>${esc(traduzirErro(e))}</p></div>`; return; }
-  if (!projetos.length) { box.innerHTML = vazio({ e: "📁", texto: "Nenhum projeto ainda. Crie o primeiro e escolha o que vai valer nota.", acao: pode ? `<button type="button" data-novo>+ Novo projeto</button>` : "" }); box.querySelector("[data-novo]")?.addEventListener("click", () => editarProjeto(null)); return; }
-  box.innerHTML = projetos.map(p => `<article class="card proj-card"><div class="linha entre"><div><h3 style="margin:0">${esc(p.nome)}</h3>
-      <span class="pequeno">${esc(p.turmaNome || "Sem turma")} · ${dataBr(p.inicio)} a ${dataBr(p.fim)}</span></div>
-      ${pode ? `<span class="linha"><button type="button" data-edit="${p.id}">Editar</button><button type="button" class="perigo" data-del="${p.id}">Apagar</button></span>` : ""}</div>
+  catch (e) { box().innerHTML = `<div class="card"><p>${esc(traduzirErro(e))}</p></div>`; return; }
+  if (!projetos.length) { box().innerHTML = vazio({ e: "📁", texto: "Nenhum projeto ainda. Crie o primeiro e escolha o que vai valer nota.", acao: pode() ? `<button type="button" class="primario" data-novo>+ Novo projeto</button>` : "" }); box().querySelector("[data-novo]")?.addEventListener("click", () => editarProjeto(null)); return; }
+  box().innerHTML = projetos.map(p => `<article class="card proj-card"><div class="linha entre"><div><h3 style="margin:0">${esc(p.nome)}</h3>
+      <span class="pequeno">${esc(p.turmaNome || "Sem turma")} · ${dataBr(p.inicio)} a ${dataBr(p.fim)} · ${(p.equipes || []).length} ${(p.equipes || []).length === 1 ? "equipe" : "equipes"}</span></div>
+      <span class="linha"><button type="button" class="primario" data-abrir="${p.id}">Abrir</button>${pode() ? `<button type="button" class="perigo" data-del="${p.id}">Apagar</button>` : ""}</span></div>
     <div class="chips">${areasOn(p).map(a => `<span class="chip navy">${esc(a.nome)} ${a.peso}%</span>`).join("") || '<span class="chip off">nenhuma área ligada</span>'}
-      ${p.usaReqs === false ? '<span class="chip off">sem requisitos</span>' : '<span class="chip off">com requisitos</span>'}</div></article>`).join("");
-  box.querySelectorAll("[data-edit]").forEach(x => x.onclick = () => editarProjeto(projetos.find(p => p.id === x.dataset.edit)));
-  box.querySelectorAll("[data-del]").forEach(x => x.onclick = async () => {
+      <span class="chip off">${p.usaReqs === false ? "sem requisitos" : "com requisitos"}</span></div></article>`).join("");
+  box().querySelectorAll("[data-abrir]").forEach(x => x.onclick = () => abrirProjeto(x.dataset.abrir));
+  box().querySelectorAll("[data-del]").forEach(x => x.onclick = async () => {
     const p = projetos.find(q => q.id === x.dataset.del);
-    if (!(await confirmar(`Apagar o projeto “${p.nome}”?`, { titulo: "Apagar projeto", ok: "Apagar", perigo: true }))) return;
-    try { await deleteDoc(doc(db, "projetos", p.id)); toast("Projeto apagado.", "ok"); carregarProjetos(); } catch (e) { toast(traduzirErro(e), "erro"); }
+    if (!(await confirmar(`Apagar o projeto “${p.nome}”?\n\nAs dailies e as notas lançadas dele ficam sem acesso.`, { titulo: "Apagar projeto", ok: "Apagar", perigo: true }))) return;
+    try { await deleteDoc(doc(db, "projetos", p.id)); toast("Projeto apagado.", "ok"); listar(); } catch (e) { toast(traduzirErro(e), "erro"); }
   });
 }
-const dataBr = d => d ? d.split("-").reverse().join("/") : "–";
 
-/* ---------- criar / editar ---------- */
+/* ============================================================ DETALHE */
+async function abrirProjeto(id, sub) {
+  box().innerHTML = `<p class="pequeno">Carregando…</p>`;
+  try {
+    const [pd, rs, av] = await Promise.all([getDocs(collection(db, "projetos")), getDocs(collection(db, "projetos", id, "dailies")), getDocs(collection(db, "projetos", id, "avaliacoes"))]);
+    const d = pd.docs.find(x => x.id === id); if (!d) return listar();
+    const avs = {}; av.forEach(x => { avs[x.id] = x.data(); });
+    det = { p: { id, ...d.data() }, sub: sub || det?.sub || "dailies", eq: det?.p?.id === id ? det.eq : 1, resp: rs.docs.map(x => ({ id: x.id, ...x.data() })), av: avs, nota: det?.p?.id === id ? det.nota : { alvo: "grupo", parte: "", quadro: false } };
+  } catch (e) { box().innerHTML = `<div class="card"><p>${esc(traduzirErro(e))}</p></div>`; return; }
+  det.p.equipes ||= []; if (!det.p.equipes.some(e => e.n === det.eq)) det.eq = det.p.equipes[0]?.n || 1;
+  desenharDetalhe();
+}
+function desenharDetalhe() {
+  const { p, sub } = det, subs = [["dailies", "Dailies"], ["notas", "Notas"], ["equipes", "Equipes"]];
+  box().innerHTML = `<button type="button" class="discreto" data-voltar>‹ Projetos</button>
+    <div class="linha entre" style="margin:8px 0 12px"><div><h2 style="margin:0">${esc(p.nome)}</h2><span class="pequeno">${esc(p.turmaNome || "Sem turma")} · ${dataBr(p.inicio)} a ${dataBr(p.fim)}</span></div>
+      ${pode() ? `<button type="button" class="leve" data-config>Configurar projeto</button>` : ""}</div>
+    <div class="abas" role="tablist">${subs.map(([v, t]) => `<button type="button" class="${v === sub ? "ativa" : ""}" data-sub="${v}">${t}</button>`).join("")}</div>
+    ${sub !== "equipes" && p.equipes.length > 1 ? `<div class="chips" style="margin:0 0 12px">${p.equipes.map(e => `<button type="button" class="aba-turma-chip${e.n === det.eq ? " ativa" : ""}" data-eq="${e.n}">Equipe ${e.n} · ${esc(e.nome)}</button>`).join("")}</div>` : ""}
+    <div id="projetoCorpo"></div>`;
+  box().querySelector("[data-voltar]").onclick = listar;
+  box().querySelector("[data-config]")?.addEventListener("click", () => editarProjeto(det.p));
+  box().querySelectorAll("[data-sub]").forEach(b => b.onclick = () => { det.sub = b.dataset.sub; desenharDetalhe(); });
+  box().querySelectorAll("[data-eq]").forEach(b => b.onclick = () => { det.eq = +b.dataset.eq; desenharDetalhe(); });
+  const c = $("#projetoCorpo");
+  if (!p.equipes.length && sub !== "equipes") { c.innerHTML = vazio({ e: "🤝", texto: "Monte as equipes primeiro.", acao: pode() ? `<button type="button" class="primario" data-ir-eq>Criar equipes</button>` : "" }); c.querySelector("[data-ir-eq]")?.addEventListener("click", () => { det.sub = "equipes"; desenharDetalhe(); }); return; }
+  ({ dailies: telaDailies, notas: telaNotas, equipes: telaEquipes })[sub](c);
+}
+const eqAtual = () => det.p.equipes.find(e => e.n === det.eq) || det.p.equipes[0];
+const salvarProjeto = async campos => { await setDoc(doc(db, "projetos", det.p.id), { ...campos, atualizadoEm: serverTimestamp() }, { merge: true }); Object.assign(det.p, campos); };
+
+/* ---------- Equipes ---------- */
+function telaEquipes(c) {
+  const p = det.p;
+  c.innerHTML = `${pode() ? `<p><button type="button" class="primario" data-nova-eq>+ Equipe</button></p>` : ""}
+  ${p.equipes.map(e => `<article class="card proj-card"><div class="linha entre"><div><h3 style="margin:0">Equipe ${e.n} · ${esc(e.nome)}</h3><span class="pequeno">${e.repo ? esc(e.repo) : "sem repositório"}</span></div>
+    ${pode() ? `<span class="linha"><button type="button" class="leve" data-edit-eq="${e.n}">Editar</button><button type="button" class="perigo" data-del-eq="${e.n}">Remover</button></span>` : ""}</div>
+    <div class="chips">${e.membros.map(m => `<span class="chip off">${esc(m.nome || m.email)}${m.email ? "" : " (sem e-mail)"}</span>`).join("") || '<span class="chip aviso">sem integrantes</span>'}</div></article>`).join("") || vazio({ e: "🤝", texto: "Nenhuma equipe ainda." })}`;
+  c.querySelector("[data-nova-eq]")?.addEventListener("click", () => editarEquipe(null));
+  c.querySelectorAll("[data-edit-eq]").forEach(b => b.onclick = () => editarEquipe(p.equipes.find(e => e.n === +b.dataset.editEq)));
+  c.querySelectorAll("[data-del-eq]").forEach(b => b.onclick = async () => {
+    const n = +b.dataset.delEq; if (!(await confirmar(`Remover a equipe ${n}?`, { titulo: "Remover equipe", ok: "Remover", perigo: true }))) return;
+    const equipes = p.equipes.filter(e => e.n !== n);
+    try { await salvarProjeto({ equipes, ...indicesDeAcesso(equipes) }); toast("Equipe removida.", "ok"); desenharDetalhe(); } catch (e) { toast(traduzirErro(e), "erro"); }
+  });
+}
+async function editarEquipe(orig) {
+  const p = det.p, turmas = await ctx.listarTurmas().catch(() => []), t = turmas.find(x => x.id === p.turmaId);
+  if (!t) return toast("Este projeto não tem turma. Escolha uma em Configurar projeto.", "erro");
+  const alunos = ctx.alunosDaTurma(t).filter(a => a.nome || a.email).map(a => ({ nome: a.nome || a.email, email: a.email || null, k: chaveDe(a) }));
+  const ocupado = new Map(); p.equipes.filter(e => e !== orig).forEach(e => e.membros.forEach(m => ocupado.set(m.k, e.n)));
+  const marcados = new Set((orig?.membros || []).map(m => m.k));
+  drawer({ titulo: orig ? `Editar equipe ${orig.n}` : "Nova equipe", largo: true,
+    corpoHTML: `<div class="pj"><div class="proj-form"><label>Nome da equipe<input id="eqNome" value="${esc(orig?.nome || "")}" placeholder="Ex.: Agenda de clínica"></label>
+      <label>Repositório no GitHub<input id="eqRepo" value="${esc(orig?.repo || "")}" placeholder="github.com/organizacao/repositorio"></label></div>
+      <h3>Integrantes <span class="pequeno">(turma ${esc(t.nome)})</span></h3>
+      <div class="pj-lista">${alunos.map(a => `<label class="${ocupado.has(a.k) ? "off" : ""}"><input type="checkbox" data-al="${esc(a.k)}"${marcados.has(a.k) ? " checked" : ""}${ocupado.has(a.k) ? " disabled" : ""}><span>${esc(a.nome)}</span>${ocupado.has(a.k) ? `<span class="pequeno">equipe ${ocupado.get(a.k)}</span>` : ""}</label>`).join("") || '<p class="pequeno">A turma não tem alunos.</p>'}</div></div>`,
+    acoes: [{ t: "Cancelar", esquerda: true, onClick: () => true }, { t: "Salvar equipe", classe: "primario", onClick: async (_f, el) => {
+      const membros = alunos.filter(a => el.querySelector(`[data-al="${CSS.escape(a.k)}"]`)?.checked);
+      if (!membros.length) { toast("Marque pelo menos um integrante.", "erro"); return false; }
+      const n = orig?.n || Math.max(0, ...p.equipes.map(e => e.n)) + 1, nome = el.querySelector("#eqNome").value.trim() || "Equipe " + n;
+      const nova = { n, nome, repo: el.querySelector("#eqRepo").value.trim(), membros };
+      const equipes = orig ? p.equipes.map(e => e.n === n ? nova : e) : [...p.equipes, nova];
+      try { await salvarProjeto({ equipes, ...indicesDeAcesso(equipes) }); toast("Equipe salva.", "ok"); desenharDetalhe(); } catch (e) { toast(traduzirErro(e), "erro"); return false; }
+    } }] });
+}
+
+/* ---------- Dailies ---------- */
+function telaDailies(c) {
+  const p = det.p, e = eqAtual(), lista = (p.dailies || []).filter(d => d.equipes.includes(e.n)).sort((a, b) => b.data.localeCompare(a.data)), hoje = hojeISO();
+  const resp = d => e.membros.filter(m => det.resp.some(r => r.id === idDaily(d.data, m.k)));
+  c.innerHTML = `<div class="card"><div class="linha entre"><div><h3 style="margin:0">Dailies da equipe ${e.n}</h3><span class="pequeno">${p.dailyAuto === false ? "Você cria as datas." : "Datas automáticas: " + esc(textoDias(p)) + "."}</span></div>
+      ${pode() ? `<span class="linha"><button type="button" class="leve" data-gerar>Gerar datas</button><button type="button" class="leve" data-nova-daily>+ Data</button></span>` : ""}</div>
+    ${lista.length ? `<div class="pj-tabela">${lista.map(d => { const r = resp(d).length, tot = e.membros.length, futura = d.data > hoje;
+      return `<button type="button" class="pj-linha" data-dia="${d.data}"><b>${dataBr(d.data)}/${d.data.slice(0, 4)}</b><span class="pequeno">${SEMANA[new Date(d.data + "T00:00:00Z").getUTCDay()]}</span>
+        ${futura ? '<span class="chip off">ainda não chegou</span>' : `<span class="chip ${r === tot ? "ok" : r ? "aviso" : "err"}">${r} de ${tot} responderam</span>`}</button>`; }).join("")}</div>`
+      : vazio({ e: "📅", texto: "Nenhuma daily marcada para esta equipe.", acao: pode() ? `<button type="button" class="primario" data-gerar>Gerar datas</button>` : "" })}</div>`;
+  c.querySelectorAll("[data-gerar]").forEach(b => b.onclick = gerarDailies);
+  c.querySelector("[data-nova-daily]")?.addEventListener("click", novaDaily);
+  c.querySelectorAll("[data-dia]").forEach(b => b.onclick = () => verDaily(b.dataset.dia));
+}
+async function gerarDailies() {
+  const p = det.p, todas = p.equipes.map(e => e.n), datas = agenda(p), atual = new Map((p.dailies || []).map(d => [d.data, d]));
+  const faltam = datas.filter(d => !atual.has(d) || todas.some(n => !atual.get(d).equipes.includes(n)));
+  if (!faltam.length) return toast("Já estavam todas criadas.", "info");
+  if (!(await confirmar(`Criar ${faltam.length} ${faltam.length > 1 ? "dailies" : "daily"} (${textoDias(p)}), de ${dataBr(faltam[0])} a ${dataBr(faltam.at(-1))}, para todas as equipes?`, { titulo: "Gerar dailies", ok: "Gerar" }))) return;
+  const mapa = new Map(atual); faltam.forEach(data => mapa.set(data, { data, equipes: todas }));
+  const dailies = [...mapa.values()].sort((a, b) => a.data.localeCompare(b.data));
+  try { await salvarProjeto({ dailies }); toast(`${faltam.length} dailies criadas.`, "ok"); desenharDetalhe(); } catch (e) { toast(traduzirErro(e), "erro"); }
+}
+function novaDaily() {
+  const p = det.p;
+  drawer({ titulo: "Nova daily", corpoHTML: `<div class="pj"><label class="proj-form" style="display:flex;flex-direction:column;gap:4px">Data<input type="date" id="ndData" min="${p.inicio}" max="${p.fim}"></label>
+    <label class="linha" style="margin-top:12px"><input type="checkbox" id="ndTodas" checked> Para todas as equipes (senão, só a equipe ${eqAtual().n})</label></div>`,
+    acoes: [{ t: "Cancelar", esquerda: true, onClick: () => true }, { t: "Criar", classe: "primario", onClick: async (_f, el) => {
+      const d = el.querySelector("#ndData").value; if (!d) { toast("Escolha a data.", "erro"); return false; }
+      if (d < p.inicio || d > p.fim) { toast("A data está fora do período do projeto.", "erro"); return false; }
+      const eqs = el.querySelector("#ndTodas").checked ? p.equipes.map(e => e.n) : [eqAtual().n], dailies = (p.dailies || []).map(x => ({ ...x }));
+      const ex = dailies.find(x => x.data === d); if (ex) ex.equipes = [...new Set([...ex.equipes, ...eqs])]; else dailies.push({ data: d, equipes: eqs });
+      dailies.sort((a, b) => a.data.localeCompare(b.data));
+      try { await salvarProjeto({ dailies }); toast("Daily criada.", "ok"); desenharDetalhe(); } catch (e) { toast(traduzirErro(e), "erro"); return false; }
+    } }] });
+}
+function verDaily(data) {
+  const e = eqAtual(), p = det.p;
+  const linhas = e.membros.map(m => { const r = det.resp.find(x => x.id === idDaily(data, m.k));
+    return `<div class="pj-resp"><b>${esc(m.nome || m.email)}</b>${r ? `<span class="chip ${r.dif && r.dif !== "Nenhuma" ? "aviso" : "ok"}">${esc(r.dif || "Nenhuma")}</span>${r.ajuda ? `<span class="pequeno">ajudado por ${esc(r.ajuda)}</span>` : ""}<p>${esc(r.texto || "(sem texto)")}</p>` : '<span class="chip err">não respondeu</span>'}</div>`; }).join("");
+  drawer({ titulo: `Daily de ${dataBr(data)}/${data.slice(0, 4)} · equipe ${e.n}`, corpoHTML: `<div class="pj">${linhas}</div>`, largo: true,
+    acoes: pode() ? [{ t: "Apagar esta data", classe: "perigo", esquerda: true, onClick: async () => {
+      if (!(await confirmar(`Apagar a daily de ${dataBr(data)} da equipe ${e.n}?`, { titulo: "Apagar daily", ok: "Apagar", perigo: true }))) return false;
+      const dailies = p.dailies.map(d => d.data === data ? { ...d, equipes: d.equipes.filter(n => n !== e.n) } : d).filter(d => d.equipes.length);
+      try { await salvarProjeto({ dailies }); desenharDetalhe(); } catch (x) { toast(traduzirErro(x), "erro"); return false; }
+    } }, { t: "Fechar", onClick: () => true }] : [{ t: "Fechar", onClick: () => true }] });
+}
+
+/* ---------- Notas ---------- */
+const docAv = (parte, alvo) => det.av[parte + "|" + alvo] ||= { avaliado: false, descontos: [] };
+const gravar = async (parte, alvo) => { const a = docAv(parte, alvo); await setDoc(doc(db, "projetos", det.p.id, "avaliacoes", parte + "|" + alvo), { avaliado: !!a.avaliado, descontos: a.descontos, atualizadoEm: serverTimestamp(), prof: ctx.eu.email }); };
+function telaNotas(c) {
+  const p = det.p, e = eqAtual(), n = det.nota, ps = partes(p), pg = ps.filter(x => x.esc === "grupo"), pa = ps.filter(x => x.esc === "aluno");
+  const sub = `<div class="chips" style="margin:0 0 12px"><button type="button" class="aba-turma-chip${n.quadro ? "" : " ativa"}" data-nq="0">Avaliar</button><button type="button" class="aba-turma-chip${n.quadro ? " ativa" : ""}" data-nq="1">Quadro de notas</button></div>`;
+  const lib = `<p><label class="linha"><input type="checkbox" id="pjLib"${p.mostraNota ? " checked" : ""}${pode() ? "" : " disabled"}> Liberar notas e descontos para os alunos</label></p>`;
+  const opcoes = [...(pg.length ? [["grupo", "👥 A equipe toda"]] : []), ...(pa.length ? e.membros.map(m => [m.k, m.nome || m.email]) : [])];
+  if (!opcoes.length) { c.innerHTML = `<div class="card">${vazio({ texto: "Nenhuma área da nota está ligada. Ligue em Configurar projeto." })}</div>`; return; }
+  if (n.quadro) {
+    const cab = notasAreas(p, det.av, e.membros[0].k, e.n);
+    c.innerHTML = `${sub}<div class="card"><div class="pj-formula">${formulaTxt(p)}</div><div class="tabela-rolagem"><table class="pj-quadro"><tr><th>Aluno</th>${cab.map(x => `<th>${esc(x.nome)}</th>`).join("")}<th>Final</th></tr>
+      ${e.membros.map(m => `<tr><td>${esc(m.nome || m.email)}</td>${notasAreas(p, det.av, m.k, e.n).map(x => `<td>${x.nota === null ? "–" : um(x.nota)}</td>`).join("")}<td><b>${(f => f === null ? "–" : um(f))(notaFinal(p, det.av, m.k, e.n))}</b></td></tr>`).join("")}</table></div>
+      <p class="pequeno">A nota final aparece quando todas as áreas ligadas estiverem concluídas.</p>${lib}</div>`;
+  } else {
+    if (!opcoes.some(o => o[0] === n.alvo)) n.alvo = opcoes[0][0];
+    const grupo = n.alvo === "grupo", lista = grupo ? pg : pa; if (!lista.some(x => x.k === n.parte)) n.parte = lista[0].k;
+    const alvo = grupo ? String(e.n) : n.alvo, l = critsDe(p, n.parte, alvo), av = avaliada(det.av, n.parte, alvo), total = l.reduce((s, _, i) => s + notaCrit(p, det.av, n.parte, i, alvo), 0);
+    c.innerHTML = `${sub}<div class="card"><div class="linha"><b>Avaliando:</b><select id="pjQuem">${opcoes.map(([v, t]) => `<option value="${esc(v)}"${v === n.alvo ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></div>
+      <div class="abas-turmas" role="tablist" style="margin-top:12px">${lista.map(x => `<button type="button" class="aba-turma${x.k === n.parte ? " ativa" : ""}" data-parte="${x.k}">${esc(x.nome)}</button>`).join("")}</div>
+      <div class="linha entre" style="margin:12px 0"><span class="pequeno">${l.length} critérios</span><span class="linha">${av ? `<span class="chip ok">${um(total)} / 100</span>` : '<span class="chip off">Ainda não avaliado</span>'}${pode() ? `<button type="button" class="${av ? "" : "primario"}" data-concluir>${av ? "Reabrir" : "Concluir área"}</button>` : ""}</span></div>
+      ${l.map((cr, i) => { const nc = notaCrit(p, det.av, n.parte, i, alvo), ds = (det.av[n.parte + "|" + alvo]?.descontos || []).map((d, j) => [d, j]).filter(([d]) => d.crit === i);
+        return `<div class="pj-cr"><div class="pj-cr-l"><span>${esc(cr.nome)}</span><span class="trilho"><i style="width:${av && cr.pts ? Math.round(nc / cr.pts * 100) : 0}%"></i></span><span class="pj-pt"><b>${av ? um(nc) : "–"}</b> <span class="pequeno">/ ${cr.pts}</span></span>${pode() ? `<button type="button" class="mini leve" data-desc="${i}">+ desconto</button>` : "<span></span>"}</div>
+          ${ds.map(([d, j]) => `<div class="pj-desc"><span class="chip ${d.grav === "critica" ? "err" : d.grav === "alta" ? "aviso" : "off"}">${GRAV[d.grav].nome}</span> −${um(d.pts)} · ${esc(d.motivo)} <span class="pequeno">(${esc(d.prof || "")})</span>${pode() ? `<button type="button" class="icone" data-tirar="${j}" aria-label="Remover desconto">✕</button>` : ""}</div>`).join("")}</div>`; }).join("")}</div>`;
+    c.querySelector("#pjQuem").onchange = ev => { n.alvo = ev.target.value; n.parte = ""; telaNotas(c); };
+    c.querySelectorAll("[data-parte]").forEach(b => b.onclick = () => { n.parte = b.dataset.parte; telaNotas(c); });
+    c.querySelector("[data-concluir]")?.addEventListener("click", async () => { const a = docAv(n.parte, alvo); a.avaliado = !a.avaliado; await gravarOuAvisar(n.parte, alvo, c); });
+    c.querySelectorAll("[data-desc]").forEach(b => b.onclick = () => novoDesconto(n.parte, alvo, +b.dataset.desc, c));
+    c.querySelectorAll("[data-tirar]").forEach(b => b.onclick = async () => { docAv(n.parte, alvo).descontos.splice(+b.dataset.tirar, 1); await gravarOuAvisar(n.parte, alvo, c); });
+  }
+  c.querySelectorAll("[data-nq]").forEach(b => b.onclick = () => { n.quadro = b.dataset.nq === "1"; telaNotas(c); });
+  const lb = c.querySelector("#pjLib"); if (lb) lb.onchange = async () => { try { await salvarProjeto({ mostraNota: lb.checked }); toast(lb.checked ? "Alunos passam a ver as notas." : "Notas ocultas dos alunos.", "ok"); } catch (x) { toast(traduzirErro(x), "erro"); lb.checked = !lb.checked; } };
+}
+const formulaTxt = p => `<b>Nota final (0 a 100)</b> = ${areasOn(p).map(a => `${esc(a.nome)} ${a.peso}%`).join(" + ")}`;
+async function gravarOuAvisar(parte, alvo, c) { try { await gravar(parte, alvo); } catch (e) { toast(traduzirErro(e), "erro"); } telaNotas(c); }
+function novoDesconto(parte, alvo, i, c) {
+  const cr = critsDe(det.p, parte, alvo)[i], sug = g => Math.round(cr.pts * GRAV[g].f * 10) / 10;
+  drawer({ titulo: `Desconto em “${cr.nome}”`, corpoHTML: `<div class="pj"><p class="pequeno">Vale ${cr.pts} pontos.</p>
+    <label>Gravidade<select id="dgGrav">${Object.entries(GRAV).map(([k, g]) => `<option value="${k}"${k === "media" ? " selected" : ""}>${g.nome}: ${g.desc}</option>`).join("")}</select></label>
+    <label style="display:block;margin-top:10px">Pontos a tirar <span class="pequeno">(sugerido, pode mudar)</span><input type="number" id="dgPts" step="0.1" min="0" max="${cr.pts}" value="${sug("media")}"></label>
+    <label style="display:block;margin-top:10px">Motivo <span class="pequeno">(o aluno vai ler)</span><textarea id="dgMot" rows="3"></textarea></label></div>`,
+    acoes: [{ t: "Cancelar", esquerda: true, onClick: () => true }, { t: "Descontar", classe: "primario", onClick: async (_f, el) => {
+      const pts = Math.min(+el.querySelector("#dgPts").value, cr.pts), mot = el.querySelector("#dgMot").value.trim();
+      if (!(pts > 0)) { toast("Informe quantos pontos.", "erro"); return false; } if (!mot) { toast("Escreva o motivo.", "erro"); return false; }
+      docAv(parte, alvo).descontos.push({ crit: i, pts, grav: el.querySelector("#dgGrav").value, motivo: mot, prof: ctx.eu.nome || ctx.eu.email });
+      await gravarOuAvisar(parte, alvo, c);
+    } }] });
+  setTimeout(() => { const s = document.querySelector("#dgGrav"); if (s) s.onchange = () => { document.querySelector("#dgPts").value = sug(s.value); }; }, 80);
+}
+
+/* ============================================================ CRIAR / EDITAR (áreas da nota, critérios, dailies) */
 async function editarProjeto(orig) {
   const turmas = await ctx.listarTurmas().catch(() => []);
-  const o = orig ? JSON.parse(JSON.stringify(orig)) : { nome: "", turmaId: "", turmaNome: "", inicio: "", fim: "", areas: areasPadrao(), usaReqs: true, rubrica: rubricaDe(["Cadastro", "Login e permissões"]) };
-  o.areas ||= areasPadrao(); o.rubrica ||= rubricaDe([]); garantir(o);
+  const o = orig ? JSON.parse(JSON.stringify(orig)) : { nome: "", turmaId: "", turmaNome: "", inicio: "", fim: "", areas: areasPadrao(), usaReqs: true, rubrica: rubricaDe(["Cadastro", "Login e permissões"]), dias: [1], freq: "semanal", dailyAuto: true, equipes: [], dailies: [] };
+  o.areas ||= areasPadrao(); o.rubrica ||= rubricaDe([]); o.dias ||= [1]; o.freq ||= "semanal"; garantir(o);
   let critT = "codigo";
-  const corpo = document.createElement("div");
+  const corpo = document.createElement("div"); corpo.className = "pj";
+  const formula = () => `<b>Nota final (0 a 100)</b> = ${areasOn(o).map(a => `${esc(a.nome)} ${a.peso}%`).join(" + ") || "nenhuma área ligada"}`;
   const refresco = () => {   // atualiza somas e fórmula sem refazer a tela (refazer no blur engolia o clique seguinte)
     const l = o.rubrica[critT] || [], tp = areasOn(o).reduce((s, a) => s + (+a.peso || 0), 0);
     const chip = (k, t, ok) => { const e = corpo.querySelector(`[data-soma=${k}]`); if (e) { e.textContent = t; e.className = "chip " + (ok ? "ok" : "err"); } };
@@ -86,7 +218,6 @@ async function editarProjeto(orig) {
     const f = corpo.querySelector("[data-formula]"); if (f) f.innerHTML = formula();
     const bs = corpo.querySelectorAll("[data-crit-aba]"), ps = partes(o); if (bs.length === ps.length) bs.forEach((b, i) => b.textContent = ps[i].nome);
   };
-  const formula = () => `<b>Nota final (0 a 100)</b> = ${areasOn(o).map(a => `${esc(a.nome)} ${a.peso}%`).join(" + ") || "nenhuma área ligada"}`;
   const desenhar = () => {
     garantir(o); const ps = partes(o); if (!ps.some(x => x.k === critT)) critT = ps[0]?.k || "codigo";
     const l = o.rubrica[critT] || [], tp = areasOn(o).reduce((s, a) => s + (+a.peso || 0), 0), reqs = o.usaReqs !== false;
@@ -94,19 +225,22 @@ async function editarProjeto(orig) {
       <label>Nome do projeto<input id="pjNome" value="${esc(o.nome)}" placeholder="Ex.: Sistema integrador"></label>
       <label>Turma<select id="pjTurma"><option value="">Sem turma</option>${turmas.map(t => `<option value="${t.id}"${t.id === o.turmaId ? " selected" : ""}>${esc(t.nome)}</option>`).join("")}</select></label>
       <label>Início<input type="date" id="pjIni" value="${o.inicio || ""}"></label><label>Fim<input type="date" id="pjFim" value="${o.fim || ""}"></label></div>
+    <h3>Dailies</h3><div class="chips" style="margin:0 0 6px">${SEMANA.map((d, i) => i && `<button type="button" class="chip pj-dia${o.dias.includes(i) ? " on" : ""}" data-dia="${i}" aria-pressed="${o.dias.includes(i)}">${d}</button>`).filter(Boolean).join("")}</div>
+    <div class="chips" style="margin:0 0 6px">${Object.entries(FREQ).map(([k, t]) => `<button type="button" class="chip pj-dia${o.freq === k ? " on" : ""}" data-freq="${k}">${t}</button>`).join("")}</div>
+    <p><label class="linha"><input type="checkbox" id="pjAuto"${o.dailyAuto !== false ? " checked" : ""}> Criar as datas das dailies automaticamente (botão “Gerar datas”)</label></p>
     <h3>O que vai valer nota</h3><p class="pequeno">Ligue só as áreas que você vai avaliar, renomeie ou crie outras. Os pesos das áreas ligadas somam 100.</p>
     <div class="pj-areas">${o.areas.map((a, i) => `<div class="pj-ar${a.on ? "" : " off"}"><input type="checkbox" data-ar="${i}" data-k="on"${a.on ? " checked" : ""} aria-label="Avaliar ${esc(a.nome)}">
       <input data-ar="${i}" data-k="nome" value="${esc(a.nome)}" aria-label="Nome da área"><select data-ar="${i}" data-k="esc" aria-label="Vale para">${Object.entries(ESC).map(([v, t]) => `<option value="${v}"${v === a.esc ? " selected" : ""}>${t}</option>`).join("")}</select>
       <span class="linha"><input type="number" min="0" max="100" data-ar="${i}" data-k="peso" value="${a.on ? a.peso : ""}" placeholder="–"${a.on ? "" : " disabled"} aria-label="Peso">%</span>
       ${a.fixa ? "<span></span>" : `<button type="button" class="icone" data-del-area="${i}" aria-label="Remover área">✕</button>`}</div>`).join("")}</div>
-    <p class="linha"><button type="button" data-add-area>+ Nova área</button><button type="button" data-igual>Dividir pesos igualmente</button><span class="chip ${tp === 100 ? "ok" : "err"}" data-soma="areas">pesos somam ${tp}%</span></p>
+    <p class="linha"><button type="button" class="leve" data-add-area>+ Nova área</button><button type="button" class="leve" data-igual>Dividir pesos igualmente</button><span class="chip ${tp === 100 ? "ok" : "err"}" data-soma="areas">pesos somam ${tp}%</span></p>
     <p><label class="linha"><input type="checkbox" id="pjReqs"${reqs ? " checked" : ""}> Usar os requisitos do projeto nos critérios de código</label>
       <span class="pequeno">${reqs ? "Os critérios de código podem ser as funcionalidades/requisitos do projeto." : "Sem requisitos: o código é avaliado por critérios mais gerais, que você edita abaixo."}</span></p>
     <div class="pj-formula" data-formula>${formula()}</div>
     ${ps.length ? `<div class="abas-turmas" role="tablist">${ps.map(x => `<button type="button" class="aba-turma${x.k === critT ? " ativa" : ""}" data-crit-aba="${x.k}">${esc(x.nome)}</button>`).join("")}</div>
       <div class="linha entre" style="margin:12px 0 6px"><span class="pequeno">Dentro desta área os critérios somam 100.</span><span class="chip ${soma(l) === 100 ? "ok" : "err"}" data-soma="crit">soma ${soma(l)}</span></div>
       ${l.map((c, i) => `<div class="linha pj-crit"><input data-cr="${i}" data-k="nome" value="${esc(c.nome)}" aria-label="Critério"><input type="number" min="0" max="100" data-cr="${i}" data-k="pts" value="${c.pts}" aria-label="Pontos"><button type="button" class="icone" data-del-crit="${i}" aria-label="Remover critério">✕</button></div>`).join("")}
-      <p class="linha"><button type="button" data-add-crit>+ critério</button><button type="button" data-rep-crit>Repartir pontos</button></p>` : vazio({ texto: "Ligue pelo menos uma área." })}`;
+      <p class="linha"><button type="button" class="leve" data-add-crit>+ critério</button><button type="button" class="leve" data-rep-crit>Repartir pontos</button></p>` : vazio({ texto: "Ligue pelo menos uma área." })}`;
     liga();
   };
   const liga = () => {
@@ -114,6 +248,9 @@ async function editarProjeto(orig) {
     $("#pjNome", corpo).oninput = e => o.nome = e.target.value;
     $("#pjTurma", corpo).onchange = e => { o.turmaId = e.target.value; o.turmaNome = turmas.find(t => t.id === o.turmaId)?.nome || ""; };
     $("#pjIni", corpo).onchange = e => o.inicio = e.target.value; $("#pjFim", corpo).onchange = e => o.fim = e.target.value;
+    q("[data-dia]", b => b.onclick = () => { const d = +b.dataset.dia, j = o.dias.indexOf(d); if (j < 0) o.dias.push(d); else if (o.dias.length > 1) o.dias.splice(j, 1); else return toast("Marque pelo menos um dia.", "erro"); o.dias.sort(); desenhar(); });
+    q("[data-freq]", b => b.onclick = () => { o.freq = b.dataset.freq; desenhar(); });
+    $("#pjAuto", corpo).onchange = e => o.dailyAuto = e.target.checked;
     q("[data-ar]", el => el.onchange = () => {
       const a = o.areas[+el.dataset.ar], k = el.dataset.k;
       if (k === "on") { if (!el.checked && areasOn(o).length === 1) { toast("Deixe pelo menos uma área ligada.", "erro"); return desenhar(); } a.on = el.checked; repartir(o); desenhar(); }
@@ -124,7 +261,7 @@ async function editarProjeto(orig) {
     q("[data-del-area]", b => b.onclick = () => { const a = o.areas[+b.dataset.delArea]; partesDe(a).forEach(x => delete o.rubrica[x.k]); o.areas.splice(+b.dataset.delArea, 1); repartir(o); desenhar(); });
     corpo.querySelector("[data-add-area]").onclick = () => { o.areas.push({ id: "a" + Date.now().toString(36), nome: "Nova área", peso: 0, on: true, esc: "grupo" }); repartir(o, true); desenhar(); };
     corpo.querySelector("[data-igual]").onclick = () => { repartir(o, true); desenhar(); };
-    $("#pjReqs", corpo).onchange = e => { o.usaReqs = e.target.checked; if (!o.usaReqs) { o.rubrica.codigo = rubricaDe([]).codigo; toast("Critérios de código trocados pelos gerais.", "info"); } desenhar(); };
+    $("#pjReqs", corpo).onchange = e => { o.usaReqs = e.target.checked; if (!o.usaReqs) { o.rubrica.codigo = rubricaDe([]).codigo; o.codEq = {}; toast("Critérios de código trocados pelos gerais.", "info"); } desenhar(); };
     q("[data-crit-aba]", b => b.onclick = () => { critT = b.dataset.critAba; desenhar(); });
     q("[data-cr]", el => el.onchange = () => { const c = o.rubrica[critT][+el.dataset.cr]; c[el.dataset.k] = el.dataset.k === "pts" ? +el.value || 0 : el.value; refresco(); });
     q("[data-del-crit]", b => b.onclick = () => { o.rubrica[critT].splice(+b.dataset.delCrit, 1); desenhar(); });
@@ -132,15 +269,16 @@ async function editarProjeto(orig) {
     corpo.querySelector("[data-rep-crit]")?.addEventListener("click", () => { const l = o.rubrica[critT], base = Math.floor(100 / l.length); l.forEach((c, j) => c.pts = j ? base : 100 - base * (l.length - 1)); desenhar(); });
   };
   desenhar();
-  drawer({ titulo: orig ? `Editar projeto: ${orig.nome}` : "Novo projeto", corpo, largo: true, acoes: [
+  drawer({ titulo: orig ? `Configurar: ${orig.nome}` : "Novo projeto", corpo, largo: true, acoes: [
     { t: "Cancelar", esquerda: true, onClick: () => true },
     { t: orig ? "Salvar" : "Criar projeto", classe: "primario", onClick: async () => {
       const p = problema(o); if (p) { toast(p, "erro"); return false; }
       const { id, ...dados } = o;
       try {
         if (orig) await setDoc(doc(db, "projetos", orig.id), { ...dados, atualizadoEm: serverTimestamp() }, { merge: true });
-        else await addDoc(collection(db, "projetos"), { ...dados, criadoEm: serverTimestamp(), criadoPor: ctx.eu.email });
-        toast(orig ? "Projeto salvo." : "Projeto criado.", "ok"); carregarProjetos();
+        else { dados.emails = []; dados.nomesChave = []; await addDoc(collection(db, "projetos"), { ...dados, criadoEm: serverTimestamp(), criadoPor: ctx.eu.email }); }
+        toast(orig ? "Projeto salvo." : "Projeto criado.", "ok");
+        if (orig && det) { await abrirProjeto(orig.id); } else listar();
       } catch (e) { toast(traduzirErro(e), "erro"); return false; }
     } }] });
 }

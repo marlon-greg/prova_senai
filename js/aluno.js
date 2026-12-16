@@ -28,6 +28,7 @@ import { criteriosDaProva, NIVEIS_RUBRICA, carregarCriteriosOficiais } from "./p
 import { toolbar, collapsible, vazio, statTiles, chips } from "./ui.js";
 import { completar, aplicarVisual, mesclarQuestao } from "./acessibilidade.js";
 import { desenharNotasAluno } from "./aluno-notas.js?v=20261210a";
+import { desenharProjetosAluno, projetosDoAluno } from "./aluno-projetos.js";
 import { textoRespostaSql, questaoDaTentativa } from "../servidor/sql-correcao.js?v=20261127a";
 import { montarBancada } from "./workbench.js?v=20261127b";
 import { montarBancadaWeb } from "./bancada-web.js?v=20261125a";
@@ -333,9 +334,12 @@ async function listarProvas() {
 let cqAtual = null;   // conquistas calculadas (Estudos, Turma, Recompensas)
 const gamiTurma = () => simulacao ? { ...gami, personagem: true, social: true, socialNotas: true, socialReal: gami.social } : gami;
 function prepararAbas() {
-  iniciarAbas({ aoMudar: id => { if (id === "estudos" && !modoTeste && !simulacao) carregarMaterialEstudo(); if (id === "notas" && !modoTeste) desenharNotasAluno($("#notasAluno"), eu?.email, simulacao ? boletinsDemo() : null); if (id === "turma" && cqAtual) desenharTurma($("#turmaMural"), { eu, cq: cqAtual, gami: gamiTurma(), simulacao }); } });
+  iniciarAbas({ aoMudar: id => { if (id === "estudos" && !modoTeste && !simulacao) carregarMaterialEstudo(); if (id === "projetos" && !modoTeste && !simulacao) desenharProjetosAluno($("#projetosAluno"), eu); if (id === "notas" && !modoTeste) desenharNotasAluno($("#notasAluno"), eu?.email, simulacao ? boletinsDemo() : null); if (id === "turma" && cqAtual) desenharTurma($("#turmaMural"), { eu, cq: cqAtual, gami: gamiTurma(), simulacao }); } });
   const g = gamiTurma();
-  definirAbasVisiveis(modoTeste ? ["resultados"] : ["resultados", "notas", "estudos", ...(g.social ? ["turma"] : []), ...(g.conquistas || g.personagem ? ["perfil"] : [])]);
+  const base = modoTeste ? ["resultados"] : ["resultados", "notas", "estudos", ...(g.social ? ["turma"] : []), ...(g.conquistas || g.personagem ? ["perfil"] : [])];
+  definirAbasVisiveis(base);
+  // a aba Projetos só aparece para quem está em algum projeto
+  if (!modoTeste && !simulacao && eu?.email) projetosDoAluno(eu.email, eu.nomeConta || eu.nome).then(l => { if (l.length) definirAbasVisiveis([...base, "projetos"]); }).catch(() => {});
 }
 // depois das conquistas: perfil, recompensas, estudos e (se a aba estiver aberta) o mural
 async function desenharAbasDoPerfil(cq, g) {

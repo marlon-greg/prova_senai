@@ -1,0 +1,9 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../../css/style.css"></head><body>
+<button id="btnNovoProjeto"></button><div id="aba-projetos"><div id="projetosLista"></div></div>
+<div id="projetosAluno"><div id="alunoBox" class="card"></div></div>
+<script type="module">
+import { iniciarProjetos, carregarProjetos } from "../../js/admin-projetos.js";
+import { desenharProjetosAluno } from "../../js/aluno-projetos.js";
+window.H = { iniciarProjetos, carregarProjetos, desenharProjetosAluno };
+window.pronto = true;
+</script></body></html>

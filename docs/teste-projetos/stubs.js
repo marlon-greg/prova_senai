@@ -1,0 +1,20 @@
+exports.app="export const initializeApp=()=>({});";
+exports.auth="export const getAuth=()=>({currentUser:null});export class GoogleAuthProvider{setCustomParameters(){}};export const signInWithPopup=()=>{},signInWithCredential=()=>{},signOut=()=>{},onAuthStateChanged=()=>{},connectAuthEmulator=()=>{};";
+exports.fs=`
+const S=window.__store||(window.__store=new Map());let n=0;
+const seg=a=>a.slice(1).join('/');
+export const getFirestore=()=>({}),connectFirestoreEmulator=()=>{};
+export const collection=(db,...p)=>({tipo:'col',path:p.join('/')});
+export const doc=(db,...p)=>({tipo:'doc',path:p.join('/'),id:p[p.length-1]});
+export const serverTimestamp=()=>'TS';
+export const where=(f,op,v)=>({f,op,v});
+export const query=(c,...w)=>({...c,w});
+const filhos=c=>[...S.entries()].filter(([k])=>k.startsWith(c.path+'/')&&!k.slice(c.path.length+1).includes('/')).map(([k,v])=>({id:k.split('/').pop(),data:()=>JSON.parse(JSON.stringify(v)),ref:{path:k}}));
+export const getDocs=async c=>{let d=filhos(c);(c.w||[]).forEach(w=>{d=d.filter(x=>{const v=x.data()[w.f];return w.op==='=='?v===w.v:Array.isArray(v)&&v.includes(w.v)});});return {docs:d,forEach:f=>d.forEach(f),size:d.length};};
+export const getDoc=async r=>({exists:()=>S.has(r.path),data:()=>S.get(r.path),id:r.id});
+const grava=(r,v,merge)=>{const o=S.get(r.path)||{};S.set(r.path,JSON.parse(JSON.stringify(merge?{...o,...v}:v)));};
+export const setDoc=async(r,v,o)=>{if(window.__negar)throw Object.assign(new Error('Missing or insufficient permissions'),{code:'permission-denied'});grava(r,v,o&&o.merge)};
+export const addDoc=async(c,v)=>{const id='id'+(++n);grava({path:c.path+'/'+id},v);return {id}};
+export const deleteDoc=async r=>{S.delete(r.path)};
+export const writeBatch=()=>({set(){},delete(){},commit:async()=>{}});
+`;

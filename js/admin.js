@@ -94,7 +94,7 @@ aoMudarLogin(async user => {
   iniciarRelatorios({ listarTurmas, listarBancos });
   iniciarCriterios({ eu });
   iniciarNotas({ eu, podeEditar, listarTurmas, alunosDaTurma, listarBancos, gerarRecuperacao }); ligarNotas();
-  iniciarMeuMascote({ eu, ehAdmin, podeEditar }); iniciarItens({ eu, podeEditar }); iniciarProjetos({ eu, podeEditar, listarTurmas }); carregarItensCustom().then(() => carregarEstilosMascotes()).catch(() => {});
+  iniciarMeuMascote({ eu, ehAdmin, podeEditar }); iniciarItens({ eu, podeEditar }); iniciarProjetos({ eu, podeEditar, listarTurmas, alunosDaTurma }); carregarItensCustom().then(() => carregarEstilosMascotes()).catch(() => {});
   iniciarGamificacao({ eu, ehAdmin, podeEditar, auth, iaCfg: () => iaCfg, urlCorretor: () => urlCorretorCfg });
   iniciarOrganizacao({ eu, podeEditar, ehAdmin, auth, iaCfg: () => iaCfg, urlCorretor: () => urlCorretorCfg,
     listarTurmas, alunosDaTurma, listarBancos, questoesDoBanco, questoesDoBancoCache: id => questoesCache[id],

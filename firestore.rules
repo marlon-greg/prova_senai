@@ -96,10 +96,29 @@ service cloud.firestore {
                    && request.resource.data.get('saves', []).size() <= 4;
     }
 
-    // ---------- projetos (áreas da nota e critérios; equipes e notas vêm depois) ----------
+    // ---------- projetos: áreas da nota, equipes, dailies e notas ----------
+    // o aluno lê o projeto da própria equipe: pelo e-mail (emails) ou pelo nome da conta (nomesChave), como em /turmas
+    function souDoProjeto(d) { return logado() && (email().lower() in d.get('emails', [])
+                               || (meuNome() != '' && meuNome() in d.get('nomesChave', []))); }
+    function projetoDe(id)   { return get(/databases/$(db)/documents/projetos/$(id)).data; }
     match /projetos/{p} {
-      allow read: if equipeGeral();
+      allow read: if equipeGeral() || souDoProjeto(resource.data);
       allow write: if professor();
+      // resposta da daily: só a própria, com o id "AAAA-MM-DD__e-mail"
+      match /dailies/{d} {
+        allow read: if professor() || (logado() && resource.data.email == email().lower());
+        allow create, update: if aluno() && souDoProjeto(projetoDe(p))
+                              && request.resource.data.email == email().lower()
+                              && d == request.resource.data.data + '__' + email().lower()
+                              && request.resource.data.keys().hasOnly(['data', 'email', 'nome', 'equipe', 'texto', 'dif', 'ajuda', 'atualizadoEm'])
+                              && request.resource.data.get('texto', '').size() < 2000;
+        allow delete: if professor();
+      }
+      // notas: o aluno só vê depois que o professor libera (mostraNota)
+      match /avaliacoes/{a} {
+        allow read: if professor() || (souDoProjeto(projetoDe(p)) && projetoDe(p).get('mostraNota', false) == true);
+        allow write: if professor();
+      }
     }
 
     // ---------- itens criados pela equipe (PNG em data URL, até ~600 KB) ----------

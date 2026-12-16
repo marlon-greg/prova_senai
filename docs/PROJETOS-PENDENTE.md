@@ -15,7 +15,7 @@ das outras abas), mesmo incompleta: só a aba com um aviso de "em construção".
 a partir do simulador.
 
 ## ✅ FEITO (simulador + sistema real): áreas da nota editáveis e requisitos opcionais
-No real: `js/admin-projetos.js`, coleção `projetos` (regras em `firestore.rules`). Ainda falta no real: equipes, GitHub, dailies, sprints, notas por aluno e o painel do aluno. O texto abaixo é o pedido original.
+No real: `js/admin-projetos.js`, coleção `projetos` (regras em `firestore.rules`). Também no real: equipes (com ou sem e-mail), dailies (gerar datas, resposta do aluno), notas por área/aluno com descontos, quadro, liberação para o aluno e a aba Projetos do aluno. **Ainda falta no real:** GitHub (importar commits/cards), alertas automáticos, sugestões de desconto automáticas, sprints, relatos, pareceres, documento e relatório. Teste sem Firebase: `docs/teste-projetos/LEIA-ME.md`. As regras do Firestore novas (projetos/dailies/avaliacoes) ainda não foram testadas no emulador. O texto abaixo é o pedido original.
 
 Nas palavras do pedido:
 > "Eu quero BEM EDITÁVEL a questão das notas, do que eu quero avaliar, porque o professor do meu lado tá pedindo
