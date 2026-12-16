@@ -36,6 +36,7 @@ import { abrirConferencia } from "./admin-conferir.js?v=20261208a";
 import { notaAjustada, ocorrenciasAtivas, MOTIVOS, textoAjuste, quando } from "./ocorrencias.js";
 import { enviarAviso, chipAviso, registrarOcorrencia, cancelarOcorrencia, ocorrenciasProfessorHTML } from "./admin-ocorrencias.js?v=20261211a";
 import { iniciarBackup } from "./admin-backup.js?v=20261210b";
+import { definirVinculos, outroDono, vinculosDaTurma, minhasMaterias, nomePessoa } from "./vinculos.js?v=20261216a";
 import { drawer, drawerForm, ligarFiltros, atualizarFiltros, ajudasEmPopover, menuHTML, itemMenu, vazio, chips, statTiles, pl, semestreLongo, seta } from "./ui.js";
 import { collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, query, where, writeBatch, serverTimestamp, onSnapshot, increment, deleteField, Timestamp, arrayUnion, arrayRemove, runTransaction }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
@@ -43,6 +44,13 @@ import { collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc,
 let eu = null;   // { email, nome, papel }
 const podeEditar = () => ["admin", "professor"].includes(eu?.papel);
 const ehAdmin = () => eu?.papel === "admin";
+// somativa de matéria que, no sistema de aulas, é de OUTRO professor: só visualiza
+const podeNaProva = p => podeEditar() && !outroDono(p.turmaId, materiaDaProva(p, bancosCache), eu);
+async function carregarVinculos() {
+  const [cfg, equipe] = await Promise.all([getDoc(doc(db, "config", "aulas")).catch(() => null), getDocs(collection(db, "equipe")).catch(() => null)]);
+  const nomes = {}; equipe?.forEach(d => { nomes[d.id] = d.data().nome || d.id; });
+  definirVinculos(cfg?.exists() ? cfg.data().materias : {}, nomes);
+}
 // auxiliar de inclusão: só vê os alunos vinculados a ela (aba Acessibilidade e Resultados deles)
 const ehInclusao = () => eu?.papel === "inclusao";
 // pode mexer nas vidas / reabrir: professor, admin e a auxiliar de inclusão (nos alunos dela; as regras conferem)
@@ -362,6 +370,7 @@ const turmasAbertas = new Set();   // turmas abertas pelo professor (começam fe
 let statusAlunos = new Map();   // e-mail -> status do dia (perfis)
 let provasPorTurma = {}, turmaSemMat = {};   // turmaId -> [{ id, titulo, liberada }]
 async function carregarTurmas() {
+  await carregarVinculos();
   const [, ps, pls, , st] = await Promise.all([listarTurmas(), getDocs(collection(db, "provas")).catch(() => null), listarPlanos().catch(() => []), listarBancos().catch(() => []), lerStatusAlunos().catch(() => new Map())]);
   statusAlunos = st;
   provasPorTurma = {};
@@ -406,6 +415,7 @@ function desenharTurmas() {
           ${podeEditar() ? `<button class="leve mini" data-edt="${t.id}">${ic("edit", { size: 16 })}Editar</button>` : ""}
           ${menuHTML({ aria: `Mais ações: ${t.nome}`, itensHTML: itemMenu({ i: "download", t: "Exportar em Excel", attrs: `data-xls-t="${t.id}"` }) + itemMenu({ i: "provas", t: "Exportar em PDF", attrs: `data-pdf-t="${t.id}"` }) +
             (ehAdmin() ? itemMenu({ i: "trash", t: "Apagar turma", perigo: true, attrs: `data-delt="${t.id}"` }) : "") })}</span>${seta()}</summary>
+      <p class="pequeno" style="margin:10px 16px">${vinculosDaTurma(t.id).map(v => `<b>${esc(v.materia)}</b>: ${esc(nomePessoa(v.professor))}${v.auxiliares.length ? ` (auxiliar: ${esc(v.auxiliares.map(nomePessoa).join(", "))})` : ""}`).join(" · ") || "Nenhuma matéria vinculada a esta turma."} · <a href="${URL_AULAS}#/turmas" target="_blank" rel="noopener">gerenciar no sistema de aulas</a></p>
       <div class="tabela sem-borda"><table class="tabela-alunos"><thead><tr><th>Aluno</th><th>E-mail</th><th>Vínculo</th><th>Status do dia</th>${podeEditar() ? `<th><span class="oculto">Ações</span></th>` : ""}</tr></thead><tbody>${mostrar.map(a => `<tr>
         <td><span class="aluno-celula"><span class="avatar-p">${esc(iniciais(a.nome || a.email))}</span>${esc(a.nome || a.email)}</span></td><td class="pequeno">${esc(a.email || "")}</td><td>${vinculo(a)}</td><td>${a.email ? chipStatus(statusAlunos.get(a.email.toLowerCase()), esc) : ""}</td>
         ${podeEditar() ? `<td style="text-align:right">${menuHTML({ aria: `Ações: ${a.nome || a.email}`, itensHTML: itemMenu({ i: "turmas", t: "Mover para outra turma", attrs: `data-mover-al="${t.id}|${al.indexOf(a)}"` }) + itemMenu({ i: "trash", t: "Tirar da turma", perigo: true, attrs: `data-tirar-al="${t.id}|${al.indexOf(a)}"` }) })}</td>` : ""}</tr>`).join("")}</tbody></table></div></details>`;
@@ -1323,10 +1333,15 @@ function controleProva(f) {
     const daTurma = sc ? new Set(unidadesDoSemestre(sc).map(u => u.nome)) : new Set();
     const opt = m => `<option value="${esc(m)}">${esc(m)}</option>`;
     // turma com semestre: SÓ as matérias desse semestre (a matéria já salva na prova continua, para não perder)
-    const lista = daTurma.size ? materias.filter(m => daTurma.has(m) || (atual && chaveTexto(m) === chaveTexto(atual))) : materias;
+    const turmaId = $f("Turma").value, minhas = minhasMaterias(turmaId, eu?.email || "");
+    const ehAtual = m => !!atual && chaveTexto(m) === chaveTexto(atual);
+    // entram as minhas (mesmo fora do semestre) e saem as que são de outro professor nesta turma
+    const lista = materias.filter(m => ehAtual(m) || minhas.includes(m) || ((!daTurma.size || daTurma.has(m)) && !outroDono(turmaId, m, eu)));
     $f("Materia").innerHTML = `<option value="">— Escolha a matéria —</option>` + lista.map(opt).join("");
     $f("SemTurma").textContent = sc ? `Matérias do ${sc}º semestre (turma).` : $f("Turma").value ? "Turma sem semestre do curso definido: aparecem todas (defina em Somativas, na aba da turma)." : "Escolha a turma para ver só as matérias do semestre dela.";
+    if (minhas.length) $f("SemTurma").textContent = `Do sistema de aulas: você é professor de ${minhas.join(", ")} nesta turma.`;
     if (materias.some(m => m === atual)) $f("Materia").value = atual;
+    else if (minhas.length === 1) $f("Materia").value = minhas[0];
   }
   // select de turmas; prova antiga com turma em texto livre ganha uma opção própria para não perder o nome
   function opcoesTurma(p = {}) {
@@ -1402,6 +1417,8 @@ function controleProva(f) {
     const tp = topicosPlano.ler();
     if (tp.erro) return { erro: tp.erro };
     const materia = $f("Materia").value.trim() || (bancosCache.find(x => x.id === (bancoIds[0] || bancosDaProva(dadosAtuais)[0]))?.materia || "").trim();
+    const dono = outroDono(turmaEscolhida().turmaId, materia, eu);
+    if (dono) return { erro: `Nesta turma, ${materia} é do(a) professor(a) ${nomePessoa(dono)}. Só quem é o professor da matéria cria ou altera a somativa.` };
     const dados = {
       titulo, ...turmaEscolhida(), turmaTeste: ehTurmaTeste(turmaEscolhida().turmaId), codigoAcesso: normalizarCodigo($f("Codigo").value),
       semestre: $f("Semestre").value || semestreDe(), materia, dataProva: $f("Data").value || "", planoCurso: tp.valor,
@@ -1503,7 +1520,7 @@ function salvarPreferencia(dados) {
 }
 let planosProvas = [];   // planos de ensino (turma + semestre + matéria): as matérias que a turma tem neste semestre
 async function carregarProvas() {
-  await carregarPreferencias();
+  await Promise.all([carregarPreferencias(), carregarVinculos()]);
   [, , planosProvas] = await Promise.all([listarBancos(), listarTurmas(), listarPlanos().catch(() => [])]);
   const turmaAntes = $("#pTurma").value;
   formNova.opcoesTurma();
@@ -1548,17 +1565,17 @@ const metaProva = p => [p.dataProva ? dataCurta(p.dataProva) : "", qtdProvaTexto
 const chipsProva = p => `<span class="chip ${p.liberada ? "ok" : "off"}">${p.liberada ? "● liberada" : "fechada"}</span>${p.resultadosLiberados ? `<span class="chip info">gabarito liberado</span>` : ""}`;
 // botões sempre na mesma ordem: Liberar · Gerar recuperação (prova já aplicada) · Nota final (recuperação) · Alunos · ···
 function botoesProva(p) {
-  const itens = (podeEditar() ? itemMenu({ i: p.resultadosLiberados ? "lock" : "unlock", t: p.resultadosLiberados ? "Ocultar gabarito" : "Liberar gabarito", attrs: `data-tg="resultadosLiberados" data-id="${p.id}"` })
+  const itens = (podeNaProva(p) ? itemMenu({ i: p.resultadosLiberados ? "lock" : "unlock", t: p.resultadosLiberados ? "Ocultar gabarito" : "Liberar gabarito", attrs: `data-tg="resultadosLiberados" data-id="${p.id}"` })
       + itemMenu({ i: "edit", t: "Editar", attrs: `data-editar="${p.id}"` }) + (p.recuperacao ? itemMenu({ i: "users", t: "Adicionar aluno", attrs: `data-addrec="${p.id}"` }) : "") : "")
     + itemMenu({ i: "info", t: "Detalhes (bancos, temas, opções)", attrs: `data-detprova="${p.id}"` })
     + itemMenu({ i: "simulacao", t: "Testar como aluno", attrs: `data-testar="${p.id}"` })
     + itemMenu({ i: "refresh", t: "Apagar meu teste", attrs: `data-apagarteste="${p.id}"` })
-    + (podeEditar() && ehAdmin() ? "<hr>" + itemMenu({ i: "trash", t: "Apagar somativa", perigo: true, attrs: `data-del="${p.id}"` }) : "");
-  return (podeEditar() ? `<button class="${p.liberada ? "leve" : "ok"} mini" data-tg="liberada" data-id="${p.id}" title="${p.liberada ? "Ninguém mais começa nem continua" : jaAplicada(p) ? "Abre de novo para quem ainda não fez; quem já terminou não refaz" : "Os alunos da turma passam a ver e podem começar"}">${p.liberada ? "Encerrar" : jaAplicada(p) ? "Reabrir" : "Abrir"}</button>` : "")
-    + (podeEditar() && !p.recuperacao && !p.liberada ? `<button class="leve mini" data-recuperacao="${p.id}" title="Somativa de recuperação para quem tirou abaixo de ${NOTA_RECUPERACAO}">${p.recuperacaoIds?.length ? "Gerar outra recuperação" : "Gerar recuperação"}</button>` : "")
+    + (podeNaProva(p) && ehAdmin() ? "<hr>" + itemMenu({ i: "trash", t: "Apagar somativa", perigo: true, attrs: `data-del="${p.id}"` }) : "");
+  return (podeNaProva(p) ? `<button class="${p.liberada ? "leve" : "ok"} mini" data-tg="liberada" data-id="${p.id}" title="${p.liberada ? "Ninguém mais começa nem continua" : jaAplicada(p) ? "Abre de novo para quem ainda não fez; quem já terminou não refaz" : "Os alunos da turma passam a ver e podem começar"}">${p.liberada ? "Encerrar" : jaAplicada(p) ? "Reabrir" : "Abrir"}</button>` : "")
+    + (podeNaProva(p) && !p.recuperacao && !p.liberada ? `<button class="leve mini" data-recuperacao="${p.id}" title="Somativa de recuperação para quem tirou abaixo de ${NOTA_RECUPERACAO}">${p.recuperacaoIds?.length ? "Gerar outra recuperação" : "Gerar recuperação"}</button>` : "")
     + (p.recuperacao ? `<button class="leve mini" data-temasal="${p.id}" title="Os temas que cada aluno recebe nesta recuperação">Temas por aluno</button>` : "")
-    + (podeEditar() && p.recuperacao ? `<button class="leve mini" data-notafinal="${p.id}">Nota final</button>` : "")
-    + `<button class="leve mini" data-alunos="${p.id}">Alunos</button>` + menuHTML({ aria: `Mais ações: ${p.titulo}`, itensHTML: itens });
+    + (podeNaProva(p) && p.recuperacao ? `<button class="leve mini" data-notafinal="${p.id}">Nota final</button>` : "")
+    + (outroDono(p.turmaId, materiaDaProva(p, bancosCache), eu) ? `<span class="chip off" title="Matéria de outro professor nesta turma">só visualizar</span>` : `<button class="leve mini" data-alunos="${p.id}">Alunos</button>`) + menuHTML({ aria: `Mais ações: ${p.titulo}`, itensHTML: itens });
 }
 function desenharProvas() {
   const box = $("#listaProvas");
@@ -1723,11 +1740,11 @@ function cartaoProvaHTML(p) {
     const bs = bancosDaProva(p).map(id => bancosCache.find(x => x.id === id) || { id, nome: id });
     const qtd = (p.nAlternativas !== undefined && p.nAlternativas !== null ? `${p.nAlternativas} alt. + ${p.nDissertativas || 0} dissert.` : p.nDissertativas ? `${p.nDissertativas} dissert.` : "") + (p.nSql ? ` + ${p.nSql} SQL` : "") + (p.nWeb ? ` + ${p.nWeb} web` : "");
     const vidas = !p.permitirTrocaAba && Number(p.maxTrocasDeAba) > 0 ? Number(p.maxTrocasDeAba) : 0;
-    const itens = (podeEditar() ? itemMenu({ i: p.resultadosLiberados ? "lock" : "unlock", t: p.resultadosLiberados ? "Ocultar gabarito" : "Liberar gabarito", attrs: `data-tg="resultadosLiberados" data-id="${p.id}" title="O aluno vê quais acertou, o gabarito e baixa o PDF da prova"` })
+    const itens = (podeNaProva(p) ? itemMenu({ i: p.resultadosLiberados ? "lock" : "unlock", t: p.resultadosLiberados ? "Ocultar gabarito" : "Liberar gabarito", attrs: `data-tg="resultadosLiberados" data-id="${p.id}" title="O aluno vê quais acertou, o gabarito e baixa o PDF da prova"` })
         + itemMenu({ i: "edit", t: "Editar", attrs: `data-editar="${p.id}"` }) : "")
       + itemMenu({ i: "simulacao", t: "Testar como aluno", attrs: `data-testar="${p.id}" title="Abre a prova em nova aba, como o aluno vê (não vale nota)"` })
       + itemMenu({ i: "refresh", t: "Apagar meu teste", attrs: `data-apagarteste="${p.id}" title="Apaga a sua tentativa de teste desta prova"` })
-      + (podeEditar() && ehAdmin() ? "<hr>" + itemMenu({ i: "trash", t: "Apagar somativa", perigo: true, attrs: `data-del="${p.id}"` }) : "");
+      + (podeNaProva(p) && ehAdmin() ? "<hr>" + itemMenu({ i: "trash", t: "Apagar somativa", perigo: true, attrs: `data-del="${p.id}"` }) : "");
     const m = 15;   // ícones dos metadados
     return `<article class="cartao-prova compacto">
       <div class="cp-info">
@@ -1736,11 +1753,11 @@ function cartaoProvaHTML(p) {
           <span><b>${p.nQuestoes}</b> questões${qtd ? ` · ${qtd}` : ""}</span><span>${ic("clock", { size: m })}${p.tempoMinutos > 0 ? `<b>${p.tempoMinutos} min</b>` : "sem limite de tempo"}</span><span title="${vidas ? pl(vidas, "vida") : "sem vidas"}">${vidas ? `<span class="e" aria-hidden="true">${"❤️".repeat(Math.min(5, vidas))}</span>` : "sem vidas"}</span></div>
       </div>
       <div class="cp-botoes">
-        ${podeEditar() ? `<button class="${p.liberada ? "leve" : "ok"}" data-tg="liberada" data-id="${p.id}">${ic(p.liberada ? "stop" : "play", { size: 16 })}${p.liberada ? "Encerrar" : "Liberar somativa"}</button>` : ""}
-        ${podeEditar() && p.recuperacao ? `<button class="leve" data-addrec="${p.id}" title="Coloca mais um aluno da turma nesta recuperação">${ic("users", { size: 16 })}Adicionar aluno</button>` : ""}
-        ${podeEditar() && p.recuperacao ? `<button class="leve" data-notafinal="${p.id}" title="Regra da nota final e quanto vale para cada aluno">${ic("edit", { size: 16 })}Nota final</button>` : ""}
-        ${podeEditar() && !p.liberada ? `<button class="leve" data-recuperacao="${p.id}" title="Cria uma somativa de recuperação só para quem tirou abaixo de ${NOTA_RECUPERACAO}, com os temas em que a turma falhou">${ic("copy", { size: 16 })}${p.recuperacaoIds?.length ? "Gerar outra recuperação" : "Gerar recuperação"}</button>` : ""}
-        <button class="leve" data-alunos="${p.id}" title="Ver aluno por aluno (ao vivo): vidas, progresso e nota">${ic("users", { size: 16 })}Alunos</button>
+        ${podeNaProva(p) ? `<button class="${p.liberada ? "leve" : "ok"}" data-tg="liberada" data-id="${p.id}">${ic(p.liberada ? "stop" : "play", { size: 16 })}${p.liberada ? "Encerrar" : "Liberar somativa"}</button>` : ""}
+        ${podeNaProva(p) && p.recuperacao ? `<button class="leve" data-addrec="${p.id}" title="Coloca mais um aluno da turma nesta recuperação">${ic("users", { size: 16 })}Adicionar aluno</button>` : ""}
+        ${podeNaProva(p) && p.recuperacao ? `<button class="leve" data-notafinal="${p.id}" title="Regra da nota final e quanto vale para cada aluno">${ic("edit", { size: 16 })}Nota final</button>` : ""}
+        ${podeNaProva(p) && !p.liberada ? `<button class="leve" data-recuperacao="${p.id}" title="Cria uma somativa de recuperação só para quem tirou abaixo de ${NOTA_RECUPERACAO}, com os temas em que a turma falhou">${ic("copy", { size: 16 })}${p.recuperacaoIds?.length ? "Gerar outra recuperação" : "Gerar recuperação"}</button>` : ""}
+        ${outroDono(p.turmaId, materiaDaProva(p, bancosCache), eu) ? "" : `<button class="leve" data-alunos="${p.id}" title="Ver aluno por aluno (ao vivo): vidas, progresso e nota">${ic("users", { size: 16 })}Alunos</button>`}
         ${menuHTML({ aria: `Mais ações: ${p.titulo}`, itensHTML: itens })}
       </div>
       <details class="cp-mais"><summary>Detalhes${seta(14)}</summary>
