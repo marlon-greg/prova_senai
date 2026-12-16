@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de Projetos</title>
+<meta name="claude:search" content="Simulação com dados inventados do acompanhamento de projetos escolares: criação de projetos e equipes, daily do aluno, sprints, análise de commits, notas, relatório e um quadro Kanban que imita o GitHub.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600&display=swap">
+<style>
+:root{color-scheme:light;--marinho:#14213d;--marinho-2:#1f3160;--claro:#e9eef8;--vermelho:#c8102e;--vermelho-e:#a00d25;--vermelho-c:#fdecef;--ok:#e3f5ed;--okt:#0e6b4c;--am:#fff4dc;--amt:#8a5600;--fundo:#f4f6fb;--texto:#1a2233;--suave:#5d6b82;--borda:#e8ecf3;--borda-f:#d7dde8;--sombra:0 1px 3px rgba(20,33,61,.08),0 8px 24px rgba(20,33,61,.06)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);color:var(--texto);font:14px/1.5 Inter,'Segoe UI',Arial,sans-serif}
+h1,h2,h3{font-family:Poppins,'Segoe UI',Arial,sans-serif;color:var(--marinho);margin:0;line-height:1.25}
+h1{font-size:22px}h2{font-size:16px}h3{font-size:14px;margin:22px 0 8px}
+p{margin:6px 0}
+.demo{background:#fff;border-bottom:2px dashed var(--borda-f);padding:8px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}
+.demo b{color:var(--amt)}.demo .esp{flex:1}
+.app{display:grid;grid-template-columns:190px minmax(0,1fr);min-height:calc(100vh - 50px)}
+nav{background:var(--marinho);color:#c9d3e6;padding:18px 12px}
+nav .logo{color:#fff;font:600 15px Poppins,sans-serif;margin:0 8px 18px}
+nav button{display:block;width:100%;text-align:left;background:none;color:inherit;border:0;margin-bottom:4px}
+nav button.on,nav button:hover{background:rgba(255,255,255,.1);color:#fff}
+main{padding:22px;max-width:920px;width:100%;min-width:0}
+.card{background:#fff;border-radius:16px;box-shadow:var(--sombra);padding:20px;margin-bottom:16px}
+button,select,input,textarea{font:inherit;color:var(--texto);background:#fff;border:1px solid var(--borda-f);border-radius:10px;min-height:38px;padding:0 12px}
+button{cursor:pointer;font-weight:500}
+button.p{background:var(--vermelho);border-color:var(--vermelho);color:#fff;font-weight:600}button.p:hover{background:var(--vermelho-e)}
+button.mini,select.mini{min-height:30px;padding:0 10px;font-size:13px}
+button:disabled{opacity:.5}
+textarea{width:100%;min-height:70px;padding:10px 12px}
+.linha{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.entre{justify-content:space-between}
+.s{color:var(--suave);font-size:13px}
+.chip{display:inline-flex;align-items:center;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:500;background:#eef1f7;color:#3f4c63;white-space:nowrap}
+.n0{background:var(--ok);color:var(--okt)}.n1{background:var(--am);color:var(--amt)}.n2{background:#ffe8d6;color:#a84300}.n3{background:var(--vermelho-c);color:var(--vermelho-e)}
+.esc{display:flex;flex-wrap:wrap;gap:8px}
+.esc button.on{background:var(--claro);border-color:var(--marinho-2);color:var(--marinho);font-weight:600;box-shadow:inset 0 0 0 1px var(--marinho-2)}
+.tabs{display:flex;gap:6px;margin:16px 0;flex-wrap:wrap}
+.tabs button{border:0;background:none;color:var(--suave)}
+.tabs button.on{background:var(--claro);color:var(--marinho);font-weight:600}
+.av{width:34px;height:34px;border-radius:50%;background:var(--am);color:var(--amt);display:inline-grid;place-items:center;font-weight:600;flex:none}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.nums .card{margin:0;text-align:center;padding:16px}.nums b{display:block;font:600 24px Poppins,sans-serif;color:var(--marinho)}
+.aluno{border-bottom:1px solid var(--borda)}.aluno:last-child{border:0}
+.aluno>button{display:grid;grid-template-columns:34px 1fr auto 60px;gap:12px;align-items:center;width:100%;border:0;border-radius:0;text-align:left;padding:12px 0}
+.det{padding:0 0 16px 46px}
+.aviso-item{border-left:3px solid;border-radius:0;padding:2px 10px;margin:6px 0;background:none}
+.aviso-item.n1{border-color:#f5a524}.aviso-item.n2{border-color:#e8731a}.aviso-item.n3{border-color:var(--vermelho)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal button{border:0;min-height:34px;padding:0;background:none}
+.cal button.tem{background:var(--ok);color:var(--okt)}.cal button.falta{background:var(--am);color:var(--amt)}.cal button.aula{background:#eef1f7}
+.cal button.sel{box-shadow:0 0 0 2px var(--marinho-2)}.cal button:disabled{opacity:1;color:#8a95a8}
+.duas{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px;align-items:start}
+.reg{padding:14px 0;border-bottom:1px solid var(--borda)}.reg:last-child{border:0}
+.parecer{background:var(--claro);border-radius:10px;padding:8px 12px;margin-top:8px}
+.gh{background:#fff;border:1px solid #d0d7de;border-radius:10px;padding:16px}
+.gh h2{color:#24292f}
+.k{display:grid;grid-template-columns:repeat(4,minmax(170px,1fr));gap:10px;overflow-x:auto}
+.col{background:#f6f8fa;border-radius:8px;padding:8px}
+.kc{background:#fff;border:1px solid #d0d7de;border-radius:8px;padding:10px;margin-top:8px}
+.kc select,.kc button{width:100%;margin-top:6px}
+.modal{position:fixed;inset:0;background:rgba(20,33,61,.4);display:grid;place-items:center;padding:16px;z-index:5}
+.modal .card{width:min(480px,100%);max-height:90vh;overflow:auto;margin:0}
+.modal select{width:100%;margin-bottom:8px}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--marinho);color:#fff;padding:9px 18px;border-radius:99px;z-index:6}
+#toast:empty{display:none}
+@media(max-width:700px){.app{grid-template-columns:1fr}nav{display:flex;gap:6px;padding:8px;overflow-x:auto}nav .logo{display:none}nav button{width:auto;white-space:nowrap}main{padding:12px}.duas,.nums{grid-template-columns:1fr}.det{padding-left:0}}
+.proj{display:block;width:100%;text-align:left;border:0;height:auto;padding:18px 20px}.proj h2{margin:0}
+.tarefa{display:block;width:100%;text-align:left;padding:10px 14px;margin-bottom:8px}.tarefa span{display:block}.tarefa.on{background:var(--claro);border-color:var(--marinho-2);box-shadow:inset 0 0 0 1px var(--marinho-2)}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.form label>span{display:block}.form input,.form select{width:100%}
+.nums.dois{grid-template-columns:repeat(2,1fr)}.abas{margin-top:8px;border-bottom:1px solid var(--borda-f);padding-bottom:8px}
+pre{white-space:pre-wrap;background:var(--fundo);border-radius:10px;padding:14px;font-size:13px}code{background:#eef1f7;border-radius:4px;padding:0 4px}
+.pessoa{gap:6px;padding:4px 6px 4px 12px;font-size:13px}.pessoa button{border:0;background:none;min-height:22px;padding:0 4px}
+.achados button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--borda);border-radius:0;padding:6px 4px;min-height:46px}.achados button:hover:not(:disabled){background:var(--claro)}
+.lista-al label{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid var(--borda);cursor:pointer}.lista-al input{min-height:0;width:18px;height:18px}
+.eqh{background:var(--claro);border-radius:8px;padding:8px 12px}
+.trilho{height:8px;border-radius:99px;background:#dfe5f0;margin:6px 0;overflow:hidden}.trilho i{display:block;height:100%}.b0{background:#12805c}.b1{background:#f5a524}.b3{background:#c8102e}
+.desc{margin-top:6px;font-size:13px}.sug{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;border:1px dashed #f5a524;background:#fffaf0;border-radius:10px;padding:8px 10px;margin-top:8px;font-size:13px}
+.leg>div{margin:4px 0}.grande{font:600 30px Poppins,sans-serif;color:var(--marinho)}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--borda)}.rol{overflow-x:auto}.crit{margin:6px 0}summary{cursor:pointer;font-weight:600;margin-top:14px}
+button.lk{min-height:30px;padding:0 12px;font-size:13px;font-weight:600;color:var(--marinho-2);border:1px solid var(--borda-f);border-radius:8px;background:#fff;text-decoration:none;white-space:nowrap}button.lk:hover{background:var(--claro);border-color:var(--marinho-2)}button.lk code{background:none;padding:0}
+.sub{display:flex;gap:6px;overflow-x:auto;border-bottom:1px solid var(--borda-f);margin:12px 0 0;flex-wrap:nowrap}
+.sub button{flex:none;background:#fff;color:var(--marinho);border:1px solid var(--borda-f);border-bottom:0;border-radius:10px 10px 0 0;min-height:38px;padding:8px 16px;font-weight:600;line-height:1.35;height:auto}
+.sub button.on{background:#1f3160;border-color:#1f3160;color:#fff}
+.equipes button,.secoes button{text-align:left}.equipes b,.equipes small{display:block}.equipes b{font-size:14px}.equipes small{font-size:12px;font-weight:500;opacity:.8}
+.pilulas{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}.pilulas button{border-radius:99px;min-height:32px;padding:0 14px}.pilulas button.on{background:var(--marinho);border-color:var(--marinho);color:#fff;font-weight:600}
+.secoes{margin-bottom:16px}.linha-abas{margin:0 0 14px}
+.formula{background:var(--claro);border-radius:10px;padding:8px 12px;margin:8px 0;font-size:13px}
+.topo{align-items:flex-start;margin-bottom:8px}.legenda{font-size:12px;border:1px solid var(--borda-f);border-radius:10px;padding:6px 10px}.legenda>div{margin:2px 0}
+.crit input{min-height:34px}.luz{width:18px}.card>.linha>select{max-width:100%}
+.formula{background:var(--claro);border-radius:10px;padding:8px 12px;margin:8px 0;font-size:13px}
+.topo{align-items:flex-start;margin-bottom:8px}.legenda{font-size:12px;border:1px solid var(--borda-f);border-radius:10px;padding:6px 10px}.legenda>div{margin:2px 0}
+.crit input{min-height:34px}.luz{width:18px}.card>.linha>select{max-width:100%}
+/* abas encostadas no painel */
+.sub:has(+.card),.linha:has(>.sub):has(+.card){margin-bottom:0}.sub+.card,.linha:has(>.sub)+.card{border-top-left-radius:0;border-top-right-radius:0;margin-top:0}
+.linha:has(>.sub){align-items:flex-end;flex-wrap:nowrap;border-bottom:1px solid var(--borda-f)}.linha>.sub{border-bottom:0;margin:0}.linha:has(>.sub)>span{padding-bottom:6px}
+.card>.sub:first-child{margin-top:0}
+.legenda{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px 14px;border:0;border-radius:0;padding:0 0 10px;border-bottom:1px solid var(--borda)}
+.caixa{border:1px solid var(--borda-f);border-radius:10px;margin-bottom:8px;overflow:hidden}.caixa .tarefa{border:0;border-radius:0;margin:0;box-shadow:none}.caixa.on{border-color:var(--marinho-2);box-shadow:inset 0 0 0 1px var(--marinho-2);background:var(--claro)}.caixa .tarefa.on{background:none;box-shadow:none}.rodape{display:flex;gap:14px;padding:6px 14px;border-top:1px solid var(--borda);font-size:13px}
+.aluno>button.la{grid-template-columns:34px minmax(0,1fr) auto 14px}
+.linha:has(>.sub)>button{margin-bottom:4px}
+pre{font-family:Inter,'Segoe UI',Arial,sans-serif;line-height:1.6}
+/* largura única e centralizada em todas as telas */
+main{max-width:1180px;margin:0 auto;padding:24px}
+.card{padding:20px 24px}
+.lado{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+.duas{grid-template-columns:300px minmax(0,1fr);gap:16px}
+.coluna{display:flex;flex-direction:column;gap:16px;min-width:0}.coluna>.card{margin:0}
+.duas>.coluna:first-child .linha>*{flex:1 1 100%}
+.duas>.coluna:first-child .linha.entre>*{flex:0 0 auto}.duas>.coluna:first-child .linha.entre>h2{flex:1;text-align:center}
+/* linhas alinhadas em colunas */
+.lc{display:grid;grid-template-columns:minmax(0,260px) minmax(80px,1fr) 76px 108px;gap:16px;align-items:center}.lc.aluno-c{grid-template-columns:minmax(0,260px) minmax(80px,1fr) 76px}
+.lc .trilho{margin:0}.lc .pt{text-align:right;white-space:nowrap}
+.reg{padding:12px 0}.reg .desc,.reg .sug{margin-top:8px}
+.form{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pesos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0 4px}.pesos label>span{display:flex;flex-wrap:nowrap;gap:6px}.pesos input{width:100%}
+#ppara,#pcard{flex:1 1 220px;min-width:0}
+.card .linha+.sub,.card p+.sub,.card .pesos~.sub{margin-top:16px}
+.card .sub+*,.card .linha:has(>.sub)+*{margin-top:16px}
+.lc.aluno-c>span:empty{min-width:0}
+.modal .card h2{margin-bottom:10px}
+.modal .card>:last-child:has(button){position:sticky;bottom:-20px;background:#fff;margin:8px 0 -20px;padding:12px 0 20px}
+.modal .card>p:last-child:has(>button:only-child){text-align:right}
+.aluno:has(.det){border:1px solid var(--borda-f);border-radius:12px;margin:8px 0;overflow:hidden}
+.aluno:has(.det)>button.la{padding:12px 16px;background:var(--claro);border-bottom:1px solid var(--borda-f)}
+.aluno>.det{padding:4px 16px 12px 62px;margin:0}
+.assunto{padding:12px 0;border-bottom:1px solid var(--borda)}.assunto:last-child{border:0;padding-bottom:0}
+.assunto>header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+.assunto .item{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:center;padding:3px 0}.assunto .item>:first-child{justify-self:start}
+@media(max-width:700px){.aluno>.det{padding-left:16px}.assunto .item{grid-template-columns:minmax(0,1fr);gap:4px}}
+.legenda-c{margin-left:auto;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:#5b6478}.legenda-c>span{display:flex;align-items:center;gap:6px}
+.ponto{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}.ponto.n0{background:#15805a}.ponto.n1{background:#f5a623}.ponto.n3{background:#c8102e}
+.commit{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:12px;align-items:start;padding:10px 0;border-top:1px solid var(--borda)}.commit>.ponto{margin-top:5px}
+.commit ul{margin:4px 0 0;padding-left:18px;font-size:13px}.commit ul.n3{color:#a30d26;background:none}.commit ul.n1{color:#8a5a00;background:none}.commit ul.n0{background:none}
+summary{cursor:pointer;padding:6px 0}
+@media(max-width:1000px){.lado,.duas{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){main{padding:12px}.card{padding:16px}.form{grid-template-columns:minmax(0,1fr)}.pesos{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lc,.lc.aluno-c{grid-template-columns:minmax(0,1fr) auto;gap:8px}.lc .trilho{grid-column:1/-1;order:3}.lc button{grid-column:1/-1;order:4;justify-self:start}}
+@media(max-width:700px){.app{grid-template-rows:auto 1fr}.sub{flex-wrap:wrap;row-gap:4px}.linha:has(>.sub){flex-wrap:wrap}.linha:has(>.sub)>span{order:-1;width:100%}.linha:has(>.sub)>.sub{width:100%}.equipes button{flex:1 1 100%;border-radius:10px;border-bottom:1px solid var(--borda-f)}}
+.kc input{width:100%;margin-top:6px;min-height:30px}
+</style>
+</head>
+<body>
+<div class="demo"><b>SIMULAÇÃO</b><span>Ver como</span>
+<select class="mini" id="papel"><option value="aluno">Aluno</option><option value="prof">Professor</option><option value="git">GitHub (imitação)</option></select>
+<select class="mini" id="quem" aria-label="Qual pessoa"></select>
+<span class="esp"></span><span id="hoje"></span><button class="mini" data-a="avancar">Avançar 1 semana ⏩</button></div>
+<div class="app"><nav id="menu"></nav><main id="m"></main></div>
+<div id="modal"></div><div id="toast" role="status"></div>
+<script>
+'use strict';
+const DIA=864e5,iso=t=>new Date(t).toISOString().slice(0,10),ms=d=>Date.parse(d+'T00:00:00Z'),mais=(d,n)=>iso(ms(d)+n*DIA),dif=(a,b)=>Math.round((ms(a)-ms(b))/DIA);
+const br=d=>d.slice(8)+'/'+d.slice(5,7),wd=d=>new Date(ms(d)).getUTCDay();
+const COLS=['A fazer','Fazendo','Revisão','Feito'],PT={P:1,M:2,G:3},NIV=['Em dia','Atenção','Cobrar','Intervir'],SEM=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const PROFS=['Prof. Marlon','Prof. B','Prof. C'];
+const TURMAS={
+ 'DETS-I-2A':['Ana','Bruno','Carla','Diego','Elisa','Felipe','Gabi','Heitor','Igor','Julia','Kauã Ribeiro','Larissa Alves','Mateus Rocha','Nicole Ramos','Otávio Nunes','Priscila Gomes','Rafael Dias','Sofia Martins'],
+ 'DETS-I-2B':['Arthur Pires','Beatriz Moraes','Caio Teixeira','Débora Freitas','Enzo Cardoso','Fernanda Lopes','Guilherme Castro','Helena Barros','João Pedro Melo','Lívia Correia'],
+ 'DETS-I-1A':['André Vieira','Bianca Moura','Cauã Farias','Emanuele Duarte','Isabela Campos','Leonardo Prado','Manuela Siqueira','Vitor Hugo Sales']};
+const NOMES={Ana:'Ana Beatriz Lima',Bruno:'Bruno Henrique Souza',Carla:'Carla Menezes',Diego:'Diego Fernandes',Elisa:'Elisa Carvalho',Felipe:'Felipe Azevedo',Gabi:'Gabriela Pinto',Heitor:'Heitor Monteiro',Igor:'Igor Batista',Julia:'Júlia Santana'};
+const completo=n=>NOMES[n]||n,TURMA=Object.values(TURMAS).flat();
+const limpo=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const FREQ={semanal:'Semanal',quinzenal:'Quinzenal',mensal:'Mensal'};
+const textoDias=p=>(FREQ[p.freq]+', '+p.dias.map(d=>SEM[d]).join(' e ')).toLowerCase();
+const TIPOS={ok:['Normal (código de verdade)',34,3,'implementa parte da tarefa'],vazio:['Vazio (nenhum arquivo)',0,0,'commit'],espacos:['Só espaços e linhas em branco',0,1,'ajustes'],minimo:['Uma linha qualquer',1,1,'update'],colado:['Muito código de uma vez',1500,12,'sistema completo']};
+const conectado={};TURMA.forEach(n=>conectado[n]=!['Diego','Igor','Julia'].includes(n));
+
+let hoje='2027-03-08',papel='aluno',aluno='Ana',prof=PROFS[0],pid=null,tela='',eq=1,aberto='',dia=null,mes=null,novo=null,rasc=null,relAlvo='equipe',seqSha=40;
+const sha=()=>((++seqSha*2654435761)>>>0).toString(16).padStart(7,'0').slice(0,7);
+const projetos=[],cards=[],commits=[],respostas=[],mudancas=[],pareceres=[],relatos=[],ajudas=[],fechos=[];
+
+/* ---------- critérios e notas ---------- */
+const AREAS={codigo:['Código','grupo'],doc:['Documentação','grupo'],apresG:['Apresentação do grupo','grupo'],apresI:['Apresentação individual','aluno'],desemp:['Desempenho','aluno']};
+const GRAV={critica:['Crítica','não funciona ou é falha de segurança',.75,'n3'],alta:['Alta','funciona com falha importante',.35,'n2'],media:['Média','falha que não impede o uso',.18,'n1'],baixa:['Baixa','detalhe',.06,'']};
+const TIPOSIS={web:['Sistema web com banco',['Cadastro','Login e permissões','Listagem e busca','Relatórios','Entrada e saída de estoque','Painel inicial']],pagina:['Página de divulgação',['Layout responsivo','Formulário de contato','Conteúdo e imagens','Acessibilidade']],app:['Aplicativo',['Telas e navegação','Login','Cadastro','Funciona sem internet','Notificações']]};
+const K=(nome,pts,auto)=>({nome,pts,auto});
+function fixos(){return{
+  doc:[K('Introdução e ferramentas',10),K('Requisitos funcionais',20),K('Requisitos não funcionais',15),K('Regras de negócio',15),K('Diagrama de caso de uso',15),K('Diagrama do banco',15),K('Padrão e coerência',10)],
+  apresG:[K('Slides',25),K('Problema e solução claros',25),K('Demonstração do sistema',25),K('Organização e tempo',25)],
+  apresI:[K('Clareza e segurança',35),K('Domínio do conteúdo',35),K('Participação',30)],
+  desemp:[K('Entrega',25,'entrega'),K('Contribuição técnica',25,'contrib'),K('Colaboração',25,'colab'),K('Constância',25,'const')]};}
+function rubricaDe(funcs){
+  const l=funcs.length?funcs:['Funcionalidade principal'],base=Math.floor(65/l.length);
+  return{codigo:[...l.map((n,i)=>K(n,i?base:65-base*(l.length-1))),K('Roda sem erros',15),K('Organização e boas práticas',10,'org'),K('Versionamento (Git)',10,'git')],...fixos()};
+}
+const um=x=>(Math.round(x*10)/10).toString().replace('.',',');
+const gravDe=f=>f>=.5?'critica':f>=.25?'alta':f>=.1?'media':'baixa';
+const PRIO={P0:1.5,P1:1.2,P2:1};
+const peso=c=>PT[c.tam]*PRIO[c.prio||'P2'];
+const descontos=(p,area,crit,alvo)=>p.desc.filter(d=>d.area===area&&d.crit===crit&&d.alvo===String(alvo));
+const crits=(p,a,alvo)=>a==='codigo'&&p.codEq[alvo]||p.rubrica[a];
+const notaCrit=(p,area,i,alvo)=>Math.max(0,crits(p,area,alvo)[i].pts-descontos(p,area,i,alvo).reduce((s,d)=>s+d.pts,0));
+const avaliada=(p,area,alvo)=>!!p.avaliado[area+'|'+alvo];
+const notaArea=(p,area,alvo)=>avaliada(p,area,alvo)?crits(p,area,alvo).reduce((s,_,i)=>s+notaCrit(p,area,i,alvo),0):null;
+function quatro(p,n){
+  const e=equipeDe(p,n).n,g=notaArea(p,'apresG',e),i=notaArea(p,'apresI',n);
+  return[['Código',notaArea(p,'codigo',e)],['Documentação',notaArea(p,'doc',e)],['Apresentação',g===null||i===null?null:(g+i)/2],['Desempenho',notaArea(p,'desemp',n)]];
+}
+function final(p,n){const q=quatro(p,n);const w=Object.values(p.pesos);return q.some(x=>x[1]===null)?null:q.reduce((s,x,i)=>s+x[1]*w[i],0)/100;}
+/* sugestões automáticas: só o que dá para medir */
+function medir(p,auto,alvo){
+  if(auto==='git'||auto==='org'){
+    const e=p.equipes.find(q=>q.n===+alvo),cm=commits.filter(c=>c.proj===p.id&&c.eq===e.n);
+    if(auto==='org')return e.lixo&&e.lixo.length?[.3,`No repositório há o que não deveria: ${e.lixo.join(', ')}`]:null;
+    const ruins=cm.filter(c=>analisar(c).r.some(r=>r!=='sem card'&&r!=='muito código de uma vez'));
+    return ruins.length?[ruins.length/cm.length,`${ruins.length} de ${cm.length} commits sem conteúdo ou com mensagem vaga`]:null;
+  }
+  const n=alvo,cs=meusCards(p,n),dev=cs.filter(c=>c.prazo<=hoje||c.col===3),val=meusCommits(p,n).filter(c=>analisar(c).conta);
+  if(auto==='entrega'){const falta=dev.filter(c=>c.col<3),t=dev.reduce((s,c)=>s+peso(c),0);return falta.length?[falta.reduce((s,c)=>s+peso(c),0)/t,'Não entregou no prazo: '+falta.map(c=>`${c.titulo} (${c.prio||'P2'})`).join(', ')]:null;}
+  if(auto==='contrib'){const e=equipeDe(p,n),tot=commits.filter(c=>c.proj===p.id&&c.eq===e.n&&analisar(c).conta).length;if(!tot)return null;if(!val.length)return[1,'Nenhum commit com conteúdo'];const parte=val.length/tot,justa=1/e.membros.length;return parte<justa/2?[.4,`${val.length} de ${tot} commits da equipe`]:null;}
+  if(auto==='colab'){const ok=commits.some(c=>c.proj===p.id&&c.co===n)||ajudas.some(a=>a.proj===p.id&&a.quem===n&&a.ok);return ok?null:[.3,'Nenhuma ajuda a colega registrada'];}
+  if(auto==='const'){const semanas=Math.max(1,Math.floor(dif(hoje,p.inicio)/7)+1),ativas=new Set(val.map(c=>Math.floor(dif(c.data,p.inicio)/7))).size;
+    const e=equipeDe(p,n),ds=p.dailies.filter(d=>d.data<hoje&&d.equipes.includes(e.n)),resp_=ds.filter(d=>respostas.some(r=>r.proj===p.id&&r.aluno===n&&r.data===d.data)).length;
+    const f=1-(Math.min(1,ativas/semanas)+(ds.length?resp_/ds.length:1))/2;return f>.05?[f,`Teve commit em ${ativas} de ${semanas} semanas e respondeu ${resp_} de ${ds.length} dailies`]:null;}
+  return null;
+}
+function sugestoes(p,area,alvo){
+  return crits(p,area,alvo).map((c,i)=>{if(!c.auto||descontos(p,area,i,alvo).length||p.ignoradas.has(area+'|'+i+'|'+alvo))return null;const m=medir(p,c.auto,alvo);if(!m)return null;const pts=Math.round(c.pts*m[0]*10)/10;return pts?{i,crit:c.nome,pts,motivo:m[1],grav:gravDe(m[0])}:null;}).filter(Boolean);
+}
+const desempSugerido=(p,n)=>100-sugestoes(p,'desemp',n).reduce((s,x)=>s+x.pts,0)-p.desc.filter(d=>d.area==='desemp'&&d.alvo===n).reduce((s,d)=>s+d.pts,0);
+
+/* ---------- telas de nota ---------- */
+let avaliar='',areaT='codigo',subNota='avaliar',critT='codigo',critEq=0,passo=1,eqNovo=0,subRes='alertas',verAluno='',mod=null;
+const PESOS={codigo:'Código',doc:'Documentação',apres:'Apresentação',desemp:'Desempenho'};
+const abasDe=(acao,lista,atual,cls='')=>`<div class="sub ${cls}">${lista.map(([v,t])=>`<button data-a="${acao}" data-v="${v}" class="${String(v)===String(atual)?'on':''}">${t}</button>`).join('')}</div>`;
+const barra=f=>`<div class="trilho"><i style="width:${Math.round(f*100)}%" class="${f>=.85?'b0':f>=.6?'b1':'b3'}"></i></div>`;
+const legenda=()=>`<div class="leg">${Object.values(GRAV).map(g=>`<div>${chip(g[0],g[3])} <span class="s">${g[1]}</span></div>`).join('')}</div>`;
+const formula=o=>`<div class="formula"><b>Nota final (0 a 100)</b> = ${Object.entries(PESOS).map(([k,t])=>`${t} ${o.pesos[k]}%`).join(' + ')}</div>`;
+function blocoArea(p,area,alvo){
+  const l=crits(p,area,alvo),sg=sugestoes(p,area,alvo),av_=avaliada(p,area,alvo),total=l.reduce((s,_,i)=>s+notaCrit(p,area,i,alvo),0);
+  return `<div class="linha entre"><span class="s">${l.length} critérios</span><span class="linha">${av_?chip(um(total)+' / 100','n0'):chip('Ainda não avaliado')}<button class="mini ${av_?'':'p'}" data-a="avaliado" data-area="${area}" data-alvo="${alvo}">${av_?'Reabrir':'Concluir área'}</button></span></div>
+  ${l.map((c,i)=>{const nc=notaCrit(p,area,i,alvo),s=sg.find(x=>x.i===i);return `<div class="reg"><div class="lc"><span>${esc(c.nome)}</span>${av_?barra(c.pts?nc/c.pts:1):'<div class="trilho"></div>'}<span class="pt"><b>${av_?um(nc):'–'}</b> <span class="s">/ ${c.pts}</span></span><button class="mini" data-a="descontar" data-area="${area}" data-i="${i}" data-alvo="${alvo}">+ desconto</button></div>
+  ${descontos(p,area,i,alvo).map(d=>`<div class="linha entre desc"><span>${chip(GRAV[d.grav][0],GRAV[d.grav][3])} −${um(d.pts)} · ${esc(d.motivo)} <span class="s">(${d.prof})</span></span><button class="mini" data-a="tirar-desc" data-v="${d.id}" aria-label="Remover desconto">✕</button></div>`).join('')}
+  ${s?`<div class="sug"><span>💡 Sugestão: −${um(s.pts)} · ${esc(s.motivo)}</span><span class="linha"><button class="mini" data-a="aceitar" data-area="${area}" data-i="${i}" data-alvo="${alvo}">Aceitar</button><button class="mini" data-a="ignorar" data-area="${area}" data-i="${i}" data-alvo="${alvo}">Ignorar</button></span></div>`:''}</div>`}).join('')}`;
+}
+const cel=x=>x===null?'<span class="s">–</span>':um(x);
+const chaveNota=p=>`<label><input type="checkbox" data-mostra${p.mostraNota?' checked':''} style="min-height:0"> Liberar notas e descontos para os alunos</label>`;
+function telaGrupo(p){
+  const e=eqAtual(p);if(avaliar!=='grupo'&&!e.membros.includes(avaliar))avaliar='grupo';
+  const grupo=avaliar==='grupo',areas=grupo?['codigo','doc','apresG']:['desemp','apresI'];if(!areas.includes(areaT))areaT=areas[0];
+  const topo=abasDe('subnota',[['avaliar','Avaliar'],['quadro','Quadro de notas']],subNota);
+  if(subNota==='quadro')return topo+`<div class="card">${formula(p)}<div class="rol"><table><tr><th>Aluno</th>${['Código','Docum.','Apres.','Desemp.','Final'].map(t=>`<th>${t}</th>`).join('')}</tr>${e.membros.map(n=>`<tr><td>${completo(n)}</td>${quatro(p,n).map(x=>`<td>${cel(x[1])}</td>`).join('')}<td><b>${cel(final(p,n))}</b></td></tr>`).join('')}</table></div><p class="s">A nota final aparece quando as quatro áreas estiverem concluídas.</p><p>${chaveNota(p)}</p></div>`;
+  return topo+`<div class="card"><div class="linha"><b>Avaliando:</b><select id="quemav">${op([['grupo','👥 A equipe toda'],...e.membros.map(n=>[n,completo(n)])],avaliar)}</select></div>
+  ${abasDe('area',areas.map(a=>[a,AREAS[a][0]]),areaT,'linha-abas')}${blocoArea(p,areaT,grupo?e.n:avaliar)}</div>`;
+}
+function telaNotas(p){
+  const e=equipeDe(p,aluno),lib=p.mostraNota,nf=final(p,aluno),areas=['desemp','codigo','doc','apresG','apresI'];
+  if(!areas.includes(areaT))areaT='desemp';
+  const alvo=['apresI','desemp'].includes(areaT)?aluno:e.n,av_=lib&&avaliada(p,areaT,alvo);
+  return `<div class="card"><div class="linha entre"><div><h2>${lib?'Sua nota':'Como você será avaliado'}</h2>${lib?`<p class="grande">${nf===null?'Em avaliação':Math.round(nf)+' / 100'}</p>`:''}</div><button class="mini" data-a="ver-grav">O que é cada gravidade?</button></div>${formula(p)}
+  ${abasDe('area',areas.map(a=>[a,AREAS[a][0]]),areaT,'linha-abas')}
+  ${crits(p,areaT,alvo).map((c,i)=>{const nc=notaCrit(p,areaT,i,alvo);return `<div class="reg"><div class="lc aluno-c"><span>${esc(c.nome)}</span>${av_?barra(Math.round((c.pts?nc/c.pts:1)*10)/10):'<span></span>'}<span class="pt s">vale ${c.pts}</span></div>${av_?descontos(p,areaT,i,alvo).map(d=>`<div class="desc">${chip(GRAV[d.grav][0],GRAV[d.grav][3])} ${esc(d.motivo)} <span class="s">· perdeu ${d.pts<1?'menos de 1 ponto':'cerca de '+Math.round(d.pts)+(Math.round(d.pts)>1?' pontos':' ponto')}</span></div>`).join(''):''}</div>`}).join('')}
+  ${lib&&!av_?'<p class="s">Esta área ainda não foi avaliada.</p>':''}</div>`;
+}
+/* critérios: criação e Configurar */
+const copia=l=>l.map(c=>({...c}));
+function listaEdit(o,a){if(a==='codigo'&&critEq){o.codEq[critEq]=o.codEq[critEq]||copia(o.rubrica.codigo);return o.codEq[critEq];}return o.rubrica[a];}
+function editor(o){
+  const chaves=['codigo','doc','apresG','apresI','desemp'],nomes={codigo:'Código',doc:'Documentação',apresG:'Apres. grupo',apresI:'Apres. individual',desemp:'Desempenho'};
+  if(critEq&&!o.equipes.some(q=>q.n===critEq))critEq=0;
+  const l=critT==='codigo'&&critEq?o.codEq[critEq]||o.rubrica.codigo:o.rubrica[critT],t=l.reduce((s,c)=>s+(+c.pts||0),0),tp=Object.values(o.pesos).reduce((s,x)=>s+x,0);
+  return `${formula(o)}<div class="pesos">${Object.entries(PESOS).map(([k,n])=>`<label class="s">${n} <span class="linha"><input type="number" min="0" max="100" data-peso="${k}" value="${o.pesos[k]}">%</span></label>`).join('')}</div><p>${chip('pesos somam '+tp+'%',tp===100?'n0':'n3')}</p>
+  ${abasDe('crit-aba',chaves.map(k=>[k,nomes[k]]),critT,'linha-abas')}
+  ${critT==='codigo'?`<div class="linha" style="margin-bottom:10px">${o.equipes.length>1?`<select id="criteq">${op([[0,'Todas as equipes'],...o.equipes.map(q=>[q.n,'Só a equipe '+q.n+(o.codEq[q.n]?' (própria)':'')])],critEq)}</select>`:''}<button data-a="sugeridas">☰ Sugeridas</button><button data-a="importar">⬇ Importar da documentação</button></div>`:''}
+  <div class="linha entre"><span class="s">Dentro desta área os critérios somam 100.</span>${chip('soma '+um(t),t===100?'n0':'n3')}</div>
+  ${l.map((c,i)=>`<div class="linha crit"><input data-cr="${critT}" data-i="${i}" data-k="nome" value="${esc(c.nome)}" style="flex:1;min-width:150px" aria-label="Critério"><input type="number" min="0" max="100" data-cr="${critT}" data-i="${i}" data-k="pts" value="${c.pts}" style="width:76px" aria-label="Pontos"><span class="luz" title="${c.auto?'O sistema sugere descontos aqui':''}">${c.auto?'💡':''}</span><button class="mini" data-a="del-crit" data-i="${i}" aria-label="Remover">✕</button></div>`).join('')}
+  <p class="linha"><button class="mini" data-a="add-crit">+ critério</button><button class="mini" data-a="repartir">Repartir pontos</button></p>`;
+}
+const funcsDe=l=>l.filter(c=>!c.auto&&c.nome!=='Roda sem erros').map(c=>c.nome);
+function aplicarFuncs(nomes){const o=novo||proj(),l=rubricaDe(nomes).codigo;if(critEq)o.codEq[critEq]=l;else o.rubrica.codigo=l;if(!novo){const nn=critEq?[String(critEq)]:o.equipes.filter(q=>!o.codEq[q.n]).map(q=>String(q.n));o.desc=o.desc.filter(d=>!(d.area==='codigo'&&nn.includes(d.alvo)));o.ignoradas.clear();}}
+function modalSugeridas(){
+  modal(`<h2>Funcionalidades sugeridas</h2><select id="mtipo" style="width:100%">${op(Object.entries(TIPOSIS).map(([k,v])=>[k,v[0]]),mod.tipo)}</select>
+  <div class="lista-al">${mod.itens.map((x,i)=>`<label><input type="checkbox" data-item="${i}"${x.on?' checked':''}><span>${esc(x.nome)}</span></label>`).join('')}</div>
+  <div class="linha" style="margin-top:10px"><input id="outra" placeholder="Outra funcionalidade" style="flex:1"><button data-a="add-outra">Adicionar</button></div>
+  <div class="linha entre" style="margin-top:12px"><button data-a="fechar">Cancelar</button><button class="p" data-a="usar-itens">Usar marcadas</button></div>`);
+}
+const itensTipo=(tipo,marcadas)=>[...new Set([...TIPOSIS[tipo][1],...marcadas])].map(nome=>({nome,on:marcadas.includes(nome)}));
+const REQS={1:['Cadastrar pacientes','Agendar consulta','Cancelar consulta','Login por perfil'],2:['Cadastrar lanches','Registrar pedido','Acompanhar status do pedido','Login do atendente']};
+function modalImportar(){
+  modal(`<h2>Importar requisitos ${critEq?'da equipe '+critEq:''}</h2><p class="s">Link do documento ou da pasta da equipe.</p>
+  <input id="linkdoc" style="width:100%" value="${esc(mod.link)}" placeholder="https://docs.google.com/...">
+  <p><button data-a="buscar-reqs">Buscar requisitos</button></p>
+  ${mod.itens.length?`<p class="s">Exemplo simulado. Marque o que vale nota.</p><div class="lista-al">${mod.itens.map((x,i)=>`<label><input type="checkbox" data-item="${i}"${x.on?' checked':''}><span>RF0${i+1} · ${esc(x.nome)}</span></label>`).join('')}</div>`:''}
+  <details><summary>Ou colar o texto</summary><textarea id="reqs" placeholder="RF01 Cadastrar produtos"></textarea><p><button data-a="colar">Ler o texto</button></p></details>
+  <div class="linha entre" style="margin-top:12px"><button data-a="fechar">Cancelar</button><button class="p" data-a="usar-itens">Usar marcados</button></div>`);
+}
+function agenda(p,desde){
+  const r=[],meses=new Set(),base=mais(p.inicio,-((wd(p.inicio)+6)%7));
+  for(let d=p.inicio;d&&d<=p.fim;d=mais(d,1)){
+    if(!p.dias.includes(wd(d)))continue;
+    if(p.freq==='quinzenal'&&Math.floor(dif(d,base)/7)%2)continue;
+    if(p.freq==='mensal'){if(meses.has(d.slice(0,7)))continue;meses.add(d.slice(0,7));}
+    if(!desde||d>=desde)r.push(d);
+  }
+  return r;
+}
+function janela(p,data){const prox=p.dailies.map(d=>d.data).filter(d=>d>data).sort()[0],min=mais(data,7);return prox&&prox>min?prox:min;}
+function criarSprints(ini,fim,sem){const r=[];for(let d=ini,n=1;d<=fim;d=mais(d,sem*7),n++){const f=mais(d,sem*7-1);r.push({n,ini:d,fim:f>fim?fim:f});}return r;}
+function montar(o){
+  const p={id:projetos.length+1,mostraNota:false,desc:[],avaliado:{},codEq:{},pesos:{codigo:25,doc:25,apres:25,desemp:25},ignoradas:new Set(),docs:{},...o};p.rubrica=p.rubrica||rubricaDe(o.funcs||[]);
+  p.sprints=criarSprints(p.inicio,p.fim,p.semSprint);
+  p.dailies=p.auto?agenda(p).map(data=>({data,equipes:p.equipes.map(e=>e.n)})):[];
+  p.equipes.forEach(e=>p.docs[e.n]={itens:[],versoes:[]});
+  projetos.push(p);return p;
+}
+montar({funcs:['Cadastro','Login e permissões','Entrada e saída de estoque'],nome:'Sistema integrador',tipo:'semestre',turma:'DETS-I-2A',inicio:'2027-03-01',fim:'2027-07-02',dias:[1],freq:'semanal',semSprint:3,auto:true,equipes:[{n:1,nome:'Agenda de clínica',membros:['Ana','Bruno','Carla','Diego'],repo:'github.com/org-exemplo/equipe-1'},{n:2,nome:'Pedidos de lanchonete',membros:['Elisa','Felipe','Gabi','Heitor'],repo:'github.com/org-exemplo/equipe-2'}]});
+montar({funcs:['Layout responsivo','Formulário de contato'],nome:'Página de divulgação',tipo:'pequeno',turma:'DETS-I-2A',inicio:'2027-03-01',fim:'2027-03-28',dias:[1],freq:'semanal',semSprint:1,auto:true,equipes:[{n:1,nome:'Vitrine',membros:['Ana','Elisa'],repo:'github.com/org-exemplo/vitrine'}]});
+const C=(id,proj,eq,titulo,dono,tam,prazo,col,ativ,sprint=1)=>cards.push({id,proj,eq,titulo,dono,tam,prazo,col,ativ,sprint,adiado:0});
+C(11,1,1,'Levantar requisitos','Ana','M','2027-03-05',3,'2027-03-01');C(12,1,1,'Tela de login','Ana','M','2027-03-12',1,'2027-03-08');
+C(13,1,1,'Modelo do banco','Bruno','G','2027-03-15',1,'2027-03-08');C(14,1,1,'Protótipo das telas','Carla','M','2027-03-05',2,'2027-03-02');
+C(15,1,1,'Cadastro de usuário','Diego','G','2027-03-19',1,'2027-03-01');C(16,1,1,'Plano de testes','Carla','P','2027-03-26',0,'2027-03-01',2);
+C(21,1,2,'Levantar requisitos','Elisa','M','2027-03-05',3,'2027-03-01');C(22,1,2,'Modelo do banco','Felipe','G','2027-03-12',3,'2027-03-08');
+C(23,1,2,'Tela inicial','Gabi','M','2027-03-15',2,'2027-03-08');C(24,1,2,'API de pedidos','Heitor','G','2027-03-19',1,'2027-03-08');
+C(31,2,1,'Texto e imagens','Ana','P','2027-03-10',1,'2027-03-02',2);C(32,2,1,'Montar a página','Elisa','M','2027-03-12',1,'2027-03-08',2);
+function commit(card,proj,eq,autor,data,tipo='ok',x={}){const t=TIPOS[tipo];commits.push({sha:sha(),card,proj,eq,autor,push:autor,data,aula:true,co:'',tipo,linhas:t[1],arquivos:t[2],msg:(card?`#${card} `:'')+t[3],...x});}
+commit(11,1,1,'Ana','2027-03-01');commit(12,1,1,'Ana','2027-03-08');commit(13,1,1,'Bruno','2027-03-08','ok',{aula:false,push:'Carla'});commit(14,1,1,'Carla','2027-03-02','minimo');
+commit(22,1,2,'Felipe','2027-03-08');commit(23,1,2,'Gabi','2027-03-08');commit(24,1,2,'Heitor','2027-03-08','ok',{co:'Elisa'});commit(21,1,2,'Elisa','2027-03-01');
+const resp=(proj,aluno,data,cs,d='',texto='')=>respostas.push({proj,aluno,data,cards:cs,dif:d,texto,ajuda:''});
+resp(1,'Ana','2027-03-01',[11,12],'','Vou fechar os requisitos e começar o login.');resp(1,'Bruno','2027-03-01',[13],'No código','Dúvida nas chaves estrangeiras.');resp(1,'Carla','2027-03-01',[14]);resp(1,'Diego','2027-03-01',[15],'Não entendi a tarefa');
+projetos[0].equipes[0].lixo=['arquivo .env','pasta node_modules'];
+[11,13,15,22].forEach(i=>cards.find(c=>c.id===i).prio='P0');[12,14,23,24].forEach(i=>cards.find(c=>c.id===i).prio='P1');
+projetos[0].desc.push({id:1,area:'codigo',crit:2,alvo:'1',grav:'media',pts:4,motivo:'Rota antiga grava saída sem atualizar o saldo',prof:'Prof. B'});
+projetos[0].avaliado={'codigo|1':true};
+projetos[0].docs[1]={itens:[{t:'Revisar o requisito RF03, está ambíguo',resp:'Ana',st:0,por:'Prof. B'}],versoes:[{quem:'Ana',data:'2027-03-01',o:'Primeira versão dos requisitos'}]};
+
+/* ---------- regras ---------- */
+const $=s=>document.querySelector(s);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const op=(l,sel)=>l.map(([v,t])=>`<option value="${v}"${String(v)===String(sel)?' selected':''}>${esc(t)}</option>`).join('');
+const chip=(t,n='')=>`<span class="chip ${n}">${t}</span>`,av=n=>`<span class="av">${n[0]}</span>`;
+const proj=()=>projetos.find(p=>p.id===pid);
+const porId=id=>cards.find(c=>c.id===+id);
+const equipeDe=(p,n)=>p.equipes.find(e=>e.membros.includes(n));
+const eqAtual=p=>p.equipes.find(e=>e.n===eq)||p.equipes[0];
+function analisar(c){
+  const r=[];let conta=true;
+  if(!c.arquivos){r.push('vazio');conta=false;}
+  else if(!c.linhas){r.push('só espaços');conta=false;}
+  else if(c.linhas<=2){r.push('mudança mínima');conta=false;}
+  if(c.linhas>800)r.push('muito código de uma vez');
+  if(/^(#\d+ )?(update|commit|ajustes?|teste|\.+)$/i.test(c.msg))r.push('mensagem genérica');
+  if(!c.card)r.push('sem card');
+  return{r,conta};
+}
+const meusCommits=(p,n)=>commits.filter(c=>c.proj===p.id&&(c.autor===n||c.co===n));
+const agiu=(p,n,id,a,b)=>meusCommits(p,n).some(c=>c.card===id&&analisar(c).conta&&c.data>=a&&c.data<=b);
+const meusCards=(p,n)=>cards.filter(c=>c.proj===p.id&&c.dono===n);
+function alertas(p,n){
+  const r=[],add=(niv,t,al)=>r.push({niv,t,al});
+  meusCards(p,n).filter(c=>c.col<3).forEach(c=>{
+    const nm=`“${c.titulo}”`,falta=dif(c.prazo,hoje),par=dif(hoje,c.ativ);
+    if(falta<0)add(2,`${nm} venceu em ${br(c.prazo)}`,`O prazo que você marcou para ${nm} passou (${br(c.prazo)}).`);
+    else if(falta<=4)add(0,`${nm} vence em ${br(c.prazo)}`,falta?`${nm} vence em ${falta} ${falta>1?'dias':'dia'}.`:`${nm} vence hoje.`);
+    if(c.col>0&&par>=14)add(2,`${nm} parado há ${Math.floor(par/7)} semanas`,`${nm} está parado há um tempo.`);else if(c.col>0&&par>=7)add(1,`${nm} sem atividade há 1 semana`,`${nm} está sem commit há uma semana.`);
+    if(c.prazo>p.fim)add(2,`${nm} com prazo depois do fim do projeto`,`${nm} tem prazo depois do fim do projeto.`);
+    if(c.adiado>=3)add(3,`${nm} adiado ${c.adiado} vezes`);
+  });
+  respostas.filter(d=>d.proj===p.id&&d.aluno===n&&d.data<hoje).forEach(d=>d.cards.forEach(id=>{const c=porId(id);if(c.col<3&&!agiu(p,n,id,d.data,janela(p,d.data)))add(2,`Disse em ${br(d.data)} que faria “${c.titulo}” e não há commit válido`,`Você disse que faria “${c.titulo}” e não há commit.`);}));
+  const rec=meusCommits(p,n).filter(c=>c.autor===n&&dif(hoje,c.data)<=7);
+  const nulos=rec.filter(c=>!analisar(c).conta).length;
+  if(nulos)add(2,`${nulos} ${nulos>1?'commits':'commit'} sem conteúdo`,`${nulos} ${nulos>1?'commits seus não têm conteúdo e não contam':'commit seu não tem conteúdo e não conta'}.`);
+  if(rec.some(c=>c.linhas>800))add(1,'Muito código de uma vez: pedir que explique');
+  if(rec.some(c=>!c.card))add(1,'Commit sem citar o card','Cite o número do card na mensagem do commit (ex.: #12).');
+  if(rec.some(c=>!c.aula))add(1,'Commit fora do horário de aula');
+  if(rec.some(c=>c.push!==n))add(1,'Commit enviado por outra pessoa');
+  const e=equipeDe(p,n),ult=p.dailies.filter(d=>d.data<hoje&&d.equipes.includes(e.n)).map(d=>d.data).sort().pop();
+  if(ult&&!respostas.some(d=>d.proj===p.id&&d.aluno===n&&d.data===ult))add(1,`Não respondeu a daily de ${br(ult)}`,`Você não respondeu a daily de ${br(ult)}.`);
+  if(mudancas.some(m=>m.aluno===n&&porId(m.card).proj===p.id&&!m.motivo))add(1,'Mudança de prazo sem justificativa');
+  if(!conectado[n])add(1,'Ainda não conectou o GitHub');
+  if(r.filter(a=>a.niv===2).length>=2)add(3,'Vários problemas acumulados');
+  return r.sort((a,b)=>b.niv-a.niv);
+}
+const nivel=(p,n)=>(alertas(p,n)[0]||{}).niv||0;
+const media=v=>v.length?v.reduce((a,b)=>a+b,0)/v.length:null;
+const fmt=x=>x===null?'–':x.toFixed(1).replace('.',',');
+const soma=l=>l.reduce((s,c)=>s+PT[c.tam],0);
+const sprintAtual=p=>p.sprints.find(s=>hoje>=s.ini&&hoje<=s.fim)||(hoje<p.inicio?p.sprints[0]:p.sprints[p.sprints.length-1]);
+function resumoSprint(p,e,n){
+  const s=p.sprints[n-1],cs=cards.filter(c=>c.proj===p.id&&c.eq===e&&c.sprint===n),tot=soma(cs),feito=soma(cs.filter(c=>c.col===3));
+  const frac=Math.max(.1,Math.min(1,(dif(hoje,s.ini)+1)/(dif(s.fim,s.ini)+1)));
+  return{cs,tot,feito,prev:Math.min(tot,Math.round(feito/frac))};
+}
+let tt;const avisar=t=>{$('#toast').textContent=t;clearTimeout(tt);tt=setTimeout(()=>$('#toast').textContent='',2800);};
+const vazio=t=>`<p class="s">${t}</p>`;
+const estado=c=>{const a=analisar(c);return{cor:!a.conta?'n3':a.r.length?'n1':'n0',topicos:a.r};};
+const urlDe=c=>'https://'+projetos.find(p=>p.id===c.proj).equipes.find(e=>e.n===c.eq).repo;
+const lk=(t,u)=>`<button class="lk" data-a="link" data-v="${esc(u)}">${t} ↗</button>`;
+const lCommit=c=>lk(`<code>${c.sha}</code>`,urlDe(c)+'/commit/'+c.sha),lIssue=c=>lk('issue #'+c.id,urlDe(c)+'/issues/'+c.id);
+const linhaCommit=c=>{const e=estado(c);return `<div class="commit"><i class="ponto ${e.cor}"></i><div><span class="s">${br(c.data)} · ${c.autor}${c.co?' + '+c.co:''} · +${c.linhas} ${c.linhas===1?'linha':'linhas'}</span>${e.topicos.length?`<ul class="${e.cor}">${e.topicos.map(t=>`<li>${t}</li>`).join('')}</ul>`:''}</div>${lCommit(c)}</div>`};
+const legCommits=()=>`<span class="legenda-c">${[['n0','conta'],['n1','conta, mas vale olhar'],['n3','não conta']].map(x=>`<span><i class="ponto ${x[0]}"></i>${x[1]}</span>`).join('')}</span>`;
+const parecerHTML=x=>`<div class="parecer"><b>${x.de}</b> <span class="s">· ${br(x.data)} · ${x.para||'equipe toda'}${x.card?' · '+porId(x.card).titulo:''}</span><br>${esc(x.texto)}</div>`;
+
+/* ---------- lista de projetos ---------- */
+function telaLista(){
+  const prof_=papel==='prof',l=projetos.filter(p=>prof_||equipeDe(p,aluno));
+  return `<div class="linha entre"><h1>Projetos</h1>${prof_?'<button class="p" data-a="novo">+ Novo projeto</button>':''}</div><div style="height:16px"></div>
+  ${!prof_&&!conectado[aluno]?`<div class="card linha entre"><span><b>Conecte seu GitHub</b><br><span class="s">É uma vez só. Sem isso seus commits não são reconhecidos.</span></span><button class="p" data-a="conectar">Conectar GitHub</button></div>`:''}
+  ${l.map(p=>{const e=prof_?null:equipeDe(p,aluno),s=sprintAtual(p);return `<button class="card proj" data-a="abrir-proj" data-v="${p.id}"><span class="linha entre"><h2>${esc(p.nome)}</h2>${chip(p.tipo==='semestre'?'Semestre':'Pequeno')}</span><span class="s">${p.turma} · ${br(p.inicio)} a ${br(p.fim)} · sprint ${s.n} de ${p.sprints.length}${prof_?` · ${p.equipes.length} ${p.equipes.length>1?'equipes':'equipe'} · ${p.equipes.flatMap(q=>q.membros).filter(n=>nivel(p,n)>=2).length} para cobrar`:` · Equipe ${e.n}: ${esc(e.nome)}`}</span></button>`}).join('')||vazio('Você ainda não está em nenhum projeto.')}`;
+}
+
+/* ---------- novo projeto ---------- */
+function proximo(){let d=hoje;while(wd(d)!==1)d=mais(d,1);return d;}
+function padrao(tipo){const i=proximo();return{tipo,inicio:i,fim:mais(i,tipo==='semestre'?125:27),semSprint:tipo==='semestre'?3:1};}
+function buscar(i,q){
+  const box=$('#achados'+i),t=limpo(q.trim());
+  if(!t){box.innerHTML='';return;}
+  const l=TURMAS[novo.turma].filter(a=>limpo(completo(a)).includes(t)&&!novo.equipes[i].membros.includes(a)).slice(0,6);
+  box.innerHTML=l.map(a=>{const em=novo.equipes.find(e=>e.membros.includes(a));return `<button data-a="membro" data-i="${i}" data-v="${a}"${em?' disabled':''}>${av(a)}<span>${completo(a)}</span>${em?`<span class="s">já está na equipe ${em.n}</span>`:''}</button>`}).join('')||'<p class="s">Nenhum aluno encontrado nesta turma.</p>';
+}
+function modalAlunos(i){
+  const eqp=novo.equipes[i];
+  modal(`<h2>Alunos da turma ${novo.turma}</h2><p class="s">Marque os integrantes da equipe ${eqp.n}.</p><div class="lista-al">${[...TURMAS[novo.turma]].sort((a,b)=>completo(a).localeCompare(completo(b),'pt')).map(a=>{const outra=novo.equipes.find(q=>q!==eqp&&q.membros.includes(a));return `<label><input type="checkbox" name="al" value="${a}"${eqp.membros.includes(a)?' checked':''}${outra?' disabled':''}><span>${completo(a)}</span>${outra?`<span class="s">equipe ${outra.n}</span>`:''}</label>`}).join('')}</div>
+  <div class="linha entre" style="margin-top:12px"><button data-a="fechar">Cancelar</button><button class="p" data-a="confirmar-alunos" data-i="${i}">Confirmar</button></div>`);
+}
+function telaNovo(){
+  const n=novo,qtd=n.auto&&n.inicio&&n.fim?agenda(n).length:0;
+  const campo=(r,h)=>`<label><span class="s">${r}</span>${h}</label>`;
+  if(eqNovo>=n.equipes.length)eqNovo=n.equipes.length-1;
+  const e=n.equipes[eqNovo],i=eqNovo;
+  let h;
+  if(passo===1)h=`<div class="form">${campo('Nome',`<input data-n="nome" value="${esc(n.nome)}" placeholder="Ex.: Sistema integrador">`)}${campo('Tipo',`<select data-n="tipo">${op([['semestre','De semestre'],['pequeno','Pequeno']],n.tipo)}</select>`)}${campo('Turma',`<select data-n="turma">${op(Object.keys(TURMAS).map(t=>[t,t]),n.turma)}</select>`)}${campo('Início',`<input type="date" data-n="inicio" value="${n.inicio}">`)}${campo('Fim',`<input type="date" data-n="fim" value="${n.fim}">`)}${campo('Duração da sprint',`<select data-n="semSprint">${op([1,2,3,4].map(x=>[x,x+(x>1?' semanas':' semana')]),n.semSprint)}</select>`)}</div>`;
+  else if(passo===2)h=`<h3>Dias da semana <span class="s">(pode marcar mais de um)</span></h3><div class="esc">${[1,2,3,4,5,6].map(d=>`<button class="mini ${n.dias.includes(d)?'on':''}" data-a="diasem" data-v="${d}" aria-pressed="${n.dias.includes(d)}">${SEM[d]}</button>`).join('')}</div>
+  <h3>Frequência</h3><div class="esc">${Object.entries(FREQ).map(([k,t])=>`<button class="mini ${n.freq===k?'on':''}" data-a="freq" data-v="${k}">${t}</button>`).join('')}</div>
+  <p><label><input type="checkbox" data-n="auto"${n.auto?' checked':''} style="min-height:0"> Criar as dailies automaticamente</label></p>
+  <p class="s">${!n.auto?'Você criará uma a uma na aba Dailies.':`Serão ${qtd} dailies (${textoDias(n)}), de ${br(n.inicio)} a ${br(n.fim)}.`}</p>`;
+  else if(passo===3)h=`<div class="linha">${abasDe('eqnovo',n.equipes.map((q,j)=>[j,'Equipe '+q.n]),i)}<button class="mini" data-a="mais-eq">+ Equipe</button>${n.equipes.length>1?'<button class="mini" data-a="menos-eq">Remover última</button>':''}</div>
+  <div class="form">${campo('Nome da equipe',`<input data-e="${i}" data-k="nome" value="${esc(e.nome)}">`)}${campo('Repositório no GitHub',`<input data-e="${i}" data-k="repo" value="${esc(e.repo)}" placeholder="github.com/organizacao/repositorio">`)}${campo('Pasta da documentação',`<input data-e="${i}" data-k="docs" value="${esc(e.docs||'')}" placeholder="link do Google Drive">`)}</div>
+  <p class="s" style="margin-top:12px">Integrantes</p><div class="linha" style="margin-bottom:8px">${e.membros.map(a=>`<span class="chip pessoa">${completo(a)}<button data-a="tirar" data-i="${i}" data-v="${a}" aria-label="Remover ${completo(a)}">✕</button></span>`).join('')||'<span class="s">Ninguém ainda.</span>'}</div>
+  <div class="linha"><input type="search" data-busca="${i}" placeholder="🔍 Buscar aluno da turma ${n.turma}" autocomplete="off" style="flex:1;min-width:200px"><button data-a="lista-alunos" data-i="${i}">☰ Selecionar da lista</button></div><div class="achados" id="achados${i}"></div>`;
+  else h=editor(n);
+  return `<div class="linha entre"><h1>Novo projeto</h1><button data-a="cancelar">Cancelar</button></div>
+  ${abasDe('passo',[[1,'1. Projeto'],[2,'2. Dailies'],[3,'3. Equipes'],[4,'4. Critérios']],passo,'linha-abas')}
+  <div class="card">${h}</div><div class="linha entre">${passo>1?`<button data-a="passo" data-v="${passo-1}">‹ Voltar</button>`:'<span></span>'}${passo<4?`<button class="p" data-a="passo" data-v="${passo+1}">Avançar ›</button>`:'<button class="p" data-a="criar">Criar projeto</button>'}</div>`;
+}
+/* ---------- aluno ---------- */
+function dailyAberta(p,e){return p.dailies.filter(d=>d.data<=hoje&&d.equipes.includes(e)).map(d=>d.data).sort().pop();}
+function telaDaily(p){
+  const e=equipeDe(p,aluno),data=dailyAberta(p,e.n),meus=meusCards(p,aluno).filter(c=>c.col<3),colegas=e.membros.filter(n=>n!==aluno);
+  const avisos=alertas(p,aluno).filter(a=>a.al);
+  const mu=mudancas.filter(m=>m.aluno===aluno&&porId(m.card).proj===p.id&&!m.motivo),aj=ajudas.filter(a=>a.proj===p.id&&a.quem===aluno&&a.ok===null);
+  const pend=mu.map(m=>`<div class="reg">O prazo de <b>${porId(m.card).titulo}</b> mudou de ${br(m.de)} para ${br(m.para)}. Por quê?<div class="esc" style="margin-top:8px">${['Subestimei o tamanho','Dependia de colega','Faltei','Outro'].map(t=>`<button class="mini" data-a="just" data-i="${mudancas.indexOf(m)}" data-v="${t}">${t}</button>`).join('')}</div></div>`).join('')+aj.map(a=>`<div class="reg">${a.de} disse que você ajudou. <button class="mini" data-a="aj" data-i="${ajudas.indexOf(a)}" data-v="1">Confirmo</button> <button class="mini" data-a="aj" data-i="${ajudas.indexOf(a)}" data-v="">Não ajudei</button></div>`).join('');
+  let h=(avisos.length?`<div class="card"><h2>Seus avisos</h2>${avisos.map(a=>`<div class="aviso-item n${a.niv||1}">${a.al}</div>`).join('')}</div>`:'')+(pend?`<div class="card"><h2>Falta responder</h2>${pend}</div>`:'');
+  if(!data){const prox=p.dailies.map(d=>d.data).filter(d=>d>hoje).sort()[0];return h+`<div class="card"><h2>Nenhuma daily aberta</h2>${vazio(prox?'A próxima é em '+br(prox)+'.':'O professor ainda não criou a daily.')}</div>`;}
+  const chave=p.id+aluno+data,feita=respostas.find(d=>d.proj===p.id&&d.aluno===aluno&&d.data===data);
+  if(!rasc||rasc.chave!==chave)rasc=feita?{...feita,cards:[...feita.cards],chave}:{cards:[],dif:'',texto:'',ajuda:'',chave,data};
+  const r=rasc;
+  return h+`<div class="card"><div class="linha entre"><h2>Daily de ${br(data)}</h2>${feita?chip('Enviada ✓','n0'):chip('Pendente','n1')}</div>
+  <h3>No que você vai trabalhar?</h3>${meus.map(c=>{const u=commits.filter(x=>x.card===c.id).pop();return `<div class="caixa ${r.cards.includes(c.id)?'on':''}"><button class="tarefa ${r.cards.includes(c.id)?'on':''}" data-a="dcard" data-v="${c.id}"><b>${c.titulo}</b><span class="s">${COLS[c.col]} · prazo ${br(c.prazo)}</span></button><div class="rodape">${lIssue(c)} ${u?lk('último commit, '+br(u.data),urlDe(u)+'/commit/'+u.sha):'<span class="s">nenhum commit ainda</span>'}</div></div>`}).join('')||vazio('Nenhum card aberto para você.')}
+  <h3>Alguma dificuldade?</h3><div class="esc">${['Nenhuma','No código','Não entendi a tarefa','Esperando colega','Equipamento'].map((t,i)=>`<button data-a="dif" data-v="${i?t:''}" class="${r.dif===(i?t:'')?'on':''}">${t}</button>`).join('')}</div>
+  <h3>Quer explicar? <span class="s">(opcional)</span></h3><textarea id="dtexto">${esc(r.texto)}</textarea>
+  <h3>Alguém te ajudou?</h3><div class="esc">${['',...colegas].map(n=>`<button data-a="ajuda" data-v="${n}" class="${r.ajuda===n?'on':''}">${n||'Ninguém'}</button>`).join('')}</div>
+  <p style="margin-top:22px"><button class="p" data-a="enviar" data-v="${data}">${feita?'Atualizar':'Enviar'} daily</button></p></div>`;
+}
+function telaPareceres(p){
+  const e=equipeDe(p,aluno),l=pareceres.filter(x=>x.proj===p.id&&x.eq===e.n&&(!x.para||x.para===aluno)).reverse();
+  return `<div class="card">${l.map(parecerHTML).join('')||vazio('Nenhum parecer ainda.')}</div>`;
+}
+/* ---------- documento ---------- */
+function numerar(l){let a=1,b=0;return l.map((v,i)=>{if(i){if(v.novo){a++;b=0}else b++}return{...v,n:a+'.'+b,i}});}
+function telaDoc(p,e,professor){
+  const d=p.docs[e],membros=p.equipes.find(q=>q.n===e).membros,ST=['A corrigir','Corrigido, aguardando','Aprovado'],N=['n1','','n0'];
+  return `<div class="card"><div class="linha entre"><span class="s">Documento da equipe no Google Docs</span><button data-a="abrir-doc">Abrir no Google Docs ↗</button></div>
+  <div class="grade"><section><h3>Correções pedidas</h3>${d.itens.map((x,i)=>`<div class="reg linha entre"><div>${esc(x.t)}<div class="s">para ${x.resp} · pedido por ${x.por}</div></div><div class="linha">${chip(ST[x.st],N[x.st])}${!professor&&x.st===0&&x.resp===aluno?`<button class="mini" data-a="corrigi" data-i="${i}">Já corrigi</button>`:''}${professor&&x.st===1?`<button class="mini" data-a="aprovar" data-i="${i}">Aprovar</button><button class="mini" data-a="devolver" data-i="${i}">Devolver</button>`:''}</div></div>`).join('')||vazio('Nenhuma correção.')}
+  ${professor?`<div class="linha" style="margin-top:12px"><input id="ct" placeholder="O que precisa corrigir?" style="flex:1;min-width:200px"><select id="cr">${op(membros.map(n=>[n,n]))}</select><button class="p" data-a="pedir">Pedir correção</button></div>`:''}
+  </section><section><h3>Versões</h3>${numerar(d.versoes).reverse().map(v=>`<div class="reg linha entre"><div><b>${v.n}</b> · ${br(v.data)} · ${v.quem}<div class="s">${v.i?(v.novo?'Nova funcionalidade':'Ajuste'):'Versão inicial'}: ${esc(v.o)}</div></div>${professor&&v.i?`<button class="mini" data-a="tipo" data-i="${v.i}">Mudar para ${v.novo?'ajuste':'nova funcionalidade'}</button>`:''}</div>`).join('')||vazio('Nenhuma versão registrada.')}
+  ${professor?'':`<div class="linha" style="margin-top:12px"><select id="vtipo"><option value="">Ajuste (1.0 → 1.1)</option><option value="1">Nova funcionalidade (1.1 → 2.0)</option></select><input id="vt" placeholder="O que mudou?" style="flex:1;min-width:180px"><button data-a="versao">Registrar versão</button></div>`}</section></div></div>`;
+}
+
+/* ---------- professor ---------- */
+const legAlertas=()=>`<div class="legenda">${[[3,'Intervir','problemas acumulados'],[2,'Cobrar','prazo, parado ou prometeu e não fez'],[1,'Atenção','vale olhar']].map(x=>`<div>${chip(x[1],'n'+x[0])} <span class="s">${x[2]}</span></div>`).join('')}</div>`;
+function telaResumo(p){
+  const e=eqAtual(p),s=sprintAtual(p),r=resumoSprint(p,e.n,s.n),nomes=[...e.membros].sort((a,b)=>nivel(p,b)-nivel(p,a)),nr=relatos.filter(x=>x.proj===p.id&&x.eq===e.n).length;
+  if(!e.membros.includes(verAluno))verAluno=nomes[0];
+  let h=`<div class="nums"><div class="card"><b>${r.feito}/${r.tot}</b><span class="s">pontos na sprint ${s.n}</span></div><div class="card"><b>${r.prev}/${r.tot}</b><span class="s">previsão até ${br(s.fim)}</span></div><div class="card"><b>${e.membros.filter(n=>nivel(p,n)>=2).length}</b><span class="s">alunos para cobrar</span></div></div>
+  <div class="linha entre">${abasDe('subres',[['alertas','Alertas'],['cards','Cards e commits'],['desemp','Desempenho']],subRes)}<span class="linha">${e.repo?lk('Quadro no GitHub','https://'+e.repo+'/projects'):''}<button class="mini" data-a="ver-relatos">🔒 Relatos (${nr})</button></span></div><div class="card">`;
+  if(subRes==='alertas')h+=`${legAlertas()}${nomes.map(n=>{const a=alertas(p,n).filter(x=>x.niv&&x.t!=='Vários problemas acumulados'),niv=nivel(p,n),ab=aberto===n;return `<div class="aluno"><button data-a="abrir" data-v="${n}" class="la" aria-expanded="${ab}">${av(n)}<span><b>${completo(n)}</b><br><span class="s">${a[0]?a[0].t:'sem pendências'}</span></span>${chip(NIV[niv]+(a.length>1?' · '+a.length:''),'n'+niv)}<span class="s">${a.length?(ab?'▲':'▼'):''}</span></button>${ab&&a.length?`<div class="det">${detalhes(p,n,a)}</div>`:''}</div>`}).join('')}`;
+  else if(subRes==='cards'){const cm=meusCommits(p,verAluno),soltos=cm.filter(c=>!c.card),meus=meusCards(p,verAluno);
+    h+=`<div class="linha"><b>Aluno:</b><select id="veral">${op(e.membros.map(n=>[n,completo(n)]),verAluno)}</select>${legCommits()}</div>${meus.map(c=>{const l=commits.filter(x=>x.card===c.id);return `<div class="reg"><div class="linha entre"><span><b>${c.titulo}</b> <span class="s">· ${c.prio||'P2'} · prazo ${br(c.prazo)}</span></span><span class="linha">${chip(COLS[c.col],c.col===3?'n0':'')}${lIssue(c)}</span></div>${l.length?`<details><summary class="s">${l.length} ${l.length>1?'commits':'commit'}</summary>${l.map(linhaCommit).join('')}</details>`:'<div class="s">nenhum commit</div>'}</div>`}).join('')||vazio('Sem cards.')}${soltos.length?`<details><summary class="s">${soltos.length} sem card</summary>${soltos.map(linhaCommit).join('')}</details>`:''}`;}
+  else h+=`<p class="s">Desempenho sugerido pelo sistema, de 0 a 100. Só vale depois que você aceitar em Notas.</p>${nomes.map(n=>`<div class="reg linha entre"><div class="linha">${av(n)}<b>${completo(n)}</b></div><div class="linha"><span>${um(desempSugerido(p,n))} / 100</span><button class="mini" data-a="ir-nota" data-v="${n}">Avaliar</button></div></div>`).join('')}`;
+  return h+'</div>';
+}
+const equipesVistas=p=>[eqAtual(p)];
+function telaDailies(p){
+  const vistas=equipesVistas(p),uma=vistas.length===1,membros=vistas.flatMap(q=>q.membros),nums=vistas.map(q=>q.n);
+  if(!dia)dia=p.dailies.map(x=>x.data).filter(d=>d<=hoje).sort().pop()||hoje;
+  if(!mes)mes=dia.slice(0,7);
+  const [ano,m]=mes.split('-').map(Number),prim=new Date(Date.UTC(ano,m-1,1)).getUTCDay(),nd=new Date(Date.UTC(ano,m,0)).getUTCDate();
+  const tem=d=>p.dailies.some(x=>x.data===d&&x.equipes.some(n=>nums.includes(n))),resps=d=>respostas.filter(x=>x.proj===p.id&&x.data===d&&membros.includes(x.aluno));
+  let cel=Array(prim).fill('<span></span>');
+  for(let i=1;i<=nd;i++){const d=`${mes}-${String(i).padStart(2,'0')}`,cls=!tem(d)?'':resps(d).length?'tem':d<=hoje?'falta':'aula';cel.push(`<button class="${cls} ${d===dia?'sel':''}" data-a="dia" data-v="${d}">${i}</button>`);}
+  let sug=agenda(p,hoje).find(d=>!tem(d));if(!sug){sug=hoje;while(tem(sug)&&sug<p.fim)sug=mais(sug,1);}
+  const doDia=pareceres.filter(x=>x.proj===p.id&&nums.includes(x.eq)&&x.data===dia);
+  const linha=n=>{const d=resps(dia).find(x=>x.aluno===n);return `<div class="reg"><div class="linha entre"><div class="linha">${av(n)}<b>${completo(n)}</b></div>${d?(d.dif?chip(d.dif,'n1'):''):chip('Não preencheu','n2')}</div>${d?`<p><span class="s">Vai fazer:</span> ${d.cards.map(i=>porId(i).titulo).join(', ')||'nada marcado'}</p>${d.texto?`<p>“${esc(d.texto)}”</p>`:''}${d.ajuda?`<p class="s">Ajuda de ${d.ajuda}</p>`:''}`:''}${doDia.filter(x=>x.para===n).map(parecerHTML).join('')}</div>`};
+  const grupo=q=>{const on=p.dailies.some(x=>x.data===dia&&x.equipes.includes(q.n));return `${uma?'':`<h3 class="eqh">Equipe ${q.n} · ${esc(q.nome)}</h3>`}${!on?vazio('Sem daily para esta equipe nesta data.'):dia>hoje?vazio('Programada. Os alunos respondem no dia.'):q.membros.map(linha).join('')}${doDia.filter(x=>x.eq===q.n&&!x.para).map(parecerHTML).join('')}`};
+  const destinos=vistas.flatMap(q=>[[q.n+':','Equipe '+q.n+' toda'],...q.membros.map(n=>[q.n+':'+n,'Só '+completo(n)+' (equipe '+q.n+')'])]);
+  
+  return `<div class="card"><h2>Criar daily</h2><div class="linha" style="margin-top:10px"><input type="date" id="nd" value="${sug}" min="${p.inicio}" max="${p.fim}"><select id="ndeq">${op([['','Todas as equipes'],...p.equipes.map(q=>[q.n,'Só equipe '+q.n])])}</select><button class="p" data-a="criar-daily">Criar</button><button data-a="gerar">Gerar todas até ${br(p.fim)}</button></div></div>
+  <div class="duas"><div class="card"><div class="linha entre"><button class="mini" data-a="mes" data-v="-1" aria-label="Mês anterior">‹</button><h2>${MESES[m-1]} ${ano}</h2><button class="mini" data-a="mes" data-v="1" aria-label="Próximo mês">›</button></div>
+  <div class="cal" style="margin-top:12px">${['D','S','T','Q','Q','S','S'].map(x=>`<span class="s">${x}</span>`).join('')}${cel.join('')}</div><p class="s">Verde: respondida · âmbar: sem resposta · cinza: programada</p></div>
+  <div><div class="card"><div class="linha entre"><h2>Daily de ${br(dia)}</h2>${tem(dia)&&!resps(dia).length?`<button class="mini" data-a="apagar-daily">Apagar${uma&&p.equipes.length>1?' desta equipe':''}</button>`:''}</div>
+  ${!tem(dia)?vazio('Não há daily nesta data.'):vistas.map(grupo).join('')}</div>
+  <div class="card"><h2>Novo parecer</h2><div class="linha" style="margin:10px 0"><select id="ppara">${op(destinos)}</select><select id="pcard">${op([['','Sem card'],...cards.filter(c=>c.proj===p.id&&nums.includes(c.eq)).map(c=>[c.id,c.titulo+' (equipe '+c.eq+')'])])}</select></div>
+  <textarea id="ptexto" placeholder="Escreva o parecer"></textarea><div class="linha entre" style="margin-top:8px"><label class="s"><input type="checkbox" id="pissue" style="min-height:0"> publicar também na issue (fica público)</label><button class="p" data-a="parecer">Enviar parecer</button></div></div></div></div>`;
+}
+function telaSprints(p){
+  const e=eqAtual(p),atual=sprintAtual(p).n;
+  return p.sprints.slice(0,atual+1).map(s=>{
+    const r=resumoSprint(p,e.n,s.n),f=fechos.find(x=>x.proj===p.id&&x.eq===e.n&&x.n===s.n);
+    let corpo;
+    if(f)corpo=`<p><b>Review:</b> entregaram ${f.feito} de ${f.tot} pontos. ${esc(f.review)}</p><p class="s">Foi bem: ${esc(f.bem||'–')}<br>Melhorar: ${esc(f.melhor||'–')}<br>Próxima ação: ${esc(f.acao||'–')}</p>`;
+    else corpo=r.cs.map(c=>`<div class="linha entre reg"><span>${c.titulo} <span class="s">· ${c.dono}</span></span>${chip(c.col===3?'Entregue':COLS[c.col],c.col===3?'n0':'')}</div>`).join('')||vazio('A equipe ainda não escolheu cards (no GitHub, campo Sprint).');
+    return `<div class="card"><div class="linha entre"><h2>Sprint ${s.n} <span class="s">${br(s.ini)} a ${br(s.fim)}</span></h2>${f?chip('Fechada','n0'):chip(s.n===atual?'Em andamento':s.n>atual?'Próxima':'Aberta')}</div>${corpo}
+    ${!f&&s.n<=atual?`<h3>Fechar sprint</h3><textarea id="rv${s.n}" placeholder="Review: o que foi apresentado"></textarea><div class="form" style="margin-top:8px"><input id="bm${s.n}" placeholder="Foi bem"><input id="ml${s.n}" placeholder="Melhorar"><input id="ac${s.n}" placeholder="Próxima ação"></div><p><button class="p" data-a="fechar-sprint" data-v="${s.n}">Fechar sprint ${s.n}</button></p>`:''}</div>`;
+  }).join('');
+}
+function textoRelatorio(p){
+  const e=eqAtual(p),alvos=relAlvo==='equipe'||!e.membros.includes(relAlvo)?e.membros:[relAlvo];
+  let t=`RELATÓRIO · ${p.nome} · ${p.turma}\nEquipe ${e.n}: ${e.nome} · emitido em ${br(hoje)}\n`;
+  
+  alvos.forEach(n=>{const cs=meusCards(p,n),cm=meusCommits(p,n),val=cm.filter(c=>analisar(c).conta).length;
+    t+=`\n${n}\n  ${quatro(p,n).map(x=>x[0]+': '+(x[1]===null?'–':um(x[1]))).join(' · ')} · Final: ${final(p,n)===null?'–':um(final(p,n))}\n  Cards entregues: ${cs.filter(c=>c.col===3).length} de ${cs.length}\n  Commits válidos: ${val} · sem conteúdo: ${cm.length-val}\n  Dailies respondidas: ${respostas.filter(d=>d.proj===p.id&&d.aluno===n).length}\n  Pendências: ${alertas(p,n).filter(a=>a.niv).map(a=>a.t).join('; ')||'nenhuma'}\n`;});
+  return t;
+}
+function telaRelatorio(p){
+  const e=eqAtual(p);
+  return `<div class="card"><div class="linha entre"><select id="ralvo">${op([['equipe','Equipe inteira'],...e.membros.map(n=>[n,n])],relAlvo)}</select><button class="p" data-a="copiar">Copiar relatório</button></div><pre id="rtxt">${esc(textoRelatorio(p))}</pre></div>`;
+}
+let subCfg='geral';
+function telaConfig(p){
+  return `${abasDe('subcfg',[['geral','Geral'],['crit','Critérios']],subCfg)}${subCfg==='crit'?`<div class="card">${editor(p)}</div>`:''}<div${subCfg==='crit'?' hidden':''}><div class="card"><p>${chaveNota(p)}</p><p><label><input type="checkbox" data-auto${p.auto?' checked':''} style="min-height:0"> Criar dailies automaticamente (${textoDias(p)})</label></p></div>
+  <div class="card"><h2>Equipe ${eqAtual(p).n} · ${esc(eqAtual(p).nome)}</h2><p class="s">${eqAtual(p).membros.map(n=>completo(n)+(conectado[n]?'':' (sem GitHub)')).join(', ')}<br>${esc(eqAtual(p).repo||'sem repositório')}</p></div></div>`;
+}
+
+/* ---------- GitHub imitado ---------- */
+function telaGit(){
+  const meus=projetos.filter(p=>equipeDe(p,aluno));
+  if(!meus.length)return '<div class="gh">Este aluno não está em nenhum projeto.</div>';
+  const p=meus.find(x=>x.id===pid)||meus[0];pid=p.id;const e=equipeDe(p,aluno);
+  const cs=cards.filter(c=>c.proj===p.id&&c.eq===e.n);
+  return `<div class="gh"><h2>Quadro da equipe ${e.n}</h2><p class="s">Imitação do GitHub, só para testar. Você age como ${aluno}.</p>
+  <div class="linha">${meus.length>1?`<select class="mini" id="gproj">${op(meus.map(x=>[x.id,x.nome]),p.id)}</select>`:''}<b class="s">Próximo commit:</b><select class="mini" id="gtipo">${op(Object.entries(TIPOS).map(([k,v])=>[k,v[0]]))}</select></div>
+  <div class="linha" style="margin:8px 0"><label><input type="checkbox" id="citar" checked style="min-height:0"> citar o nº da issue</label><label><input type="checkbox" id="casa" style="min-height:0"> fora da aula</label><span>junto com</span><select class="mini" id="co">${op([['','ninguém'],...e.membros.filter(n=>n!==aluno).map(n=>[n,n])])}</select></div>
+  <div class="linha" style="margin-bottom:8px"><input id="ntit" placeholder="Nova issue: título" style="min-width:220px"><select class="mini" id="ntam">${op([['P','P'],['M','M'],['G','G']],'M')}</select><button class="mini" data-a="nova-issue">+ Criar issue para mim</button></div>
+  <div class="k">${COLS.map((t,i)=>`<div class="col"><b>${t}</b>${cs.filter(c=>c.col===i).map(c=>`<div class="kc"><b>${c.titulo}</b><div class="s">#${c.id} · ${c.dono} · ${c.tam}</div><span class="s">Prioridade (pesa na nota)</span><select class="mini" data-prio="${c.id}" aria-label="Prioridade">${op([['P0','P0 · essencial'],['P1','P1 · importante'],['P2','P2 · se der']],c.prio||'P2')}</select>
+  <select class="mini" data-col="${c.id}">${op(COLS.map((x,j)=>[j,x]),c.col)}</select><select class="mini" data-sprint="${c.id}">${op(p.sprints.map(s=>[s.n,'sprint '+s.n]),c.sprint)}</select><input type="date" data-prazo="${c.id}" value="${c.prazo}"><button class="mini" data-a="commit" data-v="${c.id}">⬆ commit e push</button>
+  ${commits.filter(x=>x.card===c.id).slice(-3).map(x=>`<div class="s"><code>${x.sha}</code> ${x.autor} · +${x.linhas}</div>`).join('')}${pareceres.filter(x=>x.card===c.id&&x.issue).map(x=>`<div class="s">💬 ${x.de}: ${esc(x.texto)}</div>`).join('')}</div>`).join('')}</div>`).join('')}</div></div>`;
+}
+
+function modal(h){$('#modal').innerHTML=h?`<div class="modal"><div class="card">${h}</div></div>`:'';}
+/* usa a largura disponível: listas viram colunas em tela grande e empilham em tela pequena */
+function envolver(nos,cls){const g=document.createElement('div');g.className=cls;nos[0].before(g);g.append(...nos);return g;}
+function arrumar(){
+  const m=$('#m');
+  const duas=m.querySelector('.duas');
+  if(duas){const criar=duas.previousElementSibling,[cal,dir]=duas.children;envolver([cal],'coluna').append(criar);dir.className='coluna';return;}
+  const cartoes=[...m.children].filter(x=>x.classList.contains('card'));
+  if(papel==='aluno'&&tela==='daily'&&cartoes.length>1){const g=envolver(cartoes,'lado'),principal=cartoes.pop(),a=document.createElement('div');a.className='coluna';a.append(...cartoes);g.replaceChildren(principal,a);}
+}
+/* alertas de um aluno agrupados por assunto: cada tarefa, depois commits, daily e o resto */
+function detalhes(p,n,lista){
+  const grupos=new Map(),ordem=t=>t.startsWith('card:')?0:t==='Commits'?1:2;
+  lista.forEach(x=>{
+    const m=x.t.match(/“(.+?)”/);let chave,txt=x.t,tipo;
+    if(m){chave='card:'+m[1];
+      const d=x.t.match(/^Disse em (\S+) que faria/);
+      if(d){tipo='Sem entrega';txt='Disse na daily de '+d[1]+' que faria e não há commit válido';}
+      else{txt=x.t.replace(m[0],'').trim();tipo=/venc/.test(txt)?'Prazo':/adiado|prazo/.test(txt)?'Prazo':'Parado';txt=txt[0].toUpperCase()+txt.slice(1);}
+    }else if(/commit|código/i.test(x.t)){chave='Commits';tipo='Commit';}
+    else if(/daily/i.test(x.t)){chave='Daily';tipo='Daily';}
+    else{chave='Outros';tipo=/GitHub/.test(x.t)?'Cadastro':'Prazo';}
+    if(!grupos.has(chave))grupos.set(chave,[]);grupos.get(chave).push({tipo,txt,niv:x.niv});
+  });
+  return [...grupos].sort((a,b)=>ordem(a[0])-ordem(b[0])).map(([chave,itens])=>{
+    const c=chave.startsWith('card:')&&meusCards(p,n).find(c=>c.titulo===chave.slice(5));
+    const titulo=chave.startsWith('card:')?chave.slice(5):chave;
+    const acao=c?lIssue(c):chave==='Commits'?`<button class="mini" data-a="ver-commits" data-v="${n}">Ver commits</button>`:'';
+    return `<section class="assunto"><header><b>${titulo}</b>${acao}</header>${itens.map(i=>`<div class="item">${chip(i.tipo,'n'+i.niv)}<span>${i.txt}</span></div>`).join('')}</section>`;
+  }).join('');
+}
+function desenhar(){
+  const p=proj(),abas={aluno:[['daily','Daily'],['pareceres','Pareceres'],['doc','Documento'],['notas',p&&p.mostraNota?'Notas':'Critérios']],prof:[['resumo','Resumo'],['dailies','Dailies'],['sprints','Sprints'],['grupo','Notas'],['doc','Documento'],['relatorio','Relatório'],['config','Configurar']]};
+  if(papel!=='git'&&p&&!abas[papel].some(x=>x[0]===tela))tela=abas[papel][0][0];
+  $('#menu').innerHTML=`<div class="logo">${papel==='git'?'GitHub (imitação)':'SENAI · Somativa'}</div>`+(papel==='git'?'':`<button data-a="lista" class="on">Projetos</button>`);
+  $('#papel').value=papel;
+  $('#quem').innerHTML=papel==='prof'?op(PROFS.map(x=>[x,x]),prof):op(TURMA.map(n=>[n,n]),aluno);
+  let h;
+  if(papel==='git')h=telaGit();
+  else if(novo&&papel==='prof')h=telaNovo();
+  else if(!p||(papel==='aluno'&&!equipeDe(p,aluno))){pid=null;h=telaLista();}
+  else{
+    const e=papel==='aluno'?equipeDe(p,aluno):eqAtual(p);
+    h=`<button class="mini" data-a="lista">‹ Projetos</button><div class="linha entre" style="margin-top:10px"><div><h1>${esc(p.nome)}</h1><span class="s">${papel==='aluno'?`Equipe ${e.n} · ${esc(e.nome)} · ${e.membros.join(', ')}`:`${p.turma} · ${br(p.inicio)} a ${br(p.fim)}`}</span></div>${papel==='aluno'?`<div class="linha"><button data-a="ver-git">Abrir GitHub ↗</button><button data-a="relato">🔒 Relatos</button></div>`:''}</div>
+    ${papel==='prof'?`<div class="sub equipes">${p.equipes.map(q=>{const c=q.membros.filter(n=>nivel(p,n)>=2).length;return `<button data-a="eq" data-v="${q.n}" class="${q.n===e.n?'on':''}"><b>Equipe ${q.n} · ${esc(q.nome)}</b><small>${q.membros.length} ${q.membros.length>1?'alunos':'aluno'} · ${c?c+' para cobrar':'em dia'}</small></button>`}).join('')}</div>`:''}
+    <div class="${papel==='prof'?'pilulas':'sub secoes'}">${abas[papel].map(([v,t])=>`<button data-a="tela" data-v="${v}" class="${tela===v?'on':''}">${t}</button>`).join('')}</div>`;
+    if(papel==='aluno')h+=tela==='daily'?telaDaily(p):tela==='doc'?telaDoc(p,e.n,false):tela==='notas'?telaNotas(p):telaPareceres(p);
+    else h+={resumo:telaResumo,dailies:telaDailies,sprints:telaSprints,grupo:telaGrupo,doc:x=>telaDoc(x,e.n,true),relatorio:telaRelatorio,config:telaConfig}[tela](p);
+  }
+  $('#m').innerHTML=h;arrumar();
+  $('#hoje').textContent='Hoje: '+br(hoje)+'/'+hoje.slice(0,4);
+}
+
+const guardar=()=>{if(rasc&&$('#dtexto'))rasc.texto=$('#dtexto').value;};
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('button[data-a]');if(!b)return;
+  const{a,v,i}=b.dataset;guardar();
+  const val=s=>$(s).value.trim(),p=proj();
+  const e=p&&(papel==='aluno'?equipeDe(p,aluno):eqAtual(p));
+  const reset=()=>{aberto='';dia=null;mes=null;rasc=null;};
+  switch(a){
+    case'avancar':hoje=mais(hoje,7);dia=null;mes=null;rasc=null;avisar('Passou uma semana.');break;
+    case'lista':pid=null;novo=null;reset();break;
+    case'abrir-proj':pid=+v;eq=1;tela='';reset();break;
+    case'novo':novo={nome:'',turma:'DETS-I-2A',codEq:{},pesos:{codigo:25,doc:25,apres:25,desemp:25},rubrica:rubricaDe(['Cadastro','Login e permissões']),dias:[1],freq:'semanal',auto:true,...padrao('semestre'),equipes:[{n:1,nome:'',repo:'',membros:[]}]};passo=1;eqNovo=0;critT='codigo';critEq=0;break;
+    case'cancelar':novo=null;break;
+    case'membro':novo.equipes[i].membros.push(v);desenhar();$(`[data-busca="${i}"]`).focus();return;
+    case'lista-alunos':modalAlunos(i);return;
+    case'confirmar-alunos':novo.equipes[i].membros=[...document.querySelectorAll('[name=al]:checked')].map(x=>x.value);modal('');break;
+    case'tirar':novo.equipes[i].membros=novo.equipes[i].membros.filter(x=>x!==v);break;
+    case'diasem':{const d=+v,j=novo.dias.indexOf(d);if(j<0)novo.dias.push(d);else if(novo.dias.length>1)novo.dias.splice(j,1);else return avisar('Marque pelo menos um dia.');novo.dias.sort();break;}
+    case'freq':novo.freq=v;break;
+    case'mais-eq':novo.equipes.push({n:novo.equipes.length+1,nome:'',repo:'',membros:[]});eqNovo=novo.equipes.length-1;break;
+    case'menos-eq':delete novo.codEq[novo.equipes.pop().n];break;
+    case'criar':{
+      if(!novo.nome.trim())return avisar('Dê um nome ao projeto.');
+      if(!novo.inicio||!novo.fim||novo.fim<=novo.inicio)return avisar('O fim precisa ser depois do início.');
+      const cem=l=>l.reduce((s,c)=>s+(+c.pts||0),0)===100;
+      if(![...Object.values(novo.rubrica),...Object.values(novo.codEq)].every(cem)){passo=4;desenhar();return avisar('Cada área dos critérios precisa somar 100.');}
+      if(Object.values(novo.pesos).reduce((s,x)=>s+x,0)!==100){passo=4;desenhar();return avisar('Os pesos das áreas precisam somar 100%.');}
+      if(novo.equipes.some(q=>!q.membros.length))return avisar('Toda equipe precisa de integrantes.');
+      novo.equipes.forEach(q=>q.nome=q.nome.trim()||'Equipe '+q.n);
+      const np=montar(novo);novo=null;pid=np.id;eq=1;tela='resumo';reset();avisar('Projeto criado.');break;}
+    case'conectar':conectado[aluno]=true;avisar('GitHub conectado.');break;
+    case'tela':tela=v;break;
+    case'link':modal(`<h2>Link para o GitHub</h2><p class="s">No sistema real abriria em outra aba:</p><pre>${esc(v)}</pre><p><button data-a="fechar">Fechar</button></p>`);return;
+    case'ir-nota':avaliar=v;tela='grupo';break;
+    case'avaliar':avaliar=v;break;
+    case'avaliado':{const k=b.dataset.area+'|'+b.dataset.alvo;p.avaliado[k]=!p.avaliado[k];break;}
+    case'descontar':{const{area,alvo}=b.dataset,c=crits(p,area,alvo)[i];modal(`<h2>Desconto em “${esc(c.nome)}”</h2><p class="s">Vale ${c.pts} pontos.</p><h3>Gravidade</h3><select id="dgrav" data-max="${c.pts}" style="width:100%">${op(Object.entries(GRAV).map(([k,g])=>[k,g[0]+': '+g[1]]),'media')}</select><h3>Pontos a tirar <span class="s">(sugerido, pode mudar)</span></h3><input id="dpts" type="number" step="0.1" min="0" max="${c.pts}" value="${Math.round(c.pts*GRAV.media[2]*10)/10}" style="width:100%"><h3>Motivo <span class="s">(o aluno vai ler)</span></h3><textarea id="dmot"></textarea><div class="linha entre" style="margin-top:12px"><button data-a="fechar">Cancelar</button><button class="p" data-a="salvar-desc" data-area="${area}" data-i="${i}" data-alvo="${alvo}">Descontar</button></div>`);return;}
+    case'salvar-desc':{const{area,alvo}=b.dataset,pts=Math.min(+$('#dpts').value,crits(p,area,alvo)[i].pts);if(!(pts>0))return avisar('Informe quantos pontos.');if(!val('#dmot'))return avisar('Escreva o motivo.');p.desc.push({id:Date.now()+p.desc.length,area,crit:+i,alvo,grav:$('#dgrav').value,pts,motivo:val('#dmot'),prof});p.avaliado[area+'|'+alvo]=p.avaliado[area+'|'+alvo]||false;modal('');break;}
+    case'aceitar':{const{area,alvo}=b.dataset,s=sugestoes(p,area,alvo).find(x=>x.i===+i);if(s)p.desc.push({id:Date.now()+p.desc.length,area,crit:+i,alvo,grav:s.grav,pts:s.pts,motivo:s.motivo,prof});break;}
+    case'ignorar':p.ignoradas.add(b.dataset.area+'|'+i+'|'+b.dataset.alvo);break;
+    case'tirar-desc':p.desc=p.desc.filter(d=>d.id!==+v);break;
+    case'add-crit':listaEdit(novo||p,critT).push(K('Novo critério',0));break;
+    case'del-crit':{const o=novo||p;listaEdit(o,critT).splice(i,1);if(!novo){o.desc=o.desc.filter(d=>!(d.area===critT&&d.crit===+i));o.desc.forEach(d=>{if(d.area===critT&&d.crit>+i)d.crit--;});o.ignoradas.clear();}break;}
+    case'repartir':{const l=listaEdit(novo||p,critT),base=Math.floor(100/l.length);l.forEach((c,j)=>c.pts=j?base:100-base*(l.length-1));break;}
+    case'passo':passo=+v;break;
+    case'eqnovo':eqNovo=+v;break;
+    case'subres':subRes=v;break;
+    case'ver-commits':verAluno=v;subRes='cards';break;
+    case'subnota':subNota=v;break;
+    case'subcfg':subCfg=v;break;
+    case'area':areaT=v;break;
+    case'crit-aba':critT=v;break;
+    case'ver-grav':modal(`<h2>Gravidade de um problema</h2>${legenda()}<p><button data-a="fechar">Fechar</button></p>`);return;
+    case'sugeridas':{const o=novo||p,l=critEq&&o.codEq[critEq]||o.rubrica.codigo;mod={tipo:'web',itens:itensTipo('web',funcsDe(l))};modalSugeridas();return;}
+    case'add-outra':if(!val('#outra'))return avisar('Escreva o nome.');mod.itens.push({nome:val('#outra'),on:true});modalSugeridas();return;
+    case'importar':{const o=novo||p,q=o.equipes.find(x=>x.n===(critEq||1));mod={link:q&&q.docs||'',itens:[]};modalImportar();return;}
+    case'buscar-reqs':mod.link=val('#linkdoc');if(!mod.link)return avisar('Cole o link do documento.');mod.itens=REQS[critEq===2?2:1].map(nome=>({nome,on:true}));modalImportar();return;
+    case'colar':{const l=val('#reqs').split('\n').map(x=>x.replace(/^\s*(RF\s*-?\s*\d+|\d+[.)]|[-•*])\s*[:.-]?\s*/i,'').trim()).filter(Boolean);if(!l.length)return avisar('Cole pelo menos um requisito.');mod.itens=l.map(nome=>({nome,on:true}));modalImportar();return;}
+    case'usar-itens':{const l=mod.itens.filter(x=>x.on).map(x=>x.nome);if(!l.length)return avisar('Marque pelo menos um.');aplicarFuncs(l);modal('');avisar(l.length+' critérios de código.');break;}
+    case'eq':eq=+v;reset();break;
+    case'filtro':filtroD=+v;break;
+    case'ver-git':papel='git';break;
+    case'abrir-doc':avisar('No sistema real, abriria o documento da equipe.');break;
+    case'relato':modal(`<h2>Relato privado</h2><p class="s">Só os professores veem. Não muda a nota sozinho.</p><select id="rsobre">${op([['','Não citar colega'],...e.membros.filter(n=>n!==aluno).map(n=>[n,'Sobre '+n])])}</select><textarea id="rtexto" placeholder="O que está acontecendo?"></textarea><div class="linha entre" style="margin-top:12px"><button data-a="fechar">Cancelar</button><button class="p" data-a="relatar">Enviar</button></div>`);return;
+    case'ver-relatos':modal(`<h2>Relatos da equipe ${e.n}</h2>${relatos.filter(x=>x.proj===p.id&&x.eq===e.n).map(x=>`<div class="reg"><b>${x.de}</b>${x.sobre?' sobre '+x.sobre:''} <span class="s">· ${br(x.data)}</span><p>${esc(x.texto)}</p></div>`).join('')||vazio('Nenhum relato.')}<p><button data-a="fechar">Fechar</button></p>`);return;
+    case'fechar':modal('');return;
+    case'relatar':if(!val('#rtexto'))return avisar('Escreva o relato.');relatos.push({proj:p.id,eq:e.n,de:aluno,sobre:$('#rsobre').value,texto:val('#rtexto'),data:hoje});modal('');avisar('Relato enviado.');break;
+    case'dcard':{const l=rasc.cards,j=l.indexOf(+v);j<0?l.push(+v):l.splice(j,1);break;}
+    case'dif':rasc.dif=v;break;
+    case'ajuda':rasc.ajuda=v;break;
+    case'enviar':{const j=respostas.findIndex(d=>d.proj===p.id&&d.aluno===aluno&&d.data===v);if(j>=0)respostas.splice(j,1);
+      respostas.push({proj:p.id,aluno,data:v,cards:[...rasc.cards],dif:rasc.dif,texto:rasc.texto.trim(),ajuda:rasc.ajuda});
+      if(rasc.ajuda&&!ajudas.some(x=>x.proj===p.id&&x.de===aluno&&x.quem===rasc.ajuda&&x.data===v))ajudas.push({proj:p.id,de:aluno,quem:rasc.ajuda,data:v,ok:null});
+      avisar('Daily enviada.');break;}
+    case'just':mudancas[i].motivo=v;avisar('Justificativa enviada.');break;
+    case'aj':ajudas[i].ok=!!v;break;
+    case'abrir':aberto=aberto===v?'':v;break;
+    case'dia':dia=v;break;
+    case'mes':{const[y,m]=mes.split('-').map(Number);mes=iso(Date.UTC(y,m-1+Number(v),1)).slice(0,7);break;}
+    case'criar-daily':{const d=$('#nd').value;if(!d)return avisar('Escolha a data.');if(d<p.inicio||d>p.fim)return avisar('A data está fora do período do projeto.');const q=$('#ndeq').value?[+$('#ndeq').value]:p.equipes.map(x=>x.n),ex=p.dailies.find(x=>x.data===d);ex?ex.equipes=[...new Set([...ex.equipes,...q])]:p.dailies.push({data:d,equipes:q});dia=d;mes=d.slice(0,7);avisar('Daily criada.');break;}
+    case'gerar':{const l=agenda(p,hoje).filter(d=>!p.dailies.some(x=>x.data===d));if(!l.length)return avisar('Já estavam todas criadas.');
+      modal(`<h2>Gerar ${l.length} ${l.length>1?'dailies':'daily'}?</h2><p>De ${br(l[0])} a ${br(l[l.length-1])} (${textoDias(p)}), para todas as equipes.</p><div class="linha entre" style="margin-top:12px"><button data-a="fechar">Cancelar</button><button class="p" data-a="confirmar-gerar">Gerar</button></div>`);return;}
+    case'confirmar-gerar':{const l=agenda(p,hoje).filter(d=>!p.dailies.some(x=>x.data===d));l.forEach(d=>p.dailies.push({data:d,equipes:p.equipes.map(x=>x.n)}));modal('');avisar(l.length+' dailies criadas.');break;}
+    case'apagar-daily':{const x=p.dailies.find(d=>d.data===dia);const tirar=equipesVistas(p).map(q=>q.n);x.equipes=x.equipes.filter(n=>!tirar.includes(n));if(!x.equipes.length)p.dailies.splice(p.dailies.indexOf(x),1);break;}
+    case'parecer':if(!val('#ptexto'))return avisar('Escreva o parecer.');{const[pe,pn]=$('#ppara').value.split(':');pareceres.push({proj:p.id,eq:+pe,de:prof,para:pn,card:+$('#pcard').value||0,texto:val('#ptexto'),data:dia,issue:$('#pissue').checked});}avisar('Parecer enviado.');break;
+    case'fechar-sprint':{const n=+v,r=resumoSprint(p,e.n,n);if(!val('#rv'+n))return avisar('Escreva o que foi apresentado na review.');fechos.push({proj:p.id,eq:e.n,n,tot:r.tot,feito:r.feito,review:val('#rv'+n),bem:val('#bm'+n),melhor:val('#ml'+n),acao:val('#ac'+n)});avisar('Sprint fechada.');break;}
+    case'pedir':if(!val('#ct'))return avisar('Descreva a correção.');p.docs[e.n].itens.push({t:val('#ct'),resp:$('#cr').value,st:0,por:prof});break;
+    case'corrigi':p.docs[e.n].itens[i].st=1;break;
+    case'aprovar':p.docs[e.n].itens[i].st=2;break;
+    case'devolver':p.docs[e.n].itens[i].st=0;break;
+    case'versao':if(!val('#vt'))return avisar('Diga o que mudou.');p.docs[e.n].versoes.push({novo:!!$('#vtipo').value,quem:aluno,data:hoje,o:val('#vt')});break;
+    case'tipo':{const x=p.docs[e.n].versoes[i];x.novo=!x.novo;break;}
+    case'copiar':{const falhou=()=>avisar('Não deu para copiar. Selecione o texto e copie.');try{navigator.clipboard.writeText(textoRelatorio(p)).then(()=>avisar('Relatório copiado.'),falhou);}catch(x){falhou();}return;}
+    case'commit':{const c=porId(v);if(!conectado[aluno])return avisar('Conecte o GitHub primeiro (tela Projetos do aluno).');const tipo=$('#gtipo').value,co=$('#co').value,citar=$('#citar').checked;
+      commit(citar?c.id:null,c.proj,c.eq,aluno,hoje,tipo,{aula:!$('#casa').checked,co,msg:(citar?`#${c.id} `:'')+TIPOS[tipo][3]});
+      const x=commits[commits.length-1],an=analisar(x);if(citar&&an.conta&&(c.dono===aluno||c.dono===co)){c.ativ=hoje;if(c.col===0)c.col=1;}
+      avisar(an.conta?'Commit registrado.':'Commit registrado, mas não conta: '+an.r[0]+'.');break;}
+    case'nova-issue':{if(!val('#ntit'))return avisar('Escreva o título.');const q=equipeDe(p,aluno),id=Math.max(...cards.map(c=>c.id))+1;cards.push({id,proj:p.id,eq:q.n,titulo:esc(val('#ntit')),dono:aluno,tam:$('#ntam').value,prazo:sprintAtual(p).fim,col:0,ativ:hoje,sprint:sprintAtual(p).n,adiado:0});avisar('Issue criada no quadro.');break;}
+  }
+  desenhar();
+});
+document.addEventListener('keydown',ev=>{const i=ev.target.dataset.busca;if(i!==undefined&&ev.key==='Enter'){ev.preventDefault();const b=$('#achados'+i+' button:not([disabled])');if(b)b.click();}});
+document.addEventListener('input',ev=>{
+  const t=ev.target,d=t.dataset;if(!novo)return;
+  if(d.busca!==undefined)buscar(+d.busca,t.value);else if(d.n==='nome')novo.nome=t.value;else if(d.e!==undefined)novo.equipes[d.e][d.k]=t.value;
+});
+document.addEventListener('change',ev=>{
+  const t=ev.target,d=t.dataset,p=proj();
+  if(t.id==='dgrav'){$('#dpts').value=Math.round(+t.dataset.max*GRAV[t.value][2]*10)/10;return;}
+  if(d.cr){const c=listaEdit(novo||p,d.cr)[d.i];c[d.k]=d.k==='pts'?+t.value||0:t.value;if(d.k==='pts')desenhar();return;}
+  if(d.peso){(novo||p).pesos[d.peso]=+t.value||0;desenhar();return;}
+  if(d.item!==undefined){mod.itens[d.item].on=t.checked;return;}
+  if(t.id==='mtipo'){mod.tipo=t.value;mod.itens=itensTipo(t.value,mod.itens.filter(x=>x.on).map(x=>x.nome));modalSugeridas();return;}
+  if(t.id==='quemav'){avaliar=t.value;desenhar();return;}
+  if(t.id==='veral'){verAluno=t.value;desenhar();return;}
+  if(t.id==='criteq'){critEq=+t.value;desenhar();return;}
+  if(d.prio){porId(d.prio).prio=t.value;desenhar();return;}
+  if(t.id==='papel'){papel=t.value;tela='';novo=null;if(papel!=='git')pid=null;rasc=null;}
+  else if(t.id==='quem'){if(papel==='prof')prof=t.value;else{aluno=t.value;rasc=null;}}
+  else if(d.n&&d.n!=='nome'){const k=d.n;novo[k]=k==='auto'?t.checked:k==='semSprint'?+t.value:t.value;if(k==='turma')novo.equipes.forEach(q=>q.membros=[]);if(k==='tipo')Object.assign(novo,padrao(t.value));}
+  else if(t.id==='gproj')pid=+t.value;
+  else if(t.id==='ralvo')relAlvo=t.value;
+  else if(d.mostra!==undefined){p.mostraNota=t.checked;avisar(t.checked?'Alunos passam a ver a aba Notas.':'Notas ocultas dos alunos.');}
+  else if(d.auto!==undefined){p.auto=t.checked;if(t.checked)agenda(p,hoje).forEach(x=>{if(!p.dailies.some(y=>y.data===x))p.dailies.push({data:x,equipes:p.equipes.map(q=>q.n)});});else p.dailies=p.dailies.filter(x=>x.data<=hoje);}
+  else if(d.col){const c=porId(d.col);c.col=+t.value;c.ativ=hoje;avisar('Card movido.');}
+  else if(d.sprint)porId(d.sprint).sprint=+t.value;
+  else if(d.prazo){const c=porId(d.prazo);if(!t.value)return;mudancas.push({card:c.id,aluno:c.dono,de:c.prazo,para:t.value,motivo:''});if(t.value>c.prazo)c.adiado++;c.prazo=t.value;avisar(t.value<hoje?'Essa data já passou.':`${c.dono} vai precisar justificar.`);}
+  else return;
+  desenhar();
+});
+desenhar();
+</script>
+</body>
+</html>

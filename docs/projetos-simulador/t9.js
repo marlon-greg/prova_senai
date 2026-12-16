@@ -1,0 +1,14 @@
+const {chromium}=require(process.argv[2]);
+(async()=>{const b=await chromium.launch();let ult='';const p=await b.newPage({viewport:{width:1200,height:850}});const err=[];p.on('pageerror',e=>err.push(e.message));p.setDefaultTimeout(5000);
+await p.goto('file://'+__dirname+'/../SIMULADOR-PROJETOS.html');const c=async s=>{ult=s;await p.click(s);console.log('ok',s)},sel=(s,v)=>p.selectOption(s,v),tab=v=>c(`[data-a=tela][data-v=${v}]`),t=()=>p.textContent('#toast'),shot=n=>p.screenshot({path:n+'.png',fullPage:true}),x=(a,v)=>c(`[data-a=${a}][data-v="${v}"]`);
+try{await c('[data-a=abrir-proj][data-v="1"]');await tab('notas');for(const a of ['codigo','doc','desemp'])await x('area',a);await c('[data-a=ver-grav]');await c('#modal [data-a=fechar]');
+await sel('#papel','prof');await c('[data-a=abrir-proj][data-v="1"]');await c('[data-a=abrir][data-v=Carla]');await shot('s_res');await x('subres','cards');await sel('#veral','Bruno');await shot('s_cards');await x('subres','desemp');await c('[data-a=ir-nota][data-v=Carla]');await c('[data-a=aceitar][data-i="0"]');await c('[data-a=descontar][data-area=desemp][data-i="1"]');await p.fill('#dmot','m');await c('[data-a=salvar-desc]');await shot('s_av');
+await sel('#quemav','grupo');await x('area','codigo');await c('[data-a=avaliado]');await x('subnota','quadro');await p.check('[data-mostra]');await x('subnota','avaliar');
+await x('eq',2);await tab('dailies');console.log('equipe2 sem Ana',!(await p.textContent('#m')).includes('Ana Beatriz'));await shot('s_day');
+await tab('config');await x('subcfg','crit');await sel('#criteq','2');await c('[data-a=importar]');await p.fill('#linkdoc','https://docs.google.com/x');await c('[data-a=buscar-reqs]');await shot('s_imp');await c('[data-a=usar-itens]');console.log(await t());await x('subcfg','geral');
+for(const v of ['relatorio','sprints','grupo','doc','resumo'])await tab(v);
+await c('nav [data-a=lista]');await c('[data-a=novo]');await p.fill('[data-n=nome]','T');await x('passo',2);await x('passo',3);await c('[data-a=lista-alunos][data-i="0"]');await p.check('[name=al][value=Ana]');await c('[data-a=confirmar-alunos]');await c('[data-a=mais-eq]');await p.fill('[data-busca="1"]','bruno');await c('#achados1 button');await shot('s_eq');await x('passo',4);
+await c('[data-a=sugeridas]');await p.check('[data-item="0"]');await p.check('[data-item="1"]');await p.fill('#outra','Agenda');await c('[data-a=add-outra]');await shot('s_sug');await c('[data-a=usar-itens]');await shot('s_crit');
+await x('crit-aba','doc');await sel('#criteq','0').catch(()=>{});await x('crit-aba','codigo');await c('[data-a=add-crit]');await c('[data-a=repartir]');await c('[data-a=criar]');console.log(await t());
+}catch(e){console.log('FALHA apos',ult,e.message.slice(0,500));await p.screenshot({path:'z.png'})}
+console.log(err.length?err:'sem erros');await b.close()})();
