@@ -42,16 +42,16 @@ async function listar() {
 async function abrirProjeto(id, sub) {
   box().innerHTML = `<p class="pequeno">Carregando…</p>`;
   try {
-    const [pd, rs, av] = await Promise.all([getDocs(collection(db, "projetos")), getDocs(collection(db, "projetos", id, "dailies")), getDocs(collection(db, "projetos", id, "avaliacoes"))]);
+    const [pd, rs, av, rl, pc] = await Promise.all([getDocs(collection(db, "projetos")), getDocs(collection(db, "projetos", id, "dailies")), getDocs(collection(db, "projetos", id, "avaliacoes")), getDocs(collection(db, "projetos", id, "relatos")).catch(() => ({ docs: [] })), getDocs(collection(db, "projetos", id, "pareceres")).catch(() => ({ docs: [] }))]);
     const d = pd.docs.find(x => x.id === id); if (!d) return listar();
     const avs = {}; av.forEach(x => { avs[x.id] = x.data(); });
-    det = { p: { id, ...d.data() }, sub: sub || det?.sub || "dailies", eq: det?.p?.id === id ? det.eq : 1, resp: rs.docs.map(x => ({ id: x.id, ...x.data() })), av: avs, nota: det?.p?.id === id ? det.nota : { alvo: "grupo", parte: "", quadro: false } };
+    det = { p: { id, ...d.data() }, sub: sub || det?.sub || "resumo", eq: det?.p?.id === id ? det.eq : 1, resp: rs.docs.map(x => ({ id: x.id, ...x.data() })), av: avs, relatos: rl.docs.map(x => ({ id: x.id, ...x.data() })), pareceres: pc.docs.map(x => ({ id: x.id, ...x.data() })), nota: det?.p?.id === id ? det.nota : { alvo: "grupo", parte: "", quadro: false } };
   } catch (e) { box().innerHTML = `<div class="card"><p>${esc(traduzirErro(e))}</p></div>`; return; }
   det.p.equipes ||= []; if (!det.p.equipes.some(e => e.n === det.eq)) det.eq = det.p.equipes[0]?.n || 1;
   desenharDetalhe();
 }
 function desenharDetalhe() {
-  const { p, sub } = det, subs = [["dailies", "Dailies"], ["notas", "Notas"], ["equipes", "Equipes"]];
+  const { p, sub } = det, subs = [["resumo", "Resumo"], ["dailies", "Dailies"], ["notas", "Notas"], ["relatorio", "Relatório"], ["equipes", "Equipes"]];
   box().innerHTML = `<button type="button" class="discreto" data-voltar>‹ Projetos</button>
     <div class="linha entre" style="margin:8px 0 12px"><div><h2 style="margin:0">${esc(p.nome)}</h2><span class="pequeno">${esc(p.turmaNome || "Sem turma")} · ${dataBr(p.inicio)} a ${dataBr(p.fim)}</span></div>
       ${pode() ? `<button type="button" class="leve" data-config>Configurar projeto</button>` : ""}</div>
@@ -64,7 +64,7 @@ function desenharDetalhe() {
   box().querySelectorAll("[data-eq]").forEach(b => b.onclick = () => { det.eq = +b.dataset.eq; desenharDetalhe(); });
   const c = $("#projetoCorpo");
   if (!p.equipes.length && sub !== "equipes") { c.innerHTML = vazio({ e: "🤝", texto: "Monte as equipes primeiro.", acao: pode() ? `<button type="button" class="primario" data-ir-eq>Criar equipes</button>` : "" }); c.querySelector("[data-ir-eq]")?.addEventListener("click", () => { det.sub = "equipes"; desenharDetalhe(); }); return; }
-  ({ dailies: telaDailies, notas: telaNotas, equipes: telaEquipes })[sub](c);
+  ({ resumo: telaResumo, dailies: telaDailies, notas: telaNotas, equipes: telaEquipes, relatorio: telaRelatorio })[sub](c);
 }
 const eqAtual = () => det.p.equipes.find(e => e.n === det.eq) || det.p.equipes[0];
 const salvarProjeto = async campos => { await setDoc(doc(db, "projetos", det.p.id), { ...campos, atualizadoEm: serverTimestamp() }, { merge: true }); Object.assign(det.p, campos); };
@@ -103,6 +103,49 @@ async function editarEquipe(orig) {
       const equipes = orig ? p.equipes.map(e => e.n === n ? nova : e) : [...p.equipes, nova];
       try { await salvarProjeto({ equipes, ...indicesDeAcesso(equipes) }); toast("Equipe salva.", "ok"); desenharDetalhe(); } catch (e) { toast(traduzirErro(e), "erro"); return false; }
     } }] });
+}
+
+/* ---------- Resumo (alertas pelas dailies), pareceres e relatos ---------- */
+const NIVEL = [["Em dia", "ok"], ["Atenção", "aviso"], ["Cobrar", "err"], ["Intervir", "err"]];
+function situacao(m, e) {   // só o que dá para medir pelas dailies (commits e cards vêm com o GitHub)
+  const p = det.p, hoje = hojeISO(), passadas = (p.dailies || []).filter(d => d.equipes.includes(e.n) && d.data < hoje).map(d => d.data).sort();
+  const fez = passadas.filter(d => det.resp.some(r => r.id === idDaily(d, m.k))), ult = passadas.slice(-3);
+  let seguidas = 0; for (const d of [...passadas].reverse()) { if (det.resp.some(r => r.id === idDaily(d, m.k))) break; seguidas++; }
+  const difs = det.resp.filter(r => r.id.endsWith("__" + m.k) && r.dif && r.dif !== "Nenhuma").sort((a, b) => b.data.localeCompare(a.data));
+  const motivos = []; let nivel = 0;
+  if (seguidas >= 1) { nivel = Math.max(nivel, seguidas >= 3 ? 3 : seguidas === 2 ? 2 : 1); motivos.push(`não respondeu ${seguidas === 1 ? "a última daily" : "as últimas " + seguidas + " dailies"}`); }
+  if (difs.length >= 3 && ult.length && difs.slice(0, 3).every(r => ult.includes(r.data))) { nivel = Math.max(nivel, 2); motivos.push("relatou dificuldade nas 3 últimas dailies"); }
+  else if (difs[0] && ult.includes(difs[0].data)) { nivel = Math.max(nivel, 1); motivos.push(`dificuldade na última daily: ${difs[0].dif.toLowerCase()}`); }
+  return { nivel, motivos, fez: fez.length, total: passadas.length };
+}
+function telaResumo(c) {
+  const e = eqAtual(), p = det.p, rel = det.relatos.filter(r => r.equipe === e.n), pars = det.pareceres.filter(x => x.equipe === e.n).sort((a, b) => b.data.localeCompare(a.data));
+  c.innerHTML = `<div class="card"><div class="linha entre"><div><h3 style="margin:0">Equipe ${e.n} · ${esc(e.nome)}</h3><span class="pequeno">Pelas dailies. Commits e cards entram com a integração do GitHub.</span></div>
+    <span class="linha">${e.repo ? `<a class="botao-link" href="https://${esc(e.repo.replace(/^https?:\/\//, ""))}" target="_blank" rel="noopener">GitHub ↗</a>` : ""}<button type="button" class="leve" data-relatos>🔒 Relatos (${rel.length})</button>${pode() ? `<button type="button" class="primario" data-parecer>Novo parecer</button>` : ""}</span></div>
+    <div class="pj-tabela">${e.membros.map(m => { const s = situacao(m, e), [t, cl] = NIVEL[s.nivel];
+      return `<div class="pj-linha pj-resumo"><b>${esc(m.nome || m.email)}</b><span class="chip ${cl}">${t}</span><span class="pequeno">${s.total ? `${s.fez} de ${s.total} dailies` : "sem dailies ainda"}${s.motivos.length ? " · " + esc(s.motivos.join("; ")) : ""}</span></div>`; }).join("")}</div></div>
+    <div class="card"><h3 style="margin:0 0 8px">Pareceres</h3>${pars.map(x => `<div class="pj-resp"><b>${esc(x.de)}</b><span class="pequeno">${dataBr(x.data)} · ${esc(x.paraNome || "equipe toda")}</span><p>${esc(x.texto)}</p></div>`).join("") || '<p class="pequeno">Nenhum parecer ainda.</p>'}</div>`;
+  c.querySelector("[data-relatos]").onclick = () => drawer({ titulo: `Relatos da equipe ${e.n}`, largo: true, corpoHTML: `<div class="pj">${rel.sort((a, b) => b.data.localeCompare(a.data)).map(r => `<div class="pj-resp"><b>${esc(r.nome || r.email)}</b>${r.sobre ? `<span class="pequeno">sobre ${esc(r.sobre)}</span>` : ""}<span class="pequeno">${dataBr(r.data)}</span><p>${esc(r.texto)}</p></div>`).join("") || '<p class="pequeno">Nenhum relato. Só os professores veem os relatos.</p>'}</div>`, acoes: [{ t: "Fechar", onClick: () => true }] });
+  c.querySelector("[data-parecer]")?.addEventListener("click", () => novoParecer(e));
+}
+function novoParecer(e) {
+  drawer({ titulo: `Parecer · equipe ${e.n}`, corpoHTML: `<div class="pj"><label>Para<select id="paPara"><option value="">A equipe toda</option>${e.membros.map(m => `<option value="${esc(m.k)}">${esc(m.nome || m.email)}</option>`).join("")}</select></label>
+    <label style="display:block;margin-top:10px">Parecer <span class="pequeno">(o aluno vai ler)</span><textarea id="paTexto" rows="5"></textarea></label></div>`,
+    acoes: [{ t: "Cancelar", esquerda: true, onClick: () => true }, { t: "Enviar parecer", classe: "primario", onClick: async (_f, el) => {
+      const texto = el.querySelector("#paTexto").value.trim(), para = el.querySelector("#paPara").value; if (!texto) { toast("Escreva o parecer.", "erro"); return false; }
+      const m = e.membros.find(x => x.k === para), x = { equipe: e.n, para, paraNome: m ? (m.nome || m.email) : "", destinos: m ? [m.k] : e.membros.map(y => y.k), texto, de: ctx.eu.nome || ctx.eu.email, data: hojeISO(), atualizadoEm: serverTimestamp() };
+      try { const r = await addDoc(collection(db, "projetos", det.p.id, "pareceres"), x); det.pareceres.push({ id: r.id, ...x }); toast("Parecer enviado.", "ok"); desenharDetalhe(); } catch (err) { toast(traduzirErro(err), "erro"); return false; }
+    } }] });
+}
+
+/* ---------- Relatório (texto para copiar) ---------- */
+function telaRelatorio(c) {
+  const p = det.p, e = eqAtual();
+  const txt = `RELATÓRIO · ${p.nome} · ${p.turmaNome || ""}\nEquipe ${e.n}: ${e.nome} · emitido em ${dataBr(hojeISO())}/${hojeISO().slice(0, 4)}\n` + e.membros.map(m => {
+    const s = situacao(m, e), f = notaFinal(p, det.av, m.k, e.n), as = notasAreas(p, det.av, m.k, e.n);
+    return `\n${m.nome || m.email}\n  ${as.map(x => x.nome + ": " + (x.nota === null ? "–" : um(x.nota))).join(" · ")} · Final: ${f === null ? "–" : um(f)}\n  Dailies respondidas: ${s.fez} de ${s.total}\n  Situação: ${NIVEL[s.nivel][0]}${s.motivos.length ? " (" + s.motivos.join("; ") + ")" : ""}\n`; }).join("");
+  c.innerHTML = `<div class="card"><div class="linha entre"><span class="pequeno">Resumo da equipe ${e.n} para copiar.</span><button type="button" class="primario" data-copiar>Copiar relatório</button></div><pre class="pj-pre" id="pjRel">${esc(txt)}</pre></div>`;
+  c.querySelector("[data-copiar]").onclick = async () => { try { await navigator.clipboard.writeText(txt); toast("Relatório copiado.", "ok"); } catch { toast("Não deu para copiar. Selecione o texto e copie.", "erro"); } };
 }
 
 /* ---------- Dailies ---------- */

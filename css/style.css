@@ -3025,3 +3025,10 @@ button.sp-rec:hover { background:#fdefc8; color:#7a5200; transform:none; box-sha
 .pj .pj-crit > input:first-child { flex:1 1 140px; min-width:140px; }
 .pj .pj-ar .linha > input { flex:0 0 64px; }
 .pj label.linha, #aba-projetos label.linha { cursor:pointer; }
+
+.pj-resumo { grid-template-columns:minmax(120px,220px) 90px minmax(0,1fr); cursor:default; }
+.pj-resumo:hover { background:none; }
+.pj-pre { white-space:pre-wrap; background:var(--fundo); border-radius:10px; padding:14px; font-family:inherit; line-height:1.6; font-size:var(--fs-sm); margin:12px 0 0; }
+.botao-link { display:inline-flex; align-items:center; min-height:32px; padding:0 12px; border:1px solid var(--borda-forte); border-radius:var(--raio-p); color:var(--marinho-2); font-weight:600; text-decoration:none; background:#fff; white-space:nowrap; }
+.botao-link:hover { background:var(--hover); }
+@media (max-width:700px) { .pj-resumo { grid-template-columns:minmax(0,1fr) auto; } .pj-resumo .pequeno { grid-column:1 / -1; } }

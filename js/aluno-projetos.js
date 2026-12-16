@@ -2,7 +2,7 @@
 // Lê só o projeto em que o aluno é integrante (regras do Firestore: emails / nomesChave) e as próprias respostas.
 import { db, esc, toast, traduzirErro, chaveNome } from "./common.js";
 import { drawer, vazio } from "./ui.js";
-import { collection, doc, getDocs, setDoc, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { collection, doc, getDocs, setDoc, addDoc, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { GRAV, partes, parteDe, areasOn, meuLugar, critsDe, notaCrit, avaliada, notaFinal, idDaily, dataBr, hojeISO, textoDias, um, SEMANA } from "./projetos-calculo.js";
 
 const DIFS = ["Nenhuma", "No código", "Não entendi a tarefa", "Esperando colega", "Equipamento"];
@@ -33,6 +33,9 @@ async function carregarUm(p, eu) {
   const [rs, av] = await Promise.all([
     getDocs(query(collection(db, "projetos", p.id, "dailies"), where("email", "==", String(eu.email).toLowerCase()))).catch(() => ({ docs: [] })),
     p.mostraNota ? getDocs(collection(db, "projetos", p.id, "avaliacoes")).catch(() => ({ docs: [] })) : Promise.resolve({ docs: [] })]);
+  const ks = [String(eu.email).toLowerCase(), chaveNome(nomeDe(eu))].filter(Boolean);
+  const ps = await Promise.allSettled(ks.map(k => getDocs(query(collection(db, "projetos", p.id, "pareceres"), where("destinos", "array-contains", k)))));
+  const pm = new Map(); ps.forEach(r => r.status === "fulfilled" && r.value.docs.forEach(d => pm.set(d.id, { id: d.id, ...d.data() }))); e.pareceres = [...pm.values()].sort((x, y) => y.data.localeCompare(x.data));
   e.resp = rs.docs.map(d => ({ id: d.id, ...d.data() })); e.av = {}; av.docs.forEach(d => { e.av[d.id] = d.data(); });
 }
 function desenharLista(el, eu) {
@@ -40,11 +43,14 @@ function desenharLista(el, eu) {
     return `<section class="pj-aluno" data-p="${p.id}"><div class="linha entre"><div><h3 style="margin:0">${esc(p.nome)}</h3><span class="pequeno">Equipe ${equipe.n} · ${esc(equipe.nome)} · ${equipe.membros.map(m => esc((m.nome || m.email).split(" ")[0])).join(", ")}</span></div>
       ${equipe.repo ? `<a class="botao-link" href="https://${esc(equipe.repo.replace(/^https?:\/\//, ""))}" target="_blank" rel="noopener">Abrir GitHub ↗</a>` : ""}</div>
       <div class="abas" style="margin-top:12px"><button type="button" class="${e.sub === "daily" ? "ativa" : ""}" data-sub="daily">Daily</button><button type="button" class="${e.sub === "notas" ? "ativa" : ""}" data-sub="notas">${p.mostraNota ? "Notas" : "Critérios"}</button></div>
-      <div class="pj-corpo">${e.sub === "daily" ? htmlDaily(p, equipe, membro) : htmlNotas(p, equipe, membro, e)}</div></section>`; }).join("");
+      <div class="pj-corpo">${e.sub === "daily" ? htmlDaily(p, equipe, membro) : htmlNotas(p, equipe, membro, e)}</div>
+      ${e.pareceres?.length ? `<h4 style="margin:16px 0 4px">Pareceres do professor</h4>${e.pareceres.map(x => `<div class="pj-resp"><b>${esc(x.de)}</b><span class="pequeno">${dataBr(x.data)} · ${esc(x.paraNome || "equipe toda")}</span><p>${esc(x.texto)}</p></div>`).join("")}` : ""}
+      <p style="margin-top:12px"><button type="button" class="discreto" data-relato="${p.id}">🔒 Relato privado ao professor</button></p></section>`; }).join("");
   el.querySelectorAll(".pj-aluno").forEach(s => {
     const p = projetos.find(x => x.id === s.dataset.p), e = estado[p.id], { equipe, membro } = meuLugar(p, eu.email, nomeDe(eu));
     s.querySelectorAll("[data-sub]").forEach(b => b.onclick = () => { e.sub = b.dataset.sub; desenharLista(el, eu); });
     s.querySelectorAll("[data-responder]").forEach(b => b.onclick = () => responder(p, equipe, membro, b.dataset.responder, eu, () => desenharLista(el, eu)));
+    s.querySelector("[data-relato]").onclick = () => relatar(p, equipe, membro, eu);
     s.querySelectorAll("[data-parte]").forEach(b => b.onclick = () => { e.parte = b.dataset.parte; desenharLista(el, eu); });
   });
 }
@@ -81,4 +87,15 @@ function htmlNotas(p, equipe, membro, e) {
       return `<div class="pj-cr"><div class="pj-cr-l pj-cr-aluno"><span>${esc(c.nome)}</span>${av ? `<span class="trilho"><i style="width:${c.pts ? Math.round(nc / c.pts * 100) : 0}%"></i></span>` : "<span></span>"}<span class="pj-pt pequeno">vale ${c.pts}</span></div>
         ${ds.map(d => `<div class="pj-desc"><span class="chip ${d.grav === "critica" ? "err" : d.grav === "alta" ? "aviso" : "off"}">${esc(GRAV[d.grav]?.nome || "")}</span> ${esc(d.motivo)} <span class="pequeno">· perdeu ${d.pts < 1 ? "menos de 1 ponto" : "cerca de " + Math.round(d.pts) + (Math.round(d.pts) > 1 ? " pontos" : " ponto")}</span></div>`).join("")}</div>`; }).join("")}
     ${lib && !av ? '<p class="pequeno">Esta área ainda não foi avaliada.</p>' : ""}`;
+}
+
+function relatar(p, equipe, membro, eu) {
+  drawer({ titulo: "Relato privado", corpoHTML: `<div class="pj"><p class="pequeno">Só os professores veem. Não muda a nota sozinho.</p>
+    <label>Sobre quem?<select id="rlSobre"><option value="">Não citar colega</option>${equipe.membros.filter(m => m.k !== membro.k).map(m => `<option value="${esc(m.nome || m.email)}">${esc(m.nome || m.email)}</option>`).join("")}</select></label>
+    <label style="display:block;margin-top:10px">O que está acontecendo?<textarea id="rlTexto" rows="5"></textarea></label></div>`,
+    acoes: [{ t: "Cancelar", esquerda: true, onClick: () => true }, { t: "Enviar", classe: "primario", onClick: async (_f, el) => {
+      const texto = el.querySelector("#rlTexto").value.trim().slice(0, 1900); if (!texto) { toast("Escreva o relato.", "erro"); return false; }
+      try { await addDoc(collection(db, "projetos", p.id, "relatos"), { email: String(eu.email).toLowerCase(), nome: eu.nome || eu.email, equipe: equipe.n, sobre: el.querySelector("#rlSobre").value, texto, data: hojeISO(), atualizadoEm: serverTimestamp() }); toast("Relato enviado.", "ok"); }
+      catch (x) { toast(traduzirErro(x), "erro"); return false; }
+    } }] });
 }

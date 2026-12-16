@@ -114,6 +114,18 @@ service cloud.firestore {
                               && request.resource.data.get('texto', '').size() < 2000;
         allow delete: if professor();
       }
+      // relatos privados: o aluno escreve (só em nome dele), só os professores leem
+      match /relatos/{r} {
+        allow read, delete: if professor();
+        allow create: if aluno() && souDoProjeto(projetoDe(p)) && request.resource.data.email == email().lower()
+                      && request.resource.data.keys().hasOnly(['email', 'nome', 'equipe', 'sobre', 'texto', 'data', 'atualizadoEm'])
+                      && request.resource.data.texto.size() < 2000;
+      }
+      // pareceres do professor: quem está em "destinos" (e-mails ou chaves de nome) lê
+      match /pareceres/{x} {
+        allow write: if professor();
+        allow read: if professor() || (logado() && (email().lower() in resource.data.destinos || (meuNome() != '' && meuNome() in resource.data.destinos)));
+      }
       // notas: o aluno só vê depois que o professor libera (mostraNota)
       match /avaliacoes/{a} {
         allow read: if professor() || (souDoProjeto(projetoDe(p)) && projetoDe(p).get('mostraNota', false) == true);
