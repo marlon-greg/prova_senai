@@ -90,7 +90,8 @@ function telaResumo(p){
   const e=eqAtual(p),s=sprintAtual(p),r=resumoSprint(p,e.n,s.n),nomes=[...e.membros].sort((a,b)=>nivel(p,b)-nivel(p,a)),nr=relatos.filter(x=>x.proj===p.id&&x.eq===e.n).length;
   if(!e.membros.includes(verAluno))verAluno=nomes[0];
   let h=`<div class="nums"><div class="card"><b>${r.feito}/${r.tot}</b><span class="s">pontos na sprint ${s.n}</span></div><div class="card"><b>${r.prev}/${r.tot}</b><span class="s">previsão até ${br(s.fim)}</span></div><div class="card"><b>${e.membros.filter(n=>nivel(p,n)>=2).length}</b><span class="s">alunos para cobrar</span></div></div>
-  <div class="linha entre">${abasDe('subres',[['alertas','Alertas'],['cards','Cards e commits'],['desemp','Desempenho']],subRes)}<span class="linha">${e.repo?lk('Quadro no GitHub','https://'+e.repo+'/projects'):''}<button class="mini" data-a="ver-relatos">🔒 Relatos (${nr})</button></span></div><div class="card">`;
+  <div class="linha entre">${abasDe('subres',[['alertas','Alertas'],['cards','Cards e commits'],...(p.areas.some(a=>a.on&&partesDe(a).some(x=>x.k==='desemp'))?[['desemp','Desempenho']]:[])],subRes)}<span class="linha">${e.repo?lk('Quadro no GitHub','https://'+e.repo+'/projects'):''}<button class="mini" data-a="ver-relatos">🔒 Relatos (${nr})</button></span></div><div class="card">`;
+  if(subRes==='desemp'&&!p.areas.some(a=>a.on&&a.id==='desemp'))subRes='alertas';
   if(subRes==='alertas')h+=`${legAlertas()}${nomes.map(n=>{const a=alertas(p,n).filter(x=>x.niv&&x.t!=='Vários problemas acumulados'),niv=nivel(p,n),ab=aberto===n;return `<div class="aluno"><button data-a="abrir" data-v="${n}" class="la" aria-expanded="${ab}">${av(n)}<span><b>${completo(n)}</b><br><span class="s">${a[0]?a[0].t:'sem pendências'}</span></span>${chip(NIV[niv]+(a.length>1?' · '+a.length:''),'n'+niv)}<span class="s">${a.length?(ab?'▲':'▼'):''}</span></button>${ab&&a.length?`<div class="det">${detalhes(p,n,a)}</div>`:''}</div>`}).join('')}`;
   else if(subRes==='cards'){const cm=meusCommits(p,verAluno),soltos=cm.filter(c=>!c.card),meus=meusCards(p,verAluno);
     h+=`<div class="linha"><b>Aluno:</b><select id="veral">${op(e.membros.map(n=>[n,completo(n)]),verAluno)}</select>${legCommits()}</div>${meus.map(c=>{const l=commits.filter(x=>x.card===c.id);return `<div class="reg"><div class="linha entre"><span><b>${c.titulo}</b> <span class="s">· ${c.prio||'P2'} · prazo ${br(c.prazo)}</span></span><span class="linha">${chip(COLS[c.col],c.col===3?'n0':'')}${lIssue(c)}</span></div>${l.length?`<details><summary class="s">${l.length} ${l.length>1?'commits':'commit'}</summary>${l.map(linhaCommit).join('')}</details>`:'<div class="s">nenhum commit</div>'}</div>`}).join('')||vazio('Sem cards.')}${soltos.length?`<details><summary class="s">${soltos.length} sem card</summary>${soltos.map(linhaCommit).join('')}</details>`:''}`;}
@@ -136,7 +137,7 @@ function textoRelatorio(p){
   let t=`RELATÓRIO · ${p.nome} · ${p.turma}\nEquipe ${e.n}: ${e.nome} · emitido em ${br(hoje)}\n`;
   
   alvos.forEach(n=>{const cs=meusCards(p,n),cm=meusCommits(p,n),val=cm.filter(c=>analisar(c).conta).length;
-    t+=`\n${n}\n  ${quatro(p,n).map(x=>x[0]+': '+(x[1]===null?'–':um(x[1]))).join(' · ')} · Final: ${final(p,n)===null?'–':um(final(p,n))}\n  Cards entregues: ${cs.filter(c=>c.col===3).length} de ${cs.length}\n  Commits válidos: ${val} · sem conteúdo: ${cm.length-val}\n  Dailies respondidas: ${respostas.filter(d=>d.proj===p.id&&d.aluno===n).length}\n  Pendências: ${alertas(p,n).filter(a=>a.niv).map(a=>a.t).join('; ')||'nenhuma'}\n`;});
+    t+=`\n${n}\n  ${notasAreas(p,n).map(x=>x[0]+': '+(x[1]===null?'–':um(x[1]))).join(' · ')} · Final: ${final(p,n)===null?'–':um(final(p,n))}\n  Cards entregues: ${cs.filter(c=>c.col===3).length} de ${cs.length}\n  Commits válidos: ${val} · sem conteúdo: ${cm.length-val}\n  Dailies respondidas: ${respostas.filter(d=>d.proj===p.id&&d.aluno===n).length}\n  Pendências: ${alertas(p,n).filter(a=>a.niv).map(a=>a.t).join('; ')||'nenhuma'}\n`;});
   return t;
 }
 function telaRelatorio(p){
@@ -228,7 +229,7 @@ document.addEventListener('click',ev=>{
     case'avancar':hoje=mais(hoje,7);dia=null;mes=null;rasc=null;avisar('Passou uma semana.');break;
     case'lista':pid=null;novo=null;reset();break;
     case'abrir-proj':pid=+v;eq=1;tela='';reset();break;
-    case'novo':novo={nome:'',turma:'DETS-I-2A',codEq:{},pesos:{codigo:25,doc:25,apres:25,desemp:25},rubrica:rubricaDe(['Cadastro','Login e permissões']),dias:[1],freq:'semanal',auto:true,...padrao('semestre'),equipes:[{n:1,nome:'',repo:'',membros:[]}]};passo=1;eqNovo=0;critT='codigo';critEq=0;break;
+    case'novo':novo={nome:'',turma:'DETS-I-2A',codEq:{},areas:areasPadrao(),usaReqs:true,rubrica:rubricaDe(['Cadastro','Login e permissões']),dias:[1],freq:'semanal',auto:true,...padrao('semestre'),equipes:[{n:1,nome:'',repo:'',membros:[]}]};passo=1;eqNovo=0;critT='codigo';critEq=0;break;
     case'cancelar':novo=null;break;
     case'membro':novo.equipes[i].membros.push(v);desenhar();$(`[data-busca="${i}"]`).focus();return;
     case'lista-alunos':modalAlunos(i);return;
@@ -241,9 +242,11 @@ document.addEventListener('click',ev=>{
     case'criar':{
       if(!novo.nome.trim())return avisar('Dê um nome ao projeto.');
       if(!novo.inicio||!novo.fim||novo.fim<=novo.inicio)return avisar('O fim precisa ser depois do início.');
-      const cem=l=>l.reduce((s,c)=>s+(+c.pts||0),0)===100;
-      if(![...Object.values(novo.rubrica),...Object.values(novo.codEq)].every(cem)){passo=4;desenhar();return avisar('Cada área dos critérios precisa somar 100.');}
-      if(Object.values(novo.pesos).reduce((s,x)=>s+x,0)!==100){passo=4;desenhar();return avisar('Os pesos das áreas precisam somar 100%.');}
+      const cem=l=>l.reduce((s,c)=>s+(+c.pts||0),0)===100;garantir(novo);
+      if(!areasOn(novo).length){passo=4;desenhar();return avisar('Ligue pelo menos uma área da nota.');}
+      if(novo.areas.some(a=>!a.nome.trim())){passo=4;desenhar();return avisar('Toda área precisa de um nome.');}
+      if(![...partes(novo).map(x=>novo.rubrica[x.k]),...(areasOn(novo).some(a=>a.id==='codigo')?Object.values(novo.codEq):[])].every(cem)){passo=4;desenhar();return avisar('Os critérios de cada área precisam somar 100.');}
+      if(areasOn(novo).reduce((s,a)=>s+(+a.peso||0),0)!==100){passo=4;desenhar();return avisar('Os pesos das áreas ligadas precisam somar 100%.');}
       if(novo.equipes.some(q=>!q.membros.length))return avisar('Toda equipe precisa de integrantes.');
       novo.equipes.forEach(q=>q.nome=q.nome.trim()||'Equipe '+q.n);
       const np=montar(novo);novo=null;pid=np.id;eq=1;tela='resumo';reset();avisar('Projeto criado.');break;}
@@ -261,6 +264,9 @@ document.addEventListener('click',ev=>{
     case'add-crit':listaEdit(novo||p,critT).push(K('Novo critério',0));break;
     case'del-crit':{const o=novo||p;listaEdit(o,critT).splice(i,1);if(!novo){o.desc=o.desc.filter(d=>!(d.area===critT&&d.crit===+i));o.desc.forEach(d=>{if(d.area===critT&&d.crit>+i)d.crit--;});o.ignoradas.clear();}break;}
     case'repartir':{const l=listaEdit(novo||p,critT),base=Math.floor(100/l.length);l.forEach((c,j)=>c.pts=j?base:100-base*(l.length-1));break;}
+    case'add-area':{const o=novo||p;o.areas.push({id:'a'+Date.now().toString(36),nome:'Nova área',peso:0,on:true,esc:'grupo'});{const on=areasOn(o);on.forEach((x,j)=>x.peso=Math.floor(100/on.length)+(j<100%on.length?1:0));}garantir(o);break;}
+    case'del-area':{const o=novo||p,a=o.areas[+i];partesDe(a).forEach(x=>{delete o.rubrica[x.k];if(o.desc)o.desc=o.desc.filter(d=>d.area!==x.k);});o.areas.splice(+i,1);normalizar(o);break;}
+    case'igualar':{const o=novo||p,on=areasOn(o);on.forEach(a=>a.peso=0);on.forEach((a,j)=>a.peso=Math.floor(100/on.length)+(j<100%on.length?1:0));break;}
     case'passo':passo=+v;break;
     case'eqnovo':eqNovo=+v;break;
     case'subres':subRes=v;break;
@@ -326,8 +332,12 @@ document.addEventListener('input',ev=>{
 document.addEventListener('change',ev=>{
   const t=ev.target,d=t.dataset,p=proj();
   if(t.id==='dgrav'){$('#dpts').value=Math.round(+t.dataset.max*GRAV[t.value][2]*10)/10;return;}
-  if(d.cr){const c=listaEdit(novo||p,d.cr)[d.i];c[d.k]=d.k==='pts'?+t.value||0:t.value;if(d.k==='pts')desenhar();return;}
-  if(d.peso){(novo||p).pesos[d.peso]=+t.value||0;desenhar();return;}
+  if(d.cr){const c=listaEdit(novo||p,d.cr)[d.i];c[d.k]=d.k==='pts'?+t.value||0:t.value;refresco(novo||p);return;}
+  if(d.ar!==undefined){const o=novo||p,a=o.areas[+d.ar];
+    if(d.k==='on'){if(!t.checked&&areasOn(o).length===1){avisar('Deixe pelo menos uma área ligada.');desenhar();return;}a.on=t.checked;normalizar(o);}
+    else if(d.k==='peso'){a.peso=+t.value||0;refresco(o);return;}else if(d.k==='nome'){a.nome=t.value;refresco(o);return;}else if(d.k==='esc'){a.esc=t.value;garantir(o);}
+    desenhar();return;}
+  if(d.reqs!==undefined){const o=novo||p;o.usaReqs=t.checked;if(!t.checked){semRequisitos(o);avisar('Critérios de código trocados pelos gerais.');}desenhar();return;}
   if(d.item!==undefined){mod.itens[d.item].on=t.checked;return;}
   if(t.id==='mtipo'){mod.tipo=t.value;mod.itens=itensTipo(t.value,mod.itens.filter(x=>x.on).map(x=>x.nome));modalSugeridas();return;}
   if(t.id==='quemav'){avaliar=t.value;desenhar();return;}

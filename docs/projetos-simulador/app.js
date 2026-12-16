@@ -21,7 +21,16 @@ const sha=()=>((++seqSha*2654435761)>>>0).toString(16).padStart(7,'0').slice(0,7
 const projetos=[],cards=[],commits=[],respostas=[],mudancas=[],pareceres=[],relatos=[],ajudas=[],fechos=[];
 
 /* ---------- critérios e notas ---------- */
-const AREAS={codigo:['Código','grupo'],doc:['Documentação','grupo'],apresG:['Apresentação do grupo','grupo'],apresI:['Apresentação individual','aluno'],desemp:['Desempenho','aluno']};
+/* áreas da nota: cada projeto liga/desliga, renomeia e cria as suas */
+const areasPadrao=()=>[{id:'codigo',nome:'Código',peso:25,on:true,esc:'grupo',fixa:1},{id:'doc',nome:'Documentação',peso:25,on:true,esc:'grupo',fixa:1},{id:'apres',nome:'Apresentação',peso:25,on:true,esc:'ambos',fixa:1},{id:'desemp',nome:'Desempenho',peso:25,on:true,esc:'aluno',fixa:1}];
+const ESC={grupo:'Equipe',aluno:'Individual',ambos:'Equipe e individual'};
+const partesDe=a=>a.esc==='ambos'?[{k:a.id+'G',esc:'grupo',nome:a.nome+' (equipe)'},{k:a.id+'I',esc:'aluno',nome:a.nome+' (individual)'}]:[{k:a.id,esc:a.esc,nome:a.nome}];
+const areasOn=o=>o.areas.filter(a=>a.on),partes=o=>areasOn(o).flatMap(partesDe);
+const parteDe=(o,k)=>o.areas.flatMap(partesDe).find(x=>x.k===k)||{k,esc:'grupo',nome:k};
+const criterioGenerico=()=>[K('Critério 1',50),K('Critério 2',50)];
+function garantir(o){o.areas.forEach(a=>partesDe(a).forEach(x=>{if(!o.rubrica[x.k])o.rubrica[x.k]=criterioGenerico();}));}
+function normalizar(o){const on=areasOn(o);if(!on.length)return;const t=on.reduce((s,a)=>s+(+a.peso||0),0);let r=100;on.forEach((a,i)=>{const v=i===on.length-1?r:Math.round(t?(+a.peso||0)*100/t:100/on.length);a.peso=v;r-=v;});}
+function semRequisitos(o){o.codEq={};o.rubrica.codigo=rubricaDe([]).codigo;if(o.desc){o.desc=o.desc.filter(d=>d.area!=='codigo');o.ignoradas.clear();}}
 const GRAV={critica:['Crítica','não funciona ou é falha de segurança',.75,'n3'],alta:['Alta','funciona com falha importante',.35,'n2'],media:['Média','falha que não impede o uso',.18,'n1'],baixa:['Baixa','detalhe',.06,'']};
 const TIPOSIS={web:['Sistema web com banco',['Cadastro','Login e permissões','Listagem e busca','Relatórios','Entrada e saída de estoque','Painel inicial']],pagina:['Página de divulgação',['Layout responsivo','Formulário de contato','Conteúdo e imagens','Acessibilidade']],app:['Aplicativo',['Telas e navegação','Login','Cadastro','Funciona sem internet','Notificações']]};
 const K=(nome,pts,auto)=>({nome,pts,auto});
@@ -31,7 +40,7 @@ function fixos(){return{
   apresI:[K('Clareza e segurança',35),K('Domínio do conteúdo',35),K('Participação',30)],
   desemp:[K('Entrega',25,'entrega'),K('Contribuição técnica',25,'contrib'),K('Colaboração',25,'colab'),K('Constância',25,'const')]};}
 function rubricaDe(funcs){
-  const l=funcs.length?funcs:['Funcionalidade principal'],base=Math.floor(65/l.length);
+  const l=funcs.length?funcs:['Funcionalidades do projeto'],base=Math.floor(65/l.length);
   return{codigo:[...l.map((n,i)=>K(n,i?base:65-base*(l.length-1))),K('Roda sem erros',15),K('Organização e boas práticas',10,'org'),K('Versionamento (Git)',10,'git')],...fixos()};
 }
 const um=x=>(Math.round(x*10)/10).toString().replace('.',',');
@@ -43,11 +52,11 @@ const crits=(p,a,alvo)=>a==='codigo'&&p.codEq[alvo]||p.rubrica[a];
 const notaCrit=(p,area,i,alvo)=>Math.max(0,crits(p,area,alvo)[i].pts-descontos(p,area,i,alvo).reduce((s,d)=>s+d.pts,0));
 const avaliada=(p,area,alvo)=>!!p.avaliado[area+'|'+alvo];
 const notaArea=(p,area,alvo)=>avaliada(p,area,alvo)?crits(p,area,alvo).reduce((s,_,i)=>s+notaCrit(p,area,i,alvo),0):null;
-function quatro(p,n){
-  const e=equipeDe(p,n).n,g=notaArea(p,'apresG',e),i=notaArea(p,'apresI',n);
-  return[['Código',notaArea(p,'codigo',e)],['Documentação',notaArea(p,'doc',e)],['Apresentação',g===null||i===null?null:(g+i)/2],['Desempenho',notaArea(p,'desemp',n)]];
+function notasAreas(p,n){
+  const e=equipeDe(p,n).n;
+  return areasOn(p).map(a=>{const v=partesDe(a).map(x=>notaArea(p,x.k,x.esc==='grupo'?e:n));return[a.nome,v.some(x=>x===null)?null:v.reduce((s,x)=>s+x,0)/v.length,a.peso];});
 }
-function final(p,n){const q=quatro(p,n);const w=Object.values(p.pesos);return q.some(x=>x[1]===null)?null:q.reduce((s,x,i)=>s+x[1]*w[i],0)/100;}
+function final(p,n){const q=notasAreas(p,n);if(!q.length||q.some(x=>x[1]===null))return null;const t=q.reduce((s,x)=>s+x[2],0)||1;return q.reduce((s,x)=>s+x[1]*x[2],0)/t;}
 /* sugestões automáticas: só o que dá para medir */
 function medir(p,auto,alvo){
   if(auto==='git'||auto==='org'){
@@ -72,11 +81,10 @@ const desempSugerido=(p,n)=>100-sugestoes(p,'desemp',n).reduce((s,x)=>s+x.pts,0)
 
 /* ---------- telas de nota ---------- */
 let avaliar='',areaT='codigo',subNota='avaliar',critT='codigo',critEq=0,passo=1,eqNovo=0,subRes='alertas',verAluno='',mod=null;
-const PESOS={codigo:'Código',doc:'Documentação',apres:'Apresentação',desemp:'Desempenho'};
 const abasDe=(acao,lista,atual,cls='')=>`<div class="sub ${cls}">${lista.map(([v,t])=>`<button data-a="${acao}" data-v="${v}" class="${String(v)===String(atual)?'on':''}">${t}</button>`).join('')}</div>`;
 const barra=f=>`<div class="trilho"><i style="width:${Math.round(f*100)}%" class="${f>=.85?'b0':f>=.6?'b1':'b3'}"></i></div>`;
 const legenda=()=>`<div class="leg">${Object.values(GRAV).map(g=>`<div>${chip(g[0],g[3])} <span class="s">${g[1]}</span></div>`).join('')}</div>`;
-const formula=o=>`<div class="formula"><b>Nota final (0 a 100)</b> = ${Object.entries(PESOS).map(([k,t])=>`${t} ${o.pesos[k]}%`).join(' + ')}</div>`;
+const formula=o=>`<div class="formula"><b>Nota final (0 a 100)</b> = ${areasOn(o).map(a=>`${esc(a.nome)} ${a.peso}%`).join(' + ')||'nenhuma área ligada'}</div>`;
 function blocoArea(p,area,alvo){
   const l=crits(p,area,alvo),sg=sugestoes(p,area,alvo),av_=avaliada(p,area,alvo),total=l.reduce((s,_,i)=>s+notaCrit(p,area,i,alvo),0);
   return `<div class="linha entre"><span class="s">${l.length} critérios</span><span class="linha">${av_?chip(um(total)+' / 100','n0'):chip('Ainda não avaliado')}<button class="mini ${av_?'':'p'}" data-a="avaliado" data-area="${area}" data-alvo="${alvo}">${av_?'Reabrir':'Concluir área'}</button></span></div>
@@ -87,19 +95,23 @@ function blocoArea(p,area,alvo){
 const cel=x=>x===null?'<span class="s">–</span>':um(x);
 const chaveNota=p=>`<label><input type="checkbox" data-mostra${p.mostraNota?' checked':''} style="min-height:0"> Liberar notas e descontos para os alunos</label>`;
 function telaGrupo(p){
-  const e=eqAtual(p);if(avaliar!=='grupo'&&!e.membros.includes(avaliar))avaliar='grupo';
-  const grupo=avaliar==='grupo',areas=grupo?['codigo','doc','apresG']:['desemp','apresI'];if(!areas.includes(areaT))areaT=areas[0];
+  const e=eqAtual(p),ps=partes(p),pg=ps.filter(x=>x.esc==='grupo'),pa=ps.filter(x=>x.esc==='aluno');
   const topo=abasDe('subnota',[['avaliar','Avaliar'],['quadro','Quadro de notas']],subNota);
-  if(subNota==='quadro')return topo+`<div class="card">${formula(p)}<div class="rol"><table><tr><th>Aluno</th>${['Código','Docum.','Apres.','Desemp.','Final'].map(t=>`<th>${t}</th>`).join('')}</tr>${e.membros.map(n=>`<tr><td>${completo(n)}</td>${quatro(p,n).map(x=>`<td>${cel(x[1])}</td>`).join('')}<td><b>${cel(final(p,n))}</b></td></tr>`).join('')}</table></div><p class="s">A nota final aparece quando as quatro áreas estiverem concluídas.</p><p>${chaveNota(p)}</p></div>`;
-  return topo+`<div class="card"><div class="linha"><b>Avaliando:</b><select id="quemav">${op([['grupo','👥 A equipe toda'],...e.membros.map(n=>[n,completo(n)])],avaliar)}</select></div>
-  ${abasDe('area',areas.map(a=>[a,AREAS[a][0]]),areaT,'linha-abas')}${blocoArea(p,areaT,grupo?e.n:avaliar)}</div>`;
+  const opcoes=[...(pg.length?[['grupo','👥 A equipe toda']]:[]),...(pa.length?e.membros.map(n=>[n,completo(n)]):[])];
+  if(!opcoes.length)return topo+`<div class="card">${vazio('Nenhuma área da nota está ligada. Ligue pelo menos uma em Configurar → Critérios.')}</div>`;
+  if(subNota==='quadro'){const cab=notasAreas(p,e.membros[0]);return topo+`<div class="card">${formula(p)}<div class="rol"><table><tr><th>Aluno</th>${cab.map(x=>`<th>${esc(x[0])}</th>`).join('')}<th>Final</th></tr>${e.membros.map(n=>`<tr><td>${completo(n)}</td>${notasAreas(p,n).map(x=>`<td>${cel(x[1])}</td>`).join('')}<td><b>${cel(final(p,n))}</b></td></tr>`).join('')}</table></div><p class="s">A nota final aparece quando todas as áreas ligadas estiverem concluídas.</p><p>${chaveNota(p)}</p></div>`;}
+  if(!opcoes.some(o=>o[0]===avaliar))avaliar=opcoes[0][0];
+  const grupo=avaliar==='grupo',lista=grupo?pg:pa;if(!lista.some(x=>x.k===areaT))areaT=lista[0].k;
+  return topo+`<div class="card"><div class="linha"><b>Avaliando:</b><select id="quemav">${op(opcoes,avaliar)}</select></div>
+  ${abasDe('area',lista.map(x=>[x.k,x.nome]),areaT,'linha-abas')}${blocoArea(p,areaT,grupo?e.n:avaliar)}</div>`;
 }
 function telaNotas(p){
-  const e=equipeDe(p,aluno),lib=p.mostraNota,nf=final(p,aluno),areas=['desemp','codigo','doc','apresG','apresI'];
-  if(!areas.includes(areaT))areaT='desemp';
-  const alvo=['apresI','desemp'].includes(areaT)?aluno:e.n,av_=lib&&avaliada(p,areaT,alvo);
+  const e=equipeDe(p,aluno),lib=p.mostraNota,nf=final(p,aluno),ps=partes(p);
+  if(!ps.length)return `<div class="card">${vazio('O professor ainda não definiu as áreas da nota.')}</div>`;
+  if(!ps.some(x=>x.k===areaT))areaT=ps[0].k;
+  const alvo=parteDe(p,areaT).esc==='aluno'?aluno:e.n,av_=lib&&avaliada(p,areaT,alvo);
   return `<div class="card"><div class="linha entre"><div><h2>${lib?'Sua nota':'Como você será avaliado'}</h2>${lib?`<p class="grande">${nf===null?'Em avaliação':Math.round(nf)+' / 100'}</p>`:''}</div><button class="mini" data-a="ver-grav">O que é cada gravidade?</button></div>${formula(p)}
-  ${abasDe('area',areas.map(a=>[a,AREAS[a][0]]),areaT,'linha-abas')}
+  ${abasDe('area',ps.map(x=>[x.k,x.nome]),areaT,'linha-abas')}
   ${crits(p,areaT,alvo).map((c,i)=>{const nc=notaCrit(p,areaT,i,alvo);return `<div class="reg"><div class="lc aluno-c"><span>${esc(c.nome)}</span>${av_?barra(Math.round((c.pts?nc/c.pts:1)*10)/10):'<span></span>'}<span class="pt s">vale ${c.pts}</span></div>${av_?descontos(p,areaT,i,alvo).map(d=>`<div class="desc">${chip(GRAV[d.grav][0],GRAV[d.grav][3])} ${esc(d.motivo)} <span class="s">· perdeu ${d.pts<1?'menos de 1 ponto':'cerca de '+Math.round(d.pts)+(Math.round(d.pts)>1?' pontos':' ponto')}</span></div>`).join(''):''}</div>`}).join('')}
   ${lib&&!av_?'<p class="s">Esta área ainda não foi avaliada.</p>':''}</div>`;
 }
@@ -107,15 +119,20 @@ function telaNotas(p){
 const copia=l=>l.map(c=>({...c}));
 function listaEdit(o,a){if(a==='codigo'&&critEq){o.codEq[critEq]=o.codEq[critEq]||copia(o.rubrica.codigo);return o.codEq[critEq];}return o.rubrica[a];}
 function editor(o){
-  const chaves=['codigo','doc','apresG','apresI','desemp'],nomes={codigo:'Código',doc:'Documentação',apresG:'Apres. grupo',apresI:'Apres. individual',desemp:'Desempenho'};
+  garantir(o);
+  const ps=partes(o);if(!ps.some(x=>x.k===critT))critT=(ps[0]||{k:'codigo'}).k;
   if(critEq&&!o.equipes.some(q=>q.n===critEq))critEq=0;
-  const l=critT==='codigo'&&critEq?o.codEq[critEq]||o.rubrica.codigo:o.rubrica[critT],t=l.reduce((s,c)=>s+(+c.pts||0),0),tp=Object.values(o.pesos).reduce((s,x)=>s+x,0);
-  return `${formula(o)}<div class="pesos">${Object.entries(PESOS).map(([k,n])=>`<label class="s">${n} <span class="linha"><input type="number" min="0" max="100" data-peso="${k}" value="${o.pesos[k]}">%</span></label>`).join('')}</div><p>${chip('pesos somam '+tp+'%',tp===100?'n0':'n3')}</p>
-  ${abasDe('crit-aba',chaves.map(k=>[k,nomes[k]]),critT,'linha-abas')}
-  ${critT==='codigo'?`<div class="linha" style="margin-bottom:10px">${o.equipes.length>1?`<select id="criteq">${op([[0,'Todas as equipes'],...o.equipes.map(q=>[q.n,'Só a equipe '+q.n+(o.codEq[q.n]?' (própria)':'')])],critEq)}</select>`:''}<button data-a="sugeridas">☰ Sugeridas</button><button data-a="importar">⬇ Importar da documentação</button></div>`:''}
-  <div class="linha entre"><span class="s">Dentro desta área os critérios somam 100.</span>${chip('soma '+um(t),t===100?'n0':'n3')}</div>
+  const l=critT==='codigo'&&critEq?o.codEq[critEq]||o.rubrica.codigo:o.rubrica[critT]||[],t=l.reduce((s,c)=>s+(+c.pts||0),0),tp=areasOn(o).reduce((s,a)=>s+(+a.peso||0),0),reqs=o.usaReqs!==false;
+  return `<h3>Áreas da nota</h3><p class="s">Ligue só o que você vai avaliar. Os pesos das áreas ligadas somam 100.</p>
+  <div class="areas">${o.areas.map((a,i)=>`<div class="ar${a.on?'':' off'}"><label class="liga"><input type="checkbox" data-ar="${i}" data-k="on"${a.on?' checked':''} aria-label="Avaliar ${esc(a.nome)}"></label><input data-ar="${i}" data-k="nome" value="${esc(a.nome)}" aria-label="Nome da área"><select data-ar="${i}" data-k="esc" aria-label="Vale para">${op(Object.entries(ESC),a.esc)}</select><span class="linha peso"><input type="number" min="0" max="100" data-ar="${i}" data-k="peso" value="${a.on?a.peso:''}" placeholder="–"${a.on?'':' disabled'} aria-label="Peso">%</span>${a.fixa?'<span></span>':`<button class="mini" data-a="del-area" data-i="${i}" aria-label="Remover área">✕</button>`}</div>`).join('')}</div>
+  <p class="linha"><button class="mini" data-a="add-area">+ Nova área</button><button class="mini" data-a="igualar">Dividir pesos igualmente</button>${chip('pesos somam '+tp+'%',tp===100?'n0':'n3').replace('<span','<span data-soma="areas"')}</p>
+  <p><label><input type="checkbox" data-reqs${reqs?' checked':''} style="min-height:0"> Usar os requisitos do projeto nos critérios de código</label><br><span class="s">${reqs?'Você pode importar os requisitos da documentação ou escolher funcionalidades sugeridas.':'Sem requisitos: o código é avaliado por critérios mais gerais, que você edita abaixo.'}</span></p>
+  ${formula(o)}
+  ${ps.length?abasDe('crit-aba',ps.map(x=>[x.k,x.nome]),critT,'linha-abas'):vazio('Ligue pelo menos uma área.')}
+  ${critT==='codigo'&&ps.length?`<div class="linha" style="margin-bottom:10px">${o.equipes.length>1?`<select id="criteq">${op([[0,'Todas as equipes'],...o.equipes.map(q=>[q.n,'Só a equipe '+q.n+(o.codEq[q.n]?' (própria)':'')])],critEq)}</select>`:''}${reqs?'<button data-a="sugeridas">☰ Sugeridas</button><button data-a="importar">⬇ Importar da documentação</button>':''}</div>`:''}
+  ${ps.length?`<div class="linha entre"><span class="s">Dentro desta área os critérios somam 100.</span>${chip('soma '+um(t),t===100?'n0':'n3').replace('<span','<span data-soma="crit"')}</div>
   ${l.map((c,i)=>`<div class="linha crit"><input data-cr="${critT}" data-i="${i}" data-k="nome" value="${esc(c.nome)}" style="flex:1;min-width:150px" aria-label="Critério"><input type="number" min="0" max="100" data-cr="${critT}" data-i="${i}" data-k="pts" value="${c.pts}" style="width:76px" aria-label="Pontos"><span class="luz" title="${c.auto?'O sistema sugere descontos aqui':''}">${c.auto?'💡':''}</span><button class="mini" data-a="del-crit" data-i="${i}" aria-label="Remover">✕</button></div>`).join('')}
-  <p class="linha"><button class="mini" data-a="add-crit">+ critério</button><button class="mini" data-a="repartir">Repartir pontos</button></p>`;
+  <p class="linha"><button class="mini" data-a="add-crit">+ critério</button><button class="mini" data-a="repartir">Repartir pontos</button></p>`:''}`;
 }
 const funcsDe=l=>l.filter(c=>!c.auto&&c.nome!=='Roda sem erros').map(c=>c.nome);
 function aplicarFuncs(nomes){const o=novo||proj(),l=rubricaDe(nomes).codigo;if(critEq)o.codEq[critEq]=l;else o.rubrica.codigo=l;if(!novo){const nn=critEq?[String(critEq)]:o.equipes.filter(q=>!o.codEq[q.n]).map(q=>String(q.n));o.desc=o.desc.filter(d=>!(d.area==='codigo'&&nn.includes(d.alvo)));o.ignoradas.clear();}}
@@ -148,7 +165,7 @@ function agenda(p,desde){
 function janela(p,data){const prox=p.dailies.map(d=>d.data).filter(d=>d>data).sort()[0],min=mais(data,7);return prox&&prox>min?prox:min;}
 function criarSprints(ini,fim,sem){const r=[];for(let d=ini,n=1;d<=fim;d=mais(d,sem*7),n++){const f=mais(d,sem*7-1);r.push({n,ini:d,fim:f>fim?fim:f});}return r;}
 function montar(o){
-  const p={id:projetos.length+1,mostraNota:false,desc:[],avaliado:{},codEq:{},pesos:{codigo:25,doc:25,apres:25,desemp:25},ignoradas:new Set(),docs:{},...o};p.rubrica=p.rubrica||rubricaDe(o.funcs||[]);
+  const p={id:projetos.length+1,mostraNota:false,desc:[],avaliado:{},codEq:{},areas:areasPadrao(),usaReqs:true,ignoradas:new Set(),docs:{},...o};p.rubrica=p.rubrica||rubricaDe(o.funcs||[]);garantir(p);
   p.sprints=criarSprints(p.inicio,p.fim,p.semSprint);
   p.dailies=p.auto?agenda(p).map(data=>({data,equipes:p.equipes.map(e=>e.n)})):[];
   p.equipes.forEach(e=>p.docs[e.n]={itens:[],versoes:[]});
@@ -230,4 +247,14 @@ function resumoSprint(p,e,n){
   const s=p.sprints[n-1],cs=cards.filter(c=>c.proj===p.id&&c.eq===e&&c.sprint===n),tot=soma(cs),feito=soma(cs.filter(c=>c.col===3));
   const frac=Math.max(.1,Math.min(1,(dif(hoje,s.ini)+1)/(dif(s.fim,s.ini)+1)));
   return{cs,tot,feito,prev:Math.min(tot,Math.round(feito/frac))};
+}
+
+/* atualiza somas, fórmula e nomes das abas sem refazer a tela (refazer no blur engolia o clique seguinte) */
+function refresco(o){
+  const ps=partes(o),tp=areasOn(o).reduce((s,a)=>s+(+a.peso||0),0),l=critT==='codigo'&&critEq?o.codEq[critEq]||o.rubrica.codigo:o.rubrica[critT]||[],t=l.reduce((s,c)=>s+(+c.pts||0),0);
+  const chipSet=(k,txt,ok)=>{const e=document.querySelector(`[data-soma=${k}]`);if(e){e.textContent=txt;e.className='chip '+(ok?'n0':'n3');}};
+  chipSet('areas','pesos somam '+tp+'%',tp===100);chipSet('crit','soma '+um(t),t===100);
+  const f=document.querySelector('.formula');if(f)f.innerHTML=formula(o).replace(/^<div[^>]*>|<\/div>$/g,'');
+  const bs=document.querySelectorAll('.linha-abas button');if(bs.length===ps.length)bs.forEach((b,i)=>b.textContent=ps[i].nome);
+  document.querySelectorAll('.ar [data-k=nome]').forEach((e,i)=>{if(o.areas[i])e.setAttribute('aria-label','Nome da área '+(i+1));});
 }

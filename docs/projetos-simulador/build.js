@@ -1,5 +1,7 @@
 const fs=require('fs');const est=fs.readFileSync('estilo.html','utf8').replace('</style>',
-`.proj{display:block;width:100%;text-align:left;border:0;height:auto;padding:18px 20px}.proj h2{margin:0}
+`.areas{display:grid;gap:6px;margin:10px 0}.ar{display:grid;grid-template-columns:28px minmax(0,1fr) 170px 96px 34px;gap:10px;align-items:center}.ar.off input[data-k=nome],.ar.off select{opacity:.55}.ar .liga input{width:20px;height:20px;min-height:0}.ar input,.ar select{min-height:36px}.peso input{width:64px}
+@media(max-width:700px){.ar{grid-template-columns:28px minmax(0,1fr) 80px 34px}.ar select{grid-column:2/-1;order:5}}
+.proj{display:block;width:100%;text-align:left;border:0;height:auto;padding:18px 20px}.proj h2{margin:0}
 .tarefa{display:block;width:100%;text-align:left;padding:10px 14px;margin-bottom:8px}.tarefa span{display:block}.tarefa.on{background:var(--claro);border-color:var(--marinho-2);box-shadow:inset 0 0 0 1px var(--marinho-2)}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.form label>span{display:block}.form input,.form select{width:100%}
 .nums.dois{grid-template-columns:repeat(2,1fr)}.abas{margin-top:8px;border-bottom:1px solid var(--borda-f);padding-bottom:8px}

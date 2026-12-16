@@ -1,5 +1,5 @@
 const {chromium}=require(process.argv[2]);
-(async()=>{const b=await chromium.launch();const err=[];
+(async()=>{const b=await chromium.launch({channel:'msedge'});const err=[];
 for(const w of [1900,1366,820,390]){const p=await b.newPage({viewport:{width:w,height:900}});p.on('pageerror',e=>err.push(e.message));p.setDefaultTimeout(5000);await p.goto('file://'+__dirname+'/../SIMULADOR-PROJETOS.html');
 const c=s=>p.click(s),x=(a,v)=>c(`[data-a=${a}][data-v="${v}"]`),tab=v=>x('tela',v),sobra=[];
 const ver=async n=>{const o=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);if(o>1)sobra.push(n+':'+o);if(w){await p.evaluate(()=>{document.querySelector('#toast').textContent='';scrollTo(0,0)});await p.screenshot({path:`w${w}_${n}.png`,fullPage:true})}};
