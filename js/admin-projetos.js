@@ -1,6 +1,7 @@
 // Painel → "Projetos": cada projeto define COMO a nota é montada (áreas ligáveis, requisitos opcionais, critérios),
 // tem equipes, dailies e notas por área/aluno. Mesmo modelo do simulador (docs/SIMULADOR-PROJETOS.html).
 // Ainda não tem: GitHub (commits, cards, alertas automáticos), sprints e relatos — ver docs/PROJETOS-PENDENTE.md.
+import { lerArea, marcaTeste } from "./area.js";
 import { db, esc, $, toast, confirmar, traduzirErro } from "./common.js";
 import { drawer, vazio } from "./ui.js";
 import { ic } from "./icones.js";
@@ -23,7 +24,7 @@ export async function carregarProjetos() {
 }
 async function listar() {
   det = null; box().innerHTML = `<p class="pequeno">Carregando…</p>`;
-  try { projetos = (await getDocs(collection(db, "projetos"))).docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.inicio || "").localeCompare(a.inicio || "")); }
+  try { projetos = (await lerArea(collection(db, "projetos"))).docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.inicio || "").localeCompare(a.inicio || "")); }
   catch (e) { box().innerHTML = `<div class="card"><p>${esc(traduzirErro(e))}</p></div>`; return; }
   if (!projetos.length) { box().innerHTML = vazio({ e: "📁", texto: "Nenhum projeto ainda. Crie o primeiro e escolha o que vai valer nota.", acao: pode() ? `<button type="button" class="primario" data-novo>+ Novo projeto</button>` : "" }); box().querySelector("[data-novo]")?.addEventListener("click", () => editarProjeto(null)); return; }
   box().innerHTML = projetos.map(p => `<article class="card proj-card cartao"><h3 class="cartao-titulo">${esc(p.nome)}</h3>
@@ -343,7 +344,7 @@ async function editarProjeto(orig) {
       const { id, ...dados } = o;
       try {
         if (orig) await setDoc(doc(db, "projetos", orig.id), { ...dados, atualizadoEm: serverTimestamp() }, { merge: true });
-        else { dados.emails = []; dados.nomesChave = []; await addDoc(collection(db, "projetos"), { ...dados, criadoEm: serverTimestamp(), criadoPor: ctx.eu.email }); }
+        else { dados.emails = []; dados.nomesChave = []; await addDoc(collection(db, "projetos"), { ...dados, ...marcaTeste(), criadoEm: serverTimestamp(), criadoPor: ctx.eu.email }); }
         toast(orig ? "Projeto salvo." : "Projeto criado.", "ok");
         if (orig && det) { await abrirProjeto(orig.id); } else listar();
       } catch (e) { toast(traduzirErro(e), "erro"); return false; }

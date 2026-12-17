@@ -5,6 +5,7 @@
 // planos/{id}/arquivos/{a} (+ partes) = o PDF do plano (mesmo formato de js/material.js).
 // A prova liga na matéria por turma + semestre + matéria (prova.semestre / prova.materia; provas antigas: data de criação e matéria do banco).
 // O tópico de uma questão é o campo "tema" dela (o mesmo que filtra o sorteio da prova).
+import { lerArea } from "./area.js";
 import { db, esc, $, toast, modal, confirmar, traduzirErro, temaDe, ordenarTemas, limparTema, materiaCorrigida, bancosDaProva, temasDoBanco,
          semestreDe, rotuloSemestre, semestreVizinho, chaveTexto, semestreDaProva, materiaDaProva, dataCurta, nomeTurma, semestreCursoAtual } from "./common.js";
 import { criteriosDaUnidade } from "./plano-ensino.js?v=20261116a";
@@ -74,7 +75,7 @@ export async function carregarOrganizacao() {
   $("#orgArvore").innerHTML = `<p class="pequeno">Carregando…</p>`;
   try {
     const [ts, bs, , ps, eq] = await Promise.all([ctx.listarTurmas(), ctx.listarBancos(), listarPlanos().then(() => listarCursos().catch(() => [])),
-      getDocs(collection(db, "provas")), getDocs(collection(db, "equipe")).catch(() => null)]);
+      lerArea(collection(db, "provas")), getDocs(collection(db, "equipe")).catch(() => null)]);
     turmas = ts; bancos = bs; provas = ps.docs.map(d => ({ id: d.id, ...d.data() }));
     equipe = eq ? eq.docs.map(d => ({ email: d.id, ...d.data() })) : [];
     await Promise.all(bancos.map(b => ctx.questoesDoBanco(b.id).catch(() => [])));

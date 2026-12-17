@@ -1,6 +1,7 @@
 // Relatórios → 🎯 Questões: o que a turma errou em UMA somativa. Para cada questão: % de acerto, quantos marcaram
 // cada alternativa e alertas (quase ninguém acertou · uma errada ganhou da certa · quem foi bem na prova errou mais).
 // A conta (analisar) é pura; a leitura do banco só acontece quando o professor escolhe a somativa.
+import { emTeste } from "./area.js";
 import { db, esc, $, traduzirErro, corrigir, bancosDaProva, bancoDaQuestao, temaDe, letra, dataCurta } from "./common.js?v=20261209a";
 import { questaoDaTentativa } from "../servidor/sql-correcao.js?v=20261127a";
 import { statTiles, chips, vazio, pl } from "./ui.js";
@@ -70,7 +71,7 @@ export function carregarQuestoes(d) {
   sel.onchange = () => mostrar(sel.value);
   mostrar(sel.value);
 }
-const valida = t => t.teste !== true && t.simulado !== true && !!t.finalizadaEm;
+const valida = t => t.teste !== true && (emTeste || t.simulado !== true) && !!t.finalizadaEm;
 
 async function mostrar(provaId) {
   const box = $("#anConteudo");

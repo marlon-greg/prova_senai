@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261217e">
+<link rel="stylesheet" href="css/style.css?v=20261217f">
 <link rel="icon" href="img/senai.svg">
 <script src="js/logo.js"></script>
 
@@ -44,7 +44,7 @@
         <button type="button" data-aba="gamificacao"><span class="m-t">Gamificação</span></button>
         <button type="button" data-aba="meumascote" data-curto="Mascote"><span class="m-t">Meu mascote</span></button>
         <button type="button" data-aba="itens" data-curto="Itens"><span class="m-t">Itens e estampas</span></button>
-        <button type="button" data-aba="simulacao"><span class="m-t">Simulação</span></button>
+        <button type="button" data-aba="simulacao" data-curto="Testes"><span class="m-t">Área de testes</span></button>
         <button type="button" data-aba="equipe"><span class="m-t">Equipe</span></button>
         <button type="button" data-aba="config" data-curto="Config."><span class="m-t">Configuração</span></button></div>
       <div class="menu-grupo" role="group" aria-label="Outros sistemas"><span class="menu-rotulo" aria-hidden="true">Outros sistemas</span>
@@ -268,7 +268,6 @@ Um aluno por linha: só o nome completo, nome + e-mail, ou só o e-mail. Dá par
           <button id="btnCarregarRes">Carregar</button>
           <div class="res-switches">
             <label class="switch-linha"><input type="checkbox" id="rAoVivo" class="switch"> Ao vivo</label>
-            <label class="switch-linha"><input type="checkbox" id="rTestes" class="switch"> Testes da equipe</label>
           </div>
         </div>
         <!-- 2. ações (aparecem depois de carregar) -->
@@ -385,7 +384,7 @@ Um aluno por linha: só o nome completo, nome + e-mail, ou só o e-mail. Dá par
       <details class="card sem-padding bloco-linha" id="gamiBloco"><summary class="sub-cab"><span class="ch ch-esq" aria-hidden="true" data-ic="chev"></span><span class="sc-tile sc-navy" data-ic="config" data-ic-size="20" aria-hidden="true"></span><span class="sc-texto"><span class="sc-titulo">Opções da gamificação</span><span class="sc-resumo">conquistas, personagem, download do cartão, apontamentos, sugestões e parte social</span></span></summary>
         <div class="bloco-linha-corpo"><div id="gamiOpcoes"></div></div></details>
       <div id="conqEditor"><p class="pequeno">Carregando…</p></div>
-      <p class="pequeno">🧪 Para ver tudo isto como o aluno vê (perfil, conquistas, mural, status), use o menu <b>Simulação</b>.</p>
+      <p class="pequeno">🧪 Para ver tudo isto como o aluno vê (perfil, conquistas, mural, status), use o menu <b>Área de testes</b>.</p>
     </div>
 
     <!-- RELATÓRIOS (js/admin-relatorios.js) -->
@@ -485,9 +484,13 @@ Um aluno por linha: só o nome completo, nome + e-mail, ou só o e-mail. Dá par
       <div id="projetosLista"></div>
     </div>
 
-    <!-- SIMULAÇÃO: todas as formas de testar e demonstrar num lugar só (nada é gravado) -->
+    <!-- ÁREA DE TESTES: tudo o que é de teste fica aqui, separado dos dados reais (js/area.js) -->
     <div id="aba-simulacao" class="oculto">
       <template class="ajuda-aba">Teste e demonstre o sistema <b>sem conta de aluno</b>. Tudo abre numa aba nova; nada vale nota e nenhum aluno vê.</template>
+      <article class="card sim-card"><h3>Dados de teste separados dos reais</h3>
+        <p class="pequeno">Turmas, somativas, resultados, notas, diário, acessibilidade e projetos de teste <b>só aparecem dentro da Área de testes</b>. Fora dela o painel mostra apenas dados reais.</p>
+        <button type="button" id="simEntrar">Entrar na Área de testes</button></article>
+      <article class="card sim-card oculto" id="simEquipe"><h3>Testes feitos pela equipe</h3><div id="simEquipeLista"></div></article>
       <article class="card sim-card sim-ambiente"><div class="sa-cab"><div class="sim-e grande" data-ic="simulacao" data-ic-size="26" aria-hidden="true"></div><div><h3>Ambiente de teste completo</h3>
           <span id="simAmbStatus" class="chip">verificando…</span></div></div>
         <p class="pequeno">Cria dados <b>fictícios de verdade</b> para usar todas as telas do painel como num dia normal. Tudo vem com <b>🧪 TESTE</b> no nome e os e-mails dos alunos são <b>@simulacao.teste</b> (ninguém consegue entrar com eles).</p>
@@ -498,9 +501,9 @@ Um aluno por linha: só o nome completo, nome + e-mail, ou só o e-mail. Dá par
           <li><span data-ic="resultados" data-ic-size="14" aria-hidden="true"></span>Tentativas com respostas, notas variadas e saídas da prova</li>
           <li><span data-ic="acess" data-ic-size="14" aria-hidden="true"></span>3 alunos com acessibilidade (perfis TEA, DI e baixa visão) com <b>1 mês de diário</b></li>
           <li><span data-ic="retorno" data-ic-size="14" aria-hidden="true"></span>Perfil e status do dia de cada aluno (alguns difíceis)</li></ul></div>
-          <div><b>Onde ver</b><ul class="pequeno">
+          <div><b>Onde ver (dentro da Área de testes)</b><ul class="pequeno">
           <li><b>Provas</b> e <b>Bancos</b>: editar, liberar, testar como aluno</li><li><b>Resultados</b>: corrigir à mão ou com IA, fechar notas, vidas</li>
-          <li><b>Relatórios</b>, <b>Organização</b> e <b>Turmas</b> (status do dia)</li><li><b>Acessibilidade</b>, <b>Diário</b> e <b>Provas adaptadas</b></li></ul></div></div>
+          <li><b>Relatórios</b> e <b>Turmas</b> (status do dia)</li><li><b>Acessibilidade</b>, <b>Diário</b> e <b>Provas adaptadas</b></li></ul></div></div>
         <div class="linha acoes"><button type="button" id="simAmbCriar">Criar ambiente de teste</button><button type="button" class="discreto vermelho" id="simAmbApagar"><span data-ic="trash" data-ic-size="16" aria-hidden="true"></span>Excluir ambiente de teste</button></div></article>
       <div class="sim-grade">
         <article class="card sim-card"><div class="sim-e" data-ic="users" data-ic-size="20" aria-hidden="true"></div><h3>Ver como aluno</h3>
@@ -569,6 +572,6 @@ Um aluno por linha: só o nome completo, nome + e-mail, ou só o e-mail. Dá par
   </section>
   <section id="telaAviso" class="card centro oculto"><div id="avisoTexto"></div><button type="button" id="btnSairAviso" class="leve">Sair</button></section>
 </main>
-<script type="module" src="js/admin.js?v=20261216a"></script>
+<script type="module" src="js/admin.js?v=20261217a"></script>
 </body>
 </html>

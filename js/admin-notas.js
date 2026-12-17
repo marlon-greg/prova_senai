@@ -3,6 +3,7 @@
 // notas/{id}/alunos/{chave}  notas digitadas e a nota congelada — só professor
 // notas/{id}/historico/{h}   quem mudou o quê
 // boletins/{email}/materias/{id}  cópia pronta de UM aluno (só ele lê, e só quando liberado)
+import { lerArea, emTeste } from "./area.js";
 import { db, esc, $, toast, confirmar, modal, traduzirErro, materiaDaProva, semestreDaProva, semestreCursoAtual, periodoLetivo, chaveNome, temasDoAlunoNaRec, dataCurta } from "./common.js?v=20261209a";
 import { drawer, statTiles, semestreLongo, vazio, pl } from "./ui.js";
 import { collection, doc, getDoc, getDocs, setDoc, addDoc, deleteDoc, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
@@ -29,7 +30,7 @@ export async function carregarNotas() {
   const box = $("#notasConteudo");
   box.innerHTML = `<div class="card"><p class="pequeno">Carregando…</p></div>`;
   try {
-    const [ts, ps, bs, ns] = await Promise.all([ctx.listarTurmas(), getDocs(collection(db, "provas")), ctx.listarBancos(), getDocs(collection(db, "notas"))]);
+    const [ts, ps, bs, ns] = await Promise.all([ctx.listarTurmas(), lerArea(collection(db, "provas")), ctx.listarBancos(), lerArea(collection(db, "notas"))]);
     turmas = ts; bancos = bs || []; provas = ps.docs.map(d => ({ id: d.id, ...d.data() })); salvos = ns.docs.map(d => ({ id: d.id, ...d.data() }));
     desenharFiltros();
   } catch (e) { console.error(e); box.innerHTML = `<div class="card"><p class="erro-texto">Não foi possível carregar as notas. ${esc(traduzirErro(e))}</p></div>`; }
@@ -101,7 +102,7 @@ async function lerTentativas(avaliacoes) {
     const m = new Map();
     (await getDocs(query(collection(db, "tentativas"), where("provaId", "==", id)))).forEach(d => {
       const t = d.data();
-      if (t.teste || t.simulado || !t.email || d.id.startsWith("teste_") || d.id.startsWith("sim_")) return;
+      if (t.teste || !t.email || d.id.startsWith("teste_") || (!emTeste && (t.simulado || d.id.startsWith("sim_")))) return;
       m.set(String(t.email).toLowerCase(), t);
     });
     return [id, m];

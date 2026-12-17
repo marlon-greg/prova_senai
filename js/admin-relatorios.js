@@ -1,5 +1,6 @@
 // Painel → aba "Relatórios": notas por aluno, matéria e turma, alerta de reprovação (média < 50, peso igual por prova)
 // e desempenho por tópico (o "tema" das questões). desempenhoPorTopico() é a conta que a autoavaliação vai usar (docs/INTEGRACOES.md).
+import { lerArea } from "./area.js";
 import { db, esc, $, toast, traduzirErro, corrigir, bancosDaProva, temaDe, semestreDaProva, materiaDaProva, rotuloSemestre, chaveTexto } from "./common.js?v=20261209a";
 import { graficoLinhas, ligarGraficos } from "./graficos.js";
 import { ligarBanheiro, carregarBanheiro } from "./admin-banheiro.js";
@@ -50,7 +51,7 @@ const media = l => l.length ? l.reduce((s, x) => s + x, 0) / l.length : null;
 export async function carregarRelatorios() {
   $("#rlConteudo").innerHTML = `<p class="pequeno">Carregando notas…</p>`;
   try {
-    const [ps, ts, tn, bs] = await Promise.all([getDocs(collection(db, "provas")), ctx.listarTurmas(), getDocs(collection(db, "tentativas")), ctx.listarBancos()]);
+    const [ps, ts, tn, bs] = await Promise.all([lerArea(collection(db, "provas")), ctx.listarTurmas(), lerArea(collection(db, "tentativas")), ctx.listarBancos()]);
     const provas = Object.fromEntries(ps.docs.map(d => [d.id, { id: d.id, ...d.data() }]));
     const linhas = tn.docs.map(d => ({ id: d.id, ...d.data() })).filter(t => t.teste !== true && t.finalizadaEm && provas[t.provaId] && nota(t) !== null).map(t => {
       const p = provas[t.provaId];

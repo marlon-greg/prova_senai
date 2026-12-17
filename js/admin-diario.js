@@ -4,6 +4,7 @@
 // acessibilidadePrivado/{email}/diario/{AAAA-MM-DD_autor} = { data, autor, autorNome, papel, respostas, completo, nComentarios, ... }
 // acessibilidadePrivado/{email}/diario/{id}/comentarios/{c} = { autor, autorNome, papel, respostas, criadoEm }
 // (o aluno nunca lê acessibilidadePrivado)
+import { lerArea } from "./area.js";
 import { db, esc, $, toast, confirmar, modal, traduzirErro, iniciais, dataBR, semestreDe, chaveTexto, dataCurta, diaDeAula, rotuloDias, textoHorario } from "./common.js";
 import { resumoDiario, medalhasDiario, medalhaHTML } from "./conquistas.js";
 import { relatorioAluno } from "./admin-relatorio-aluno.js";
@@ -38,7 +39,7 @@ export async function carregarDiario() {
   box.innerHTML = `<p class="pequeno">Carregando…</p>`;
   try {
     const q = ehInclusao() ? query(collection(db, "acessibilidade"), where("auxiliares", "array-contains", ctx.eu.email)) : collection(db, "acessibilidade");
-    alunos = (await getDocs(q)).docs.map(d => ({ email: d.id, ...d.data() })).filter(a => a.ativo !== false)
+    alunos = (await lerArea(q)).docs.map(d => ({ email: d.id, ...d.data() })).filter(a => a.ativo !== false)
       .sort((a, b) => (a.nome || a.email).localeCompare(b.nome || b.email, "pt-BR"));
   } catch (e) { box.innerHTML = `<p class="erro-texto">${esc(traduzirErro(e))}</p>`; return; }
   if (!alunos.length) {
@@ -76,7 +77,7 @@ async function abrirAluno(email) {
   $("#diarioPainel").innerHTML = `<div class="card"><p class="pequeno">Carregando o diário…</p></div>`;
   try {
     const [rs, ps, al, cs, ts] = await Promise.all([getDocs(colDiario(email)), listarPlanos().catch(() => []), ctx.alunosDasTurmas().catch(() => []), listarCursos().catch(() => []),
-      getDocs(collection(db, "turmas")).then(x => x.docs.map(d => ({ id: d.id, ...d.data() }))).catch(() => [])]);
+      lerArea(collection(db, "turmas")).then(x => x.docs.map(d => ({ id: d.id, ...d.data() }))).catch(() => [])]);
     registros = rs.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.data.localeCompare(a.data) || String(a.autor).localeCompare(String(b.autor)));
     planos = ps; turmasAluno = al.filter(x => x.email === email);
     const cursoIds = new Set(ts.filter(t => turmasAluno.some(x => x.turmaId === t.id)).map(t => t.cursoId).filter(Boolean));

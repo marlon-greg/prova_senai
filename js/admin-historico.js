@@ -1,6 +1,7 @@
 // Painel → aba "Provas adaptadas": histórico de todas as adaptações, por aluno e por prova.
 // Auxiliar de inclusão: só os alunos dela. Professor e admin: todos.
 // Fontes: acessibilidade/{email}/questoes (o que está aplicado hoje) e acessibilidadePrivado/{email}/historico (cada escolha feita).
+import { lerArea } from "./area.js";
 import { db, esc, $, traduzirErro, iniciais, dataBR, chaveTexto } from "./common.js";
 import { ic } from "./icones.js";
 import { vazio, pl } from "./ui.js";
@@ -18,8 +19,8 @@ export async function carregarHistorico() {
   const box = $("#hLista"); box.innerHTML = `<p class="pequeno">Carregando…</p>`;
   try {
     const inc = ctx.eu.papel === "inclusao";
-    const [as, ps, al] = await Promise.all([getDocs(inc ? query(collection(db, "acessibilidade"), where("auxiliares", "array-contains", ctx.eu.email)) : collection(db, "acessibilidade")),
-      getDocs(collection(db, "provas")).catch(() => null), ctx.alunosDasTurmas().catch(() => [])]);
+    const [as, ps, al] = await Promise.all([lerArea(inc ? query(collection(db, "acessibilidade"), where("auxiliares", "array-contains", ctx.eu.email)) : collection(db, "acessibilidade")),
+      lerArea(collection(db, "provas")).catch(() => null), ctx.alunosDasTurmas().catch(() => [])]);
     provas = Object.fromEntries((ps?.docs || []).map(d => [d.id, { id: d.id, ...d.data() }]));
     dados = await Promise.all(as.docs.map(async d => {
       const email = d.id, a = d.data();

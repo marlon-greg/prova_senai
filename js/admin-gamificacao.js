@@ -1,5 +1,6 @@
 // Painel → aba "Gamificação" (admin): liga e desliga cada parte, e abre a simulação "ver como aluno".
 // Painel → aba "Retorno dos alunos" (professor/admin): apontamentos nas questões e sugestões para o sistema.
+import { lerArea } from "./area.js";
 import { db, esc, $, toast, confirmar, traduzirErro, dataBR, GAMI_PADRAO, lerGamificacao, rotuloSemestre, dataCurta } from "./common.js";
 import { CONQUISTAS_PADRAO, REGRAS, CAMPOS_DIARIO, ALIASES, normalizarConquista, completarComNovas } from "./conquistas.js";
 import { desenharResumoRecompensas } from "./aluno-recompensas.js";
@@ -9,7 +10,7 @@ import { listarPlanos } from "./admin-org.js";
 import { menuHTML, itemMenu, vazio, collapsible, chips, tarefa, drawer, drawerForm, pl, seta } from "./ui.js";
 import { ic } from "./icones.js";
 import { botaoExportarHTML, ligarBotaoExportar } from "./exportar.js";
-import { iniciarRevisoes, lerRevisoes, desenharListaRevisoes, analisarPendentes } from "./admin-revisoes.js?v=20261116c";
+import { iniciarRevisoes, lerRevisoes, desenharListaRevisoes, analisarPendentes } from "./admin-revisoes.js?v=20261217a";
 import { respostaPronta } from "./sugestoes-prontas.js?v=20261116a";
 import { collection, doc, getDoc, getDocs, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
@@ -53,7 +54,7 @@ let itensRet = { ap: [], sg: [] }, gruposRev = new Map(), iaRodou = false;
 export async function carregarRetorno() {
   $("#retLista").innerHTML = `<p class="pequeno">Carregando…</p>`;
   try {
-    const [a, s] = await Promise.all([getDocs(collection(db, "apontamentos")), getDocs(collection(db, "sugestoesSistema"))]);
+    const [a, s] = await Promise.all([lerArea(collection(db, "apontamentos")), getDocs(collection(db, "sugestoesSistema"))]);
     const ord = l => l.sort((x, y) => (y.criadoEm?.seconds || 0) - (x.criadoEm?.seconds || 0));
     itensRet = { ap: ord(a.docs.map(d => ({ id: d.id, col: "apontamentos", ...d.data() }))), sg: ord(s.docs.map(d => ({ id: d.id, col: "sugestoesSistema", ...d.data() }))) };
     gruposRev = await lerRevisoes();

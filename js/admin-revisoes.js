@@ -5,6 +5,7 @@
 //  3. lista de quem ERROU esta questão em qualquer prova (não só quem reportou), com a sugestão aluno por aluno;
 //  4. a decisão do professor vale para todos os marcados: grava a correção (ponto cheio) na tentativa de cada um,
 //     atualiza a nota que o aluno vê e responde todos os apontamentos da questão. Dá para desfazer.
+import { lerArea } from "./area.js";
 import { db, esc, toast, confirmar, traduzirErro, dataBR, corrigir, contaAcerto, bancoDaQuestao, letra } from "./common.js";
 import { analisarApontamentoIA } from "./ia.js?v=20261116b";
 import { drawer, collapsible, vazio, pl } from "./ui.js";
@@ -24,7 +25,7 @@ const ts = x => x?.seconds || 0;
 // ---------- leitura ----------
 // grupos por questão: { qid, aps: [apontamentos], rev: revisoesQuestoes/{qid} | null, pendente }
 export async function lerRevisoes() {
-  const [a, r] = await Promise.all([getDocs(collection(db, "apontamentos")), getDocs(collection(db, "revisoesQuestoes")).catch(() => null)]);
+  const [a, r] = await Promise.all([lerArea(collection(db, "apontamentos")), getDocs(collection(db, "revisoesQuestoes")).catch(() => null)]);
   const revs = {}; r?.forEach(d => revs[d.id] = d.data());
   const grupos = new Map();
   a.forEach(d => {

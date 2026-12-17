@@ -1,4 +1,5 @@
 // Painel do professor: provas, bancos (import JSON), resultados/correção, equipe, configuração.
+import { lerArea, emTeste, trocarArea, marcaTeste, turmaEhTeste } from "./area.js";
 import { db, auth, entrar, sair, aoMudarLogin, identificar, corrigir, esc, $, toast, dataBR, letra, SUPER_ADMIN, limparTema, apagarTentativaTeste,
          confirmar, modal, traduzirErro, iniciais, temaDe, ordenarTemas, chaveNome, placar, idsConsulta, bancosDaProva, temasDoBanco,
          rotuloDias, nomeTurma, HORARIO_PADRAO, textoHorario, DIAS_SEMANA_LONGO,
@@ -17,11 +18,11 @@ import { iniciarDiario, carregarDiario } from "./admin-diario.js";
 import { iniciarCriterios, carregarCriterios } from "./admin-criterios.js?v=20261116a";
 import { ligarAjuda } from "./ajuda.js";
 import { iniciarRelatorios, carregarRelatorios } from "./admin-relatorios.js";
-import { iniciarGamificacao, carregarGamificacao, carregarRetorno } from "./admin-gamificacao.js?v=20261126a";
-import { lerRevisoes, revisoesDaProva, faixaRevisoesHTML, avisoQuestaoHTML, abrirRevisao } from "./admin-revisoes.js?v=20261211a";
+import { iniciarGamificacao, carregarGamificacao, carregarRetorno } from "./admin-gamificacao.js?v=20261217a";
+import { lerRevisoes, revisoesDaProva, faixaRevisoesHTML, avisoQuestaoHTML, abrirRevisao } from "./admin-revisoes.js?v=20261217a";
 import { mesclarQuestao } from "./acessibilidade.js";
 import { temFormato, textoResposta, textoChave, FORMATOS } from "./formatos-ui.js";
-import { iniciarAcessibilidade, carregarAcessibilidade, prepararNovo as prepararNovoAcess, abrirDepois } from "./admin-acess.js?v=20261118f";
+import { iniciarAcessibilidade, carregarAcessibilidade, prepararNovo as prepararNovoAcess, abrirDepois } from "./admin-acess.js?v=20261217a";
 import { iniciarHistorico, carregarHistorico } from "./admin-historico.js";
 import { exportarExcel, exportarPDF } from "./exportar-turmas.js?v=20261110b";
 import { tarefa, ligarMenuLateral } from "./ui.js";
@@ -31,7 +32,7 @@ import { textoRespostaSql, tarefasDe, questaoDaTentativa } from "../servidor/sql
 import { textoRespostaWeb } from "../servidor/web-correcao.js?v=20261125a";
 import { textoRespostaDiagrama, textoGabaritoDiagrama, validarQuestaoDiagrama, NOMES_DIAGRAMA } from "../servidor/diagrama-correcao.js?v=20261126a";
 import { HUMOR } from "./diario-perguntas.js";
-import { iniciarNotas, ligarNotas, carregarNotas } from "./admin-notas.js?v=20261208a";
+import { iniciarNotas, ligarNotas, carregarNotas } from "./admin-notas.js?v=20261217a";
 import { abrirConferencia } from "./admin-conferir.js?v=20261208a";
 import { notaAjustada, ocorrenciasAtivas, MOTIVOS, textoAjuste, quando } from "./ocorrencias.js";
 import { enviarAviso, chipAviso, registrarOcorrencia, cancelarOcorrencia, ocorrenciasProfessorHTML } from "./admin-ocorrencias.js?v=20261211a";
@@ -58,7 +59,7 @@ const podeCuidar = () => podeEditar() || ehInclusao();
 let urlCorretorCfg = "", horarioCfg = HORARIO_PADRAO, minimoTopico = 50;   // minimoTopico: meta de questões por tópico (config/geral.minimoPorTopico)
 const contaNoMinimo = q => q.revisao !== "pendente";
 // turma de TESTE (ambiente de teste ou nome começando com "TESTE"/"🧪"): nela caem também as questões "a revisar"
-const ehTurmaTeste = id => { const t = turmasCache.find(x => x.id === id); return !!t && (t.teste === true || /^\s*(🧪\s*)?teste\b/i.test(t.nome || "")); };   // questão "a revisar" (escrita pela IA, ainda não aprovada) não conta   // servidor de correção/adaptação (config/geral.urlCorretor)
+const ehTurmaTeste = id => turmaEhTeste(turmasCache.find(x => x.id === id));   // questão "a revisar" (escrita pela IA, ainda não aprovada) não conta   // servidor de correção/adaptação (config/geral.urlCorretor)
 // o DIÁRIO da auxiliar mudou para o sistema de aulas (mesmos dados): aqui ela só faz o relatório de cada somativa (Resultados)
 const ABAS_INCLUSAO = ["resultados", "acessibilidade", "historico"];
 const URL_AULAS = "https://aulassenai.netlify.app/";
@@ -105,6 +106,11 @@ aoMudarLogin(async user => {
     b.onclick = () => abrirAba(b.dataset.aba);
     b.classList.toggle("oculto", (ehInclusao() && !ABAS_INCLUSAO.includes(b.dataset.aba)) || (["diario", "historico"].includes(b.dataset.aba) && !podeCuidar()) || (b.dataset.aba === "gamificacao" && !ehAdmin()) || (b.dataset.aba === "notas" && !podeEditar()) || (["retorno", "relatorios"].includes(b.dataset.aba) && !podeEditar()));
   });
+  if (emTeste) {   // dentro da área só ficam as telas que trabalham com os dados de teste
+    document.querySelectorAll("[data-aba]").forEach(b => { if (ABAS_FORA_DO_TESTE.includes(b.dataset.aba)) b.classList.add("oculto"); });
+    $(".painel-coluna").insertAdjacentHTML("afterbegin", `<div class="faixa-area-teste" role="status"><span>🧪 <b>Área de testes</b>: tudo aqui é fictício. Os dados reais estão fora desta área.</span><button type="button" class="leve mini" id="btnSairTeste">Voltar aos dados reais</button></div>`);
+    $("#btnSairTeste").onclick = () => trocarArea(false);
+  }
   ligarMenuLateral($(".menu-lateral"));
   document.body.classList.toggle("papel-inclusao", ehInclusao());
   abrirAba(ehInclusao() ? "resultados" : "provas");
@@ -120,6 +126,7 @@ function pintarUsuario(user, id) {
 }
 function trocar(id) { ["telaLogin", "telaPainel", "telaAviso"].forEach(t => $("#" + t).classList.toggle("oculto", t !== id)); }
 let abaAtual = "provas";
+const ABAS_FORA_DO_TESTE = ["organizacao", "retorno", "gamificacao", "meumascote", "itens", "equipe", "config"];
 // cada aba declara o título, o ícone do menu e a ação primária do cabeçalho (o botão já existe em admin.html, com o mesmo id; a ajuda vem de ajuda.js)
 const ABAS = {
   organizacao: { titulo: "Organização", icone: "org", primaria: { id: "orgNovo", rotulo: "Matéria / plano de ensino", icone: "plus" } },
@@ -137,7 +144,7 @@ const ABAS = {
   gamificacao: { titulo: "Gamificação", icone: "gami" },
   meumascote: { titulo: "Meu mascote", icone: "mascote" },
   itens: { titulo: "Itens e estampas", icone: "itens", primaria: { id: "btnNovoItem", rotulo: "Novo item", icone: "plus" } },
-  simulacao: { titulo: "Simulação", icone: "simulacao" },
+  simulacao: { titulo: "Área de testes", icone: "simulacao" },
   equipe: { titulo: "Equipe", icone: "equipe", primaria: { id: "btnNovoMembro", rotulo: "Novo membro", icone: "plus" } },
   config: { titulo: "Configuração", icone: "config" }
 };
@@ -200,13 +207,17 @@ async function estadoAmbiente() {
 }
 async function carregarSimulacao() {
   const tem = await estadoAmbiente();
+  $("#simEntrar").textContent = emTeste ? "Voltar aos dados reais" : "Entrar na Área de testes";
+  $("#simEntrar").onclick = () => trocarArea(!emTeste);
+  $("#simEquipe").classList.toggle("oculto", !emTeste);
+  if (emTeste) listarTestesEquipe().catch(e => { $("#simEquipeLista").textContent = traduzirErro(e); });
   $("#simAmbCriar").disabled = !podeEditar();
   $("#simAmbCriar").onclick = async () => {
     const recriar = await existeAmbiente();
     if (!(await confirmar(recriar ? "Recriar o ambiente de teste?\n\nOs dados de teste voltam ao começo (o que você mudou neles é desfeito). Nada de turma ou aluno real é tocado." : "Criar o ambiente de teste?\n\nSerão criados uma turma, 8 alunos fictícios, um banco, 3 provas, respostas, notas, diário e status, todos com 🧪 TESTE no nome.", { titulo: "Ambiente de teste", ok: recriar ? "Recriar" : "Criar" }))) return;
     const tf = tarefa({ titulo: recriar ? "Recriando o ambiente de teste" : "Criando o ambiente de teste", icone: "🏗", estimativaSeg: 15 });
     try { if (recriar) await apagarAmbiente({ progresso: t => tf.texto(t) }); const r = await criarAmbiente({ eu, progresso: t => tf.texto(t) });
-      tf.fim(`${r.alunos} alunos, ${r.provas} provas e ${r.questoes} questões`); toast("🏗 Ambiente de teste pronto! Veja em Provas, Resultados, Turmas, Acessibilidade e Diário.", "ok"); }
+      tf.fim(`${r.alunos} alunos, ${r.provas} provas e ${r.questoes} questões`); toast(emTeste ? "🏗 Ambiente de teste pronto!" : "🏗 Ambiente de teste pronto! Toque em Entrar na Área de testes para ver.", "ok"); }
     catch (e) { tf.erro(traduzirErro(e)); toast(traduzirErro(e) + " (as regras novas do Firestore já foram publicadas?)", "erro"); }
     estadoAmbiente(); carregarSimulacao();
   };
@@ -224,6 +235,19 @@ async function carregarSimulacao() {
   $("#simTestar").disabled = !provas.length;
   $("#simTestar").onclick = () => { const p = $("#simProva").value, como = $("#simComo").value; if (!p) return toast("Escolha uma prova.", "erro");
     window.open(`index.html?teste=${encodeURIComponent(p)}${como ? `&como=${encodeURIComponent(como)}` : ""}`, "_blank"); };
+}
+
+// testes que a equipe fez ("Testar como aluno"), inclusive em somativas reais: ficam só aqui, nunca nos Resultados
+async function listarTestesEquipe() {
+  const box = $("#simEquipeLista"); box.textContent = "Carregando…";
+  const ts = (await getDocs(query(collection(db, "tentativas"), where("teste", "==", true)))).docs.map(d => ({ id: d.id, ...d.data() }));
+  const titulos = new Map((await Promise.all([...new Set(ts.map(t => t.provaId))].map(async id => [id, (await getDoc(doc(db, "provas", id)).catch(() => null))?.data()?.titulo]))));
+  box.innerHTML = ts.length ? `<ul class="lista-testes">${ts.map(t => `<li><span><b>${esc(titulos.get(t.provaId) || "Somativa excluída")}</b><br><span class="pequeno">${esc(t.nome || t.email || "")} · ${t.finalizadaEm ? "finalizada" : "em andamento"}</span></span><button type="button" class="discreto vermelho mini" data-excteste="${esc(t.id)}">Excluir</button></li>`).join("")}</ul>` : `<p class="pequeno">Nenhum teste feito pela equipe.</p>`;
+  box.querySelectorAll("[data-excteste]").forEach(b => b.onclick = async () => {
+    const t = ts.find(x => x.id === b.dataset.excteste);
+    if (!(await confirmar("Excluir este teste da equipe?", { titulo: "Excluir teste", ok: "Excluir", perigo: true }))) return;
+    try { await apagarTentativaTeste(t.uid, t.provaId); toast("Teste excluído.", "ok"); listarTestesEquipe(); } catch (e) { toast(traduzirErro(e), "erro"); }
+  });
 }
 
 // primeiro acesso do superadmin: cria config/geral (sem ele a regra dos alunos não funciona)
@@ -282,7 +306,7 @@ const temasMarcados = box => [...box.querySelectorAll("input[type=checkbox]:chec
 // ============================================================ TURMAS
 let turmasCache = [];
 async function listarTurmas() {
-  const s = await getDocs(collection(db, "turmas"));
+  const s = await lerArea(collection(db, "turmas"));
   turmasCache = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR"));
   return turmasCache;
 }
@@ -362,7 +386,7 @@ $("#btnSalvarTurma").onclick = async () => {
   if (dados.diasAula.length && turmaEditando && !(await confirmar(`Salvar as alterações na turma ${nome}? (${alunos.length} aluno(s) na lista)`, { titulo: "Salvar turma", ok: "Salvar" }))) return;
   try {
     if (turmaEditando) await updateDoc(doc(db, "turmas", turmaEditando), { ...dados, atualizadoEm: serverTimestamp(), atualizadoPor: eu.email });
-    else await addDoc(collection(db, "turmas"), { ...dados, criadoEm: serverTimestamp(), criadoPor: eu.email });
+    else await addDoc(collection(db, "turmas"), { ...dados, ...marcaTeste(), criadoEm: serverTimestamp(), criadoPor: eu.email });
   } catch (e) { return toast("Não foi possível salvar a turma. " + traduzirErro(e), "erro"); }
   toast(`Turma ${nome} salva com ${alunos.length} aluno(s)` + (nomesChave.length ? ` (${nomesChave.length} aguardando o 1º login).` : "."), "ok");
   limparFormTurma(); carregarTurmas();
@@ -373,7 +397,7 @@ let statusAlunos = new Map();   // e-mail -> status do dia (perfis)
 let provasPorTurma = {}, turmaSemMat = {};   // turmaId -> [{ id, titulo, liberada }]
 async function carregarTurmas() {
   await carregarVinculos();
-  const [, ps, pls, , st] = await Promise.all([listarTurmas(), getDocs(collection(db, "provas")).catch(() => null), listarPlanos().catch(() => []), listarBancos().catch(() => []), lerStatusAlunos().catch(() => new Map())]);
+  const [, ps, pls, , st] = await Promise.all([listarTurmas(), lerArea(collection(db, "provas")).catch(() => null), listarPlanos().catch(() => []), listarBancos().catch(() => []), lerStatusAlunos().catch(() => new Map())]);
   statusAlunos = st;
   provasPorTurma = {};
   ps?.forEach(d => { const p = d.data(); if (p.turmaId) (provasPorTurma[p.turmaId] ||= []).push({ id: d.id, ...p }); });
@@ -599,7 +623,7 @@ $("#btnEnviarMaterial").onclick = async () => {
 let bancosCache = [];
 let bancosDuplicados = [];   // bancos escondidos por serem cópia de outro (duplicadoDe)
 async function listarBancos() {
-  const s = await getDocs(collection(db, "bancos"));
+  const s = await lerArea(collection(db, "bancos"));
   bancosCache = []; bancosDuplicados = [];
   s.forEach(d => (d.data().duplicadoDe ? bancosDuplicados : bancosCache).push({ id: d.id, ...d.data(), materia: materiaCorrigida(d.data().materia), nome: String(d.data().nome || "").replace(/desenvolvimento web|programa[cç][aã]o web/gi, "Linguagem de Marcação") }));
   bancosCache.sort((a, b) => (b.criadoEm?.seconds || 0) - (a.criadoEm?.seconds || 0));
@@ -1530,7 +1554,7 @@ async function carregarProvas() {
   // redesenha bancos/temas mantendo as marcações do professor (a lista tem rolagem própria, não "pula" a tela)
   formNova.carregarTemas();
   formNova.opcoesMaterial(); formNova.opcoesMateria();
-  const s = await getDocs(collection(db, "provas"));
+  const s = await lerArea(collection(db, "provas"));
   provasCache = s.docs.map(d => ({ id: d.id, ...d.data() }));
   // filtros de semestre e matéria
   const preencherSel = (sel, primeira, valores, rot = v => v) => {
@@ -1550,10 +1574,9 @@ async function carregarProvas() {
   sel.value = [...sel.options].some(o => o.value === antes) ? antes : "";
   desenharProvas();
 }
-// ---------- PÁGINA SOMATIVAS: Turmas | Área de testes · Abas por turma | Tabela · busca ----------
+// ---------- PÁGINA SOMATIVAS: Abas por turma | Tabela · busca ----------
 // turma → matéria → provas. A recuperação fica recolhida na linha da somativa de origem.
-const sp = { area: "turmas", busca: "", turma: "", mat: "", sit: "", agrupar: "turma" };
-const ehProvaTeste = p => p.turmaTeste === true || ehTurmaTeste(p.turmaId);
+const sp = { busca: "", turma: "", mat: "", sit: "", agrupar: "turma" };
 const jaAplicada = p => !!(p.encerradaEm || p.resultadosLiberados || p.recuperacaoIds?.length);
 const plQ = (n, um, v) => `${n} ${n === 1 ? um : v}`;
 function qtdProvaTexto(p) {
@@ -1583,16 +1606,13 @@ function desenharProvas() {
   const box = $("#listaProvas");
   $("#aba-provas > .toolbar")?.classList.add("oculto");   // a busca e os filtros agora ficam dentro da lista
   if (!provasCache.length) { box.innerHTML = vazio({ e: "📝", texto: "Nenhuma somativa ainda.", acao: podeEditar() ? `<button type="button" data-nova-prova>+ Criar a primeira somativa</button>` : "" }); box.querySelector("[data-nova-prova]")?.addEventListener("click", abrirFormNovaProva); return; }
-  const nTeste = provasCache.filter(ehProvaTeste).length;
-  box.innerHTML = `<div class="sp-topo"><div class="visao-mini sp-area" role="group" aria-label="Turmas ou área de testes"><button type="button" data-area="turmas" class="${sp.area === "turmas" ? "ativo" : ""}">Turmas</button><button type="button" data-area="testes" class="${sp.area === "testes" ? "ativo" : ""}">Área de testes${nTeste ? ` (${nTeste})` : ""}</button></div>
+  box.innerHTML = `<div class="sp-topo">
       <div class="visao-mini" role="group" aria-label="Como mostrar as somativas"><button type="button" data-visao="abas" class="${visaoProvas === "abas" ? "ativo" : ""}">Abas</button><button type="button" data-visao="tabela" class="${visaoProvas === "tabela" ? "ativo" : ""}">Tabela</button></div></div>
-    ${sp.area === "testes" ? `<div class="aviso-box" style="margin:0 0 10px">🧪 <b>Área de testes</b>: provas da turma de teste/simulação. Nada aqui vale nota nem entra nos resultados das turmas.</div>` : ""}
     <div class="sp-filtros" id="spFiltros"></div><div id="spLista"></div>`;
-  box.querySelectorAll("[data-area]").forEach(b => b.onclick = () => { sp.area = b.dataset.area; sp.turma = ""; sp.mat = ""; turmaAba = null; materiaAba = ""; desenharProvas(); });
   box.querySelectorAll("[data-visao]").forEach(b => b.onclick = () => { visaoProvas = b.dataset.visao; salvarPreferencia({ visaoSomativas: visaoProvas }); desenharProvas(); });
   // busca (e, na tabela, os filtros) — desenhados uma vez; a lista redesenha sozinha
   const buscaHTML = `<label class="sp-busca">${ic("search", { size: 18 })}<input type="search" id="spBusca" placeholder="Pesquisar prova, turma ou matéria" value="${esc(sp.busca)}" aria-label="Pesquisar prova, turma ou matéria"></label>`;
-  const base = provasCache.filter(p => sp.area === "testes" ? ehProvaTeste(p) : !ehProvaTeste(p));
+  const base = provasCache;
   const nomeT = id => turmasCache.find(t => t.id === id)?.nome || "Sem turma";
   if (visaoProvas === "tabela") {
     const turmas = [...new Set(base.map(p => p.turmaId || ""))], mats = [...new Set(base.map(p => materiaDaProva(p, bancosCache) || "Sem matéria"))].sort((a, b) => a.localeCompare(b, "pt-BR"));
@@ -1613,7 +1633,7 @@ function desenharProvas() {
 function desenharListaProvas() {
   const box = $("#spLista"); if (!box) return;
   const busca = semAcento(sp.busca.trim()), nomeT = id => turmasCache.find(t => t.id === id)?.nome || "Sem turma";
-  const base = provasCache.filter(p => sp.area === "testes" ? ehProvaTeste(p) : !ehProvaTeste(p));
+  const base = provasCache;
   const ids = new Set(base.map(p => p.id)), filhasDe = new Map();
   base.forEach(p => { if (p.provaOrigemId && ids.has(p.provaOrigemId)) (filhasDe.get(p.provaOrigemId) || filhasDe.set(p.provaOrigemId, []).get(p.provaOrigemId)).push(p); });
   const matDe = p => materiaDaProva(p, bancosCache) || "Sem matéria";
@@ -1625,7 +1645,7 @@ function desenharListaProvas() {
     return `<button type="button" class="sp-rec${recAbertas.has(p.id) ? " aberto" : ""}" data-rec-de="${p.id}" aria-expanded="${recAbertas.has(p.id)}">${recAbertas.has(p.id) ? "▾" : "▸"} ${plQ(fs.length, "recuperação", "recuperações")} · ${plQ(n, "aluno", "alunos")}</button>`; };
   const linhaRec = r => `<div class="sp-linha sp-linha-rec"><div class="sp-info"><div class="sp-l1"><b>${esc(r.titulo)}</b><span class="chip warn">${plQ(r.alunosEmails?.length || 0, "aluno", "alunos")}</span>${chipsProva(r)}</div><div class="sp-l2">${esc(metaProva(r))}</div></div><div class="sp-acoes">${botoesProva(r)}</div></div>`;
   const recsDe = p => recAbertas.has(p.id) ? (filhasDe.get(p.id) || []).map(linhaRec).join("") : "";
-  if (!raiz.length) { box.innerHTML = vazio({ e: "🔎", texto: sp.area === "testes" ? "Nenhuma prova na área de testes." : "Nenhuma somativa com essa busca." }); return; }
+  if (!raiz.length) { box.innerHTML = vazio({ e: "🔎", texto: emTeste ? "Nenhuma somativa de teste com essa busca." : "Nenhuma somativa com essa busca." }); return; }
   if (visaoProvas === "tabela") {
     raiz = raiz.filter(p => (!sp.turma || (p.turmaId || "") === sp.turma) && (!sp.mat || matDe(p) === sp.mat) && (!sp.sit || (sp.sit === "liberada" ? p.liberada : sp.sit === "fechada" ? !p.liberada : p.resultadosLiberados)));
     if (sp.agrupar === "turma") raiz.sort((a, b) => nomeT(a.turmaId).localeCompare(nomeT(b.turmaId), "pt-BR") || matDe(a).localeCompare(matDe(b), "pt-BR"));
@@ -2688,7 +2708,7 @@ async function carregarBancos() {
   const cs = await Promise.all(bancosCache.map(b => questoesDoBanco(b.id).then(contarPorTema).catch(() => null)));
   bancosContagem = Object.fromEntries(bancosCache.map((b, i) => [b.id, cs[i]]));
   avisarDuplicados();
-  if (!provasCache.length) provasCache = (await getDocs(collection(db, "provas")).catch(() => null))?.docs.map(d => ({ id: d.id, ...d.data() })) || [];
+  if (!provasCache.length) provasCache = (await lerArea(collection(db, "provas")).catch(() => null))?.docs.map(d => ({ id: d.id, ...d.data() })) || [];
   const sel = (el, primeira, vals, rot = v => v) => { const a = el.value; el.innerHTML = `<option value="">${primeira}</option>` + vals.map(v => `<option value="${esc(v)}">${esc(rot(v))}</option>`).join(""); el.value = vals.includes(a) ? a : ""; };
   sel($("#fbSemestre"), "📅 Todos os semestres", [...new Set(bancosCache.map(semCursoDoBanco))].sort(), rotuloSemCurso);
   const mats = new Map(); bancosCache.forEach(b => mats.set(chaveTexto(b.materia) || "~", String(b.materia || "").trim() || "Sem matéria"));
@@ -3058,7 +3078,7 @@ let detalheId = null;         // tentativa aberta em "Ver"
 
 let provasRes = [];
 async function prepararResultados() {
-  const [s] = await Promise.all([getDocs(collection(db, "provas")), ehInclusao() ? null : listarTurmas().catch(() => null), listarBancos().catch(() => null)]);
+  const [s] = await Promise.all([lerArea(collection(db, "provas")), ehInclusao() ? null : listarTurmas().catch(() => null), listarBancos().catch(() => null)]);
   provasRes = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.criadoEm?.seconds || 0) - (a.criadoEm?.seconds || 0));
   const preencher = (el, primeira, vals, rot = v => v) => { const a = el.value; el.innerHTML = `<option value="">${primeira}</option>` + vals.map(v => `<option value="${esc(v)}">${esc(rot(v))}</option>`).join(""); el.value = vals.includes(a) ? a : ""; };
   preencher($("#rSemestre"), "Todos", [...new Set(provasRes.map(semestreDaProva))].sort().reverse(), rotuloSemestre);
@@ -3103,7 +3123,6 @@ const SITUACOES = [{ v: "", t: "Todos" }, { v: "finalizou", t: "Finalizou", e: "
 const chipsSituacao = chips($("#rSitChips"), SITUACOES, { aria: "Filtrar alunos por situação",
   aoMudar: v => { $("#rSituacao").value = v; $("#rSituacao").dispatchEvent(new Event("change")); } });
 $("#rProva").onchange = () => { pararAoVivo(); resDados = null; $("#resResumo").innerHTML = ""; $("#resTabela").innerHTML = ""; $("#resAcoes").classList.add("oculto"); if ($("#rAoVivo").checked) carregarResultados(); };
-$("#rTestes").onchange = () => { if (resDados) desenharResultados(); };
 $("#rAoVivo").onchange = () => { if ($("#rAoVivo").checked) carregarResultados(); else pararAoVivo(); };
 
 // cancela todos os listeners do "ao vivo"
@@ -3726,7 +3745,7 @@ function desenharResultados() {
   const nSit = { "": linhas.length, finalizou: fin.length, andamento: linhas.length - fin.length, revisar: linhas.filter(l => l.revisar).length, sinais: comSinal };
   SITUACOES.forEach(o => { o.t = o.t.split(" · ")[0] + (nSit[o.v] !== undefined ? ` · ${nSit[o.v]}` : ""); });
   chipsSituacao.definir($("#rSituacao").value);
-  const mostrarTestes = $("#rTestes").checked;
+  const mostrarTestes = emTeste;
   const vis = filtrarLinhas(linhas);
   const vis0 = vis;
   let html = linhas.length ? `<div class="card sem-padding">${!vis0.length ? vazio({ e: "🔎", texto: "Nenhum aluno com esse filtro." }) : tabelaHTML(vis0, "aluno")}</div>` : `<div class="card">${vazio({ e: "⏳", texto: "Nenhum aluno fez esta prova ainda." })}</div>`;

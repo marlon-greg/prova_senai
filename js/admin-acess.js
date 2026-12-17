@@ -2,6 +2,7 @@
 // Professor/admin: marca o aluno, vincula a auxiliar de inclusão, ajusta o visual e as regras da prova, descreve
 // as necessidades, sobe laudos e adapta as questões (manual ou pela IA). Auxiliar de inclusão: só os alunos
 // vinculados a ela — edita as adaptações, sobe laudos e deixa sugestões.
+import { lerArea } from "./area.js";
 import { db, esc, $, toast, confirmar, modal, traduzirErro, dataBR, iniciais, temaDe, letra, sortearQuestoes, bancoDaQuestao, questoesDisponiveis, cotaDaProva } from "./common.js";
 import { drawer, chips, vazio } from "./ui.js";
 import { ic } from "./icones.js";
@@ -46,7 +47,7 @@ export async function carregarAcessibilidade() {
   $("#btnAcessNovo").classList.toggle("oculto", !ctx.podeEditar());
   try {
     const q = ehInclusao() ? query(collection(db, "acessibilidade"), where("auxiliares", "array-contains", ctx.eu.email)) : collection(db, "acessibilidade");
-    const s = await getDocs(q);
+    const s = await lerArea(q);
     lista = s.docs.map(d => ({ email: d.id, ...d.data() })).sort((a, b) => (a.nome || a.email).localeCompare(b.nome || b.email, "pt-BR"));
   } catch (e) { box.innerHTML = `<p class="erro-texto">Não foi possível ler a lista. ${esc(traduzirErro(e))} (Publique o firestore.rules atualizado.)</p>`; return; }
   // turma(s) de cada aluno, para o filtro
@@ -130,7 +131,7 @@ async function abrirAluno(email, rolar = true) {
   const [d, p, equipe, todasProvas, alunosT] = await Promise.all([
     getDoc(doc(db, "acessibilidade", email)), getDoc(doc(db, "acessibilidadePrivado", email)).catch(() => null),
     ctx.podeEditar() ? getDocs(collection(db, "equipe")).then(s => s.docs.map(x => ({ email: x.id, ...x.data() }))).catch(() => []) : [],
-    getDocs(collection(db, "provas")).then(s => s.docs.map(x => ({ id: x.id, ...x.data() }))).catch(() => []),
+    lerArea(collection(db, "provas")).then(s => s.docs.map(x => ({ id: x.id, ...x.data() }))).catch(() => []),
     ctx.alunosDasTurmas().catch(() => [])
   ]);
   // só as provas da(s) turma(s) deste aluno: prova de outra turma não aparece aqui (nem para o aluno)
