@@ -62,3 +62,26 @@ Capturas: `.ui-capturas/antes` e `.ui-capturas/depois` (locais, fora do Git).
 - [ ] Data dd/mm/aaaa e nota no mesmo formato
 - [ ] Cabeçalho, menu lateral, toasts e badges iguais (depende do sistema de aulas)
 - [ ] Links entre os sistemas com o mesmo visual
+
+## Segunda rodada: largura, janelas e affordance
+Medido em 1440, 1280, 1024, 768 e 375px, com o "Novo projeto" em 4, 6 e 8 áreas (nomes longos).
+Antes: abas rolando no modal, menu rolando no tablet, chips rolando no celular, página estourando em Notas (375) e selects cortados. Depois: nenhuma rolagem lateral nem corte; sobram 3 selects de nome longo, com o texto inteiro na dica.
+Capturas: `.ui-capturas/largura-antes` e `.ui-capturas/largura-depois`.
+
+| Tela | Elemento | Antes | Depois |
+|---|---|---|---|
+| Todas | botão `.discreto` (Sair, Limpar filtros, Dividir, Voltar ao padrão) | texto cinza sem borda | borda leve e texto escuro |
+| Todas | botão `.perigo` (Excluir, Remover) | texto vermelho solto | borda vermelha clara |
+| Todas | botão só com ícone (⋯, ×) | sem forma | borda leve |
+| Frases | links | sem sublinhado | sublinhado |
+| Somativas | "Abrir" / "Encerrar" / "Alunos" | substantivo ou verbo sem objeto | "Liberar prova" / "Encerrar prova" / "Ver alunos", no rodapé do cartão |
+| Projetos | cartão | ações soltas à direita | anatomia `.cartao`, "Abrir projeto" no rodapé |
+| Projetos | "GitHub ↗", "Relatos (n)" | substantivo | "Abrir GitHub ↗", "Ver relatos (n)" |
+| Nova somativa | − / + | sem fundo | fundo de botão |
+| brModelo | 100% | sem borda | com borda |
+| Início da prova | chips informativos | pareciam botões | badge sem borda |
+
+Não mudou: ícones da barra do editor de código (imitam um IDE); clique na linha de conquista (há botão "Editar" ao lado).
+O card "Professores" do exemplo é do sistema de aulas, corrigido lá pela outra sessão.
+
+Não verificado: telas sem dados no teste (prova em andamento, resultados preenchidos, bancadas com exercício real) e Enter/Espaço botão a botão (são `<button>` e `<a>` nativos).

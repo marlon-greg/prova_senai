@@ -665,7 +665,7 @@ function formProvaHTML(f) {
   </fieldset>
   <div class="grade">
     <div><label for="${f}Codigo">Código de acesso (opcional)</label>
-      <div class="linha" style="flex-wrap:nowrap"><input type="text" id="${f}Codigo" placeholder="sem código" autocomplete="off" spellcheck="false" style="text-transform:uppercase"><button type="button" class="leve mini" id="${f}GerarCodigo" style="flex:0 0 auto;min-width:0">Gerar</button></div>
+      <div class="campo-botao"><input type="text" id="${f}Codigo" placeholder="sem código" autocomplete="off" spellcheck="false" style="text-transform:uppercase"><button type="button" class="leve mini" id="${f}GerarCodigo" style="flex:0 0 auto;min-width:0">Gerar</button></div>
       <p class="pequeno" style="margin:4px 0 0">O aluno digita o código antes de começar. Informe na sala.</p></div>
   </div>
   <div class="grade">
@@ -1573,11 +1573,11 @@ function botoesProva(p) {
     + itemMenu({ i: "simulacao", t: "Testar como aluno", attrs: `data-testar="${p.id}"` })
     + itemMenu({ i: "refresh", t: "Excluir meu teste", attrs: `data-apagarteste="${p.id}"` })
     + (podeNaProva(p) && ehAdmin() ? "<hr>" + itemMenu({ i: "trash", t: "Excluir somativa", perigo: true, attrs: `data-del="${p.id}"` }) : "");
-  return (podeNaProva(p) ? `<button class="${p.liberada ? "leve" : "ok"} mini" data-tg="liberada" data-id="${p.id}" title="${p.liberada ? "Ninguém mais começa nem continua" : jaAplicada(p) ? "Abre de novo para quem ainda não fez; quem já terminou não refaz" : "Os alunos da turma passam a ver e podem começar"}">${p.liberada ? "Encerrar" : jaAplicada(p) ? "Reabrir" : "Abrir"}</button>` : "")
+  return (podeNaProva(p) ? `<button class="${p.liberada ? "leve" : "ok"} mini" data-tg="liberada" data-id="${p.id}" title="${p.liberada ? "Ninguém mais começa nem continua" : jaAplicada(p) ? "Abre de novo para quem ainda não fez; quem já terminou não refaz" : "Os alunos da turma passam a ver e podem começar"}">${p.liberada ? "Encerrar prova" : jaAplicada(p) ? "Reabrir prova" : "Liberar prova"}</button>` : "")
     + (podeNaProva(p) && !p.recuperacao && !p.liberada ? `<button class="leve mini" data-recuperacao="${p.id}" title="Somativa de recuperação para quem tirou abaixo de ${NOTA_RECUPERACAO}">${p.recuperacaoIds?.length ? "Gerar outra recuperação" : "Gerar recuperação"}</button>` : "")
     + (p.recuperacao ? `<button class="leve mini" data-temasal="${p.id}" title="Os temas que cada aluno recebe nesta recuperação">Temas por aluno</button>` : "")
     + (podeNaProva(p) && p.recuperacao ? `<button class="leve mini" data-notafinal="${p.id}">Nota final</button>` : "")
-    + (outroDono(p.turmaId, materiaDaProva(p, bancosCache), eu) ? `<span class="chip off" title="Matéria de outro professor nesta turma">só visualizar</span>` : `<button class="leve mini" data-alunos="${p.id}">Alunos</button>`) + menuHTML({ aria: `Mais ações: ${p.titulo}`, itensHTML: itens });
+    + (outroDono(p.turmaId, materiaDaProva(p, bancosCache), eu) ? `<span class="chip off" title="Matéria de outro professor nesta turma">só visualizar</span>` : `<button class="leve mini" data-alunos="${p.id}">Ver alunos</button>`) + menuHTML({ aria: `Mais ações: ${p.titulo}`, itensHTML: itens });
 }
 function desenharProvas() {
   const box = $("#listaProvas");

@@ -388,7 +388,7 @@ const ESTILOS = `
 .bweb input:focus,.bweb textarea:focus{box-shadow:none;outline:none}
 .bweb ol,.bweb ul{margin:0;padding:0}
 .bweb code{font-family:var(--bw-mono);font-size:.92em;background:#eef1f7;border-radius:4px;padding:0 4px;color:#3f4c63}
-.bweb-topo{flex:none;display:flex;align-items:center;gap:8px;height:38px;padding:0 8px 0 12px;background:var(--bw-marinho);color:#c9d3e6;border-bottom:1px solid #0b1428}
+.bweb-topo{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:38px;padding:4px 8px 4px 12px;background:var(--bw-marinho);color:#c9d3e6;border-bottom:1px solid #0b1428}
 .bweb-topo .tit{font-weight:600;color:#fff;font-family:var(--fonte-titulo,"Poppins","Segoe UI",sans-serif);font-size:13px}
 .bweb-topo .sub{font-size:12px;color:#9fb0d4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bweb-topo .esp{flex:1}
@@ -408,7 +408,7 @@ const ESTILOS = `
 .bweb .bweb-ic:hover:not(:disabled){background:#e1e7f2}
 .bweb-lado-corpo{flex:1;overflow:auto;min-height:0;padding:0 0 12px}
 .bweb-centro{flex:1;display:flex;flex-direction:column;min-width:260px;min-height:0}
-.bweb-abas{flex:none;display:flex;height:35px;background:#eef1f7;border-bottom:1px solid var(--bw-borda);overflow-x:auto;overflow-y:hidden}
+.bweb-abas{flex:none;display:flex;flex-wrap:wrap;min-height:35px;background:#eef1f7;border-bottom:1px solid var(--bw-borda)}
 .bweb .bweb-aba{height:35px;padding:0 6px 0 12px;border-right:1px solid var(--bw-borda);color:#5d6b82;font-size:12.5px;background:#eef1f7}
 .bweb .bweb-aba:hover{background:#f6f8fc}
 .bweb .bweb-aba[aria-selected="true"]{background:#fff;color:var(--bw-texto);box-shadow:inset 0 2px 0 var(--bw-marinho2)}
@@ -471,7 +471,7 @@ const ESTILOS = `
 .bweb-div-h:hover,.bweb-div-v:hover,.bweb-div-h.ativo,.bweb-div-v.ativo{background:#9fb0d4}
 .bweb-painel{flex:0 0 var(--bw-painel);display:flex;flex-direction:column;min-height:34px;background:#fff}
 .bweb-painel.fechado{flex-basis:34px}
-.bweb-painel-abas{flex:none;display:flex;align-items:center;gap:2px;height:34px;padding:0 6px 0 8px;border-bottom:1px solid var(--bw-borda2)}
+.bweb-painel-abas{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:2px;min-height:34px;padding:0 6px 0 8px;border-bottom:1px solid var(--bw-borda2)}
 .bweb .bweb-pa{height:33px;padding:0 9px;font-size:11px;font-weight:600;letter-spacing:.05em;color:#7f8db0;text-transform:uppercase;border-bottom:1px solid transparent}
 .bweb .bweb-pa:hover{color:var(--bw-texto)}
 .bweb .bweb-pa[aria-selected="true"]{color:var(--bw-texto);border-bottom-color:var(--bw-marinho2)}
@@ -490,7 +490,7 @@ const ESTILOS = `
 .bweb .bweb-chip[aria-pressed="true"]{background:var(--bw-marinho2);color:#fff}
 .bweb-chip .q{margin-left:auto;font-size:10.5px;opacity:.7}
 .bweb-banco-dir{display:flex;flex-direction:column;min-height:0;min-width:0}
-.bweb-banco-info{flex:none;padding:5px 10px;font-size:11.5px;color:#7f8db0;border-bottom:1px solid var(--bw-borda2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bweb-banco-info{flex:none;padding:5px 10px;font-size:11.5px;color:#7f8db0;border-bottom:1px solid var(--bw-borda2);overflow-wrap:anywhere}
 .bweb-banco-info b{color:#8a5600}
 .bweb-blocos{flex:1;overflow:auto;padding:2px 10px 10px}
 .bweb-grupo{margin-top:6px}

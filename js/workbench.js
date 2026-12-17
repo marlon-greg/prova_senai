@@ -2300,7 +2300,7 @@ const CSS = `
 .bsql-ic-pk{color:#c69500}.bsql-ic-fk{color:#1f6feb}.bsql-ic-col{color:#8c959f;font-size:9px}
 .bsql-vaz{padding:1px 4px 1px 28px;color:#8c959f;font-style:italic}
 .bsql-principal{display:flex;flex-direction:column;min-width:0;min-height:0}
-.bsql-abas{display:flex;gap:2px;padding:4px 6px 0;background:var(--bsql-cab);border-bottom:1px solid var(--bsql-borda);overflow-x:auto;flex:none}
+.bsql-abas{display:flex;gap:2px;padding:4px 6px 0;background:var(--bsql-cab);border-bottom:1px solid var(--bsql-borda);flex-wrap:wrap;flex:none}
 .bsql-aba{height:27px;padding:0 12px;border:1px solid var(--bsql-borda);border-bottom:none;border-radius:5px 5px 0 0;background:#e8e9ec;cursor:pointer;white-space:nowrap;margin-bottom:-1px}
 .bsql-aba[aria-selected="true"]{background:#fff;border-top:2px solid #1f6feb;font-weight:600}
 .bsql-aba:focus-visible{outline:2px solid #1f6feb;outline-offset:-2px}

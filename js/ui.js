@@ -438,10 +438,32 @@ export function ligarMenuLateral(nav) {
   if (nav.dataset.ligado) return;
   nav.dataset.ligado = "1";
   ligarRecolherMenu(nav);
+  // telas estreitas: "Menu" abre e fecha a grade de seções
+  const bm = nav.querySelector("#btnMenu");
+  if (bm) {
+    const abre = sim => { nav.classList.toggle("aberto", sim); bm.setAttribute("aria-expanded", String(sim)); };
+    bm.addEventListener("click", () => abre(!nav.classList.contains("aberto")));
+    nav.addEventListener("click", e => { if (e.target.closest("[data-aba], a")) abre(false); });
+    nav.addEventListener("keydown", e => { if (e.key === "Escape") { abre(false); bm.focus(); } });
+  }
   // há itens abaixo: só uma sombra em cima de "Recolher menu" (um botão flutuante tampava os itens)
   const ver = () => nav.classList.toggle("tem-mais", nav.scrollHeight - nav.clientHeight - nav.scrollTop > 4);
   nav.addEventListener("scroll", ver, { passive: true });
   new ResizeObserver(ver).observe(nav);
   document.fonts?.ready.then(ver);
   ver();
+}
+
+// ---------- largura: tabela larga avisa que há mais; select cortado mostra o texto inteiro na dica ----------
+if (typeof document !== "undefined") {
+  let pedido = 0;
+  const ver = () => { pedido = 0;
+    document.querySelectorAll(".tabela, .tabela-rolagem, .comp-wrap, .nt-rolagem, .dreq-rolagem").forEach(t => t.classList.toggle("tem-lado", t.scrollWidth - t.clientWidth - t.scrollLeft > 2));
+    document.querySelectorAll("select").forEach(x => { const txt = x.selectedOptions[0]?.textContent.trim() || ""; if (x.title !== txt && (!x.title || x.dataset.dica)) { x.title = txt; x.dataset.dica = "1"; } });
+  };
+  const agendar = () => { pedido ||= requestAnimationFrame(ver); };
+  new MutationObserver(agendar).observe(document.documentElement, { childList: true, subtree: true });
+  ["resize", "change"].forEach(e => addEventListener(e, agendar, true));
+  addEventListener("scroll", agendar, { capture: true, passive: true });
+  agendar();
 }

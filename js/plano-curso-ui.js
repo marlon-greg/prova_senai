@@ -24,7 +24,7 @@ export function htmlEditorTopicos(f) {
       </select></div>
       <div id="${f}PcAvBox"><label for="${f}PcAv">Avaliação do plano de ensino</label><select id="${f}PcAv"></select></div>
       <div><label for="${f}PcInstrumento">Por qual meio</label><select id="${f}PcInstrumento">
-        <option value="escrita">Prova escrita (alternativas + dissertativas)</option>
+        <option value="escrita">Prova escrita</option>
         <option value="seminario">Seminário (apresentação oral)</option>
       </select></div>
     </div>

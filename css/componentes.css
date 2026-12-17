@@ -10,7 +10,7 @@ button:where(:hover), .btn:where(:hover) { background:var(--acao-hover); }
 button:where(:active) { transform:translateY(1px); }
 button:disabled { opacity:.5; cursor:not-allowed; transform:none; pointer-events:auto; }
 button[aria-busy=true] { cursor:progress; }
-button:not([class]), :is(button, a):is(.btn, .primario, .ok, .leve, .discreto, .perigo, .icone, .grande, .mini, .botao-link) { display:inline-flex; align-items:center; justify-content:center; gap:var(--sp-2); min-height:var(--ctl-h); padding:0 var(--sp-4); font-size:var(--fs-md); font-weight:600; white-space:nowrap; }
+button:not([class]), :is(button, a):is(.btn, .primario, .ok, .leve, .discreto, .perigo, .icone, .grande, .mini, .botao-link) { display:inline-flex; align-items:center; justify-content:center; gap:var(--sp-2); min-height:var(--ctl-h); padding:0 var(--sp-4); font-size:var(--fs-md); font-weight:600; text-align:center; max-width:100%; }
 :is(button, a):is(.btn, .primario, .ok, .leve, .discreto, .perigo, .grande) > .e:first-child { font-size:1.1em; }
 :is(button, a) > svg { flex:0 0 auto; }
 button.primario, .btn.primario { background:var(--acao); color:var(--acao-texto); }
@@ -18,16 +18,16 @@ button.primario:hover:not(:disabled) { background:var(--acao-hover); }
 :is(button, .btn).ok { background:var(--ok); color:#fff; } :is(button, .btn).ok:hover:not(:disabled) { background:var(--ok-texto); }
 :is(button, .btn).leve, a.botao-link { background:var(--cartao); color:var(--texto); border:1px solid var(--borda-campo); border-radius:var(--raio-p); }
 :is(button, .btn).leve:hover:not(:disabled), a.botao-link:hover { background:var(--hover); text-decoration:none; }
-:is(button, .btn).discreto { background:transparent; color:var(--suave); border-color:transparent; font-weight:500; }
+:is(button, .btn).discreto { background:transparent; color:var(--texto); border-color:var(--borda-forte); font-weight:500; }
 :is(button, .btn).discreto:hover:not(:disabled) { background:var(--hover); color:var(--texto); }
-:is(button, .btn).perigo, button.discreto.vermelho { background:transparent; color:var(--erro-texto); border-color:transparent; }
+:is(button, .btn).perigo, button.discreto.vermelho { background:transparent; color:var(--erro-texto); border-color:color-mix(in srgb, var(--erro) 45%, transparent); }
 :is(button, .btn).perigo:hover:not(:disabled), button.discreto.vermelho:hover:not(:disabled) { background:var(--erro-claro); color:var(--erro-texto); }
 /* dentro de uma confirmação, a ação destrutiva é a principal: sólida */
 :is(.modal-acoes, .drawer-rodape) button.perigo { background:var(--vermelho); color:#fff; }
 :is(.modal-acoes, .drawer-rodape) button.perigo:hover:not(:disabled) { background:var(--vermelho-escuro); color:#fff; }
 :is(button, .btn).mini { min-height:var(--ctl-h-sm); padding:0 var(--sp-3); font-size:var(--fs-sm); font-weight:500; }
 :is(button, .btn).grande { min-height:48px; padding:0 var(--sp-6); font-size:var(--fs-lg); }
-button.icone { width:var(--ctl-h); min-width:var(--ctl-h); height:var(--ctl-h); min-height:var(--ctl-h); padding:0; background:transparent; color:var(--suave); border-color:transparent; }
+button.icone { width:var(--ctl-h); min-width:var(--ctl-h); height:var(--ctl-h); min-height:var(--ctl-h); padding:0; background:transparent; color:var(--suave); border-color:var(--borda-forte); }
 button.icone:hover:not(:disabled) { background:var(--hover); color:var(--texto); }
 button.icone.mini { width:var(--ctl-h-sm); min-width:var(--ctl-h-sm); height:var(--ctl-h-sm); min-height:var(--ctl-h-sm); padding:0; }
 button.icone.remover:hover:not(:disabled) { background:var(--erro-claro); color:var(--erro-texto); }
@@ -68,9 +68,9 @@ button.chip:is(.sel, [aria-pressed=true], [aria-selected=true])::before { conten
 .seg > button:hover:not(:disabled, [aria-pressed=true]) { background:var(--hover); }
 .seg > button[aria-pressed=true] { background:var(--acao); color:var(--acao-texto); font-weight:600; }
 .seg > button:focus-visible { box-shadow:inset 0 0 0 2px var(--cartao), inset 0 0 0 4px var(--acao); }
-/* abas em formato de pasta: uma linha só, com rolagem lateral quando não couber */
-.abas, .abas-turmas { display:flex; flex-wrap:nowrap; gap:var(--sp-1); overflow-x:auto; border-bottom:2px solid var(--acao); margin:0 0 var(--sp-4); scrollbar-width:thin; }
-.abas > button, .aba-turma { flex:0 0 auto; min-height:var(--ctl-h); padding:6px var(--sp-4); background:var(--cartao); color:var(--texto); border:1px solid var(--borda-forte); border-bottom:0; border-radius:var(--raio-p) var(--raio-p) 0 0; font-size:var(--fs-md); font-weight:500; text-align:left; white-space:nowrap; }
+/* abas em formato de pasta: nunca rolam de lado; quando não cabem, quebram em outra linha */
+.abas, .abas-turmas { display:flex; flex-wrap:wrap; align-items:flex-end; gap:var(--sp-1); border-bottom:2px solid var(--acao); margin:0 0 var(--sp-4); }
+.abas > button, .aba-turma { flex:0 1 auto; min-width:0; max-width:100%; min-height:var(--ctl-h); padding:6px var(--sp-4); background:var(--cartao); color:var(--texto); border:1px solid var(--borda-forte); border-bottom:0; border-radius:var(--raio-p) var(--raio-p) 0 0; font-size:var(--fs-md); font-weight:500; text-align:left; }
 .abas > button:hover:not(:disabled, .ativa), .aba-turma:hover:not(:disabled, .ativa) { background:var(--hover); }
 .abas > button.ativa, .aba-turma.ativa { background:var(--acao); color:var(--acao-texto); border-color:var(--acao); font-weight:600; }
 .abas > button:focus-visible, .aba-turma:focus-visible { box-shadow:inset 0 0 0 2px var(--cartao), inset 0 0 0 4px var(--acao); }
@@ -133,3 +133,23 @@ button.qb-tag.ativo::before, .op-pilulas button.sel::before, .mat-topicos button
 .qb-step button:focus-visible, .menu-lateral button:focus-visible { box-shadow:inset 0 0 0 2px var(--acao); }
 .menu-lateral button:focus-visible { box-shadow:0 0 0 2px #fff; }
 button.usuario-pill.leve { border-radius:var(--raio-pill); }
+
+/* ---------- Affordance: o que clica parece clicar ---------- */
+/* link dentro de frase é sublinhado; fora de frase, use um botão */
+p a:not([class]), .pequeno a:not([class]), .help a:not([class]), .ajuda-campo a { text-decoration:underline; text-underline-offset:2px; }
+
+/* ---------- Cartão: título · informação · badges · rodapé de ações ---------- */
+.cartao { display:flex; flex-direction:column; align-items:flex-start; gap:var(--sp-2); text-align:left; }
+.cartao > * { margin:0; }
+.cartao-titulo { font-family:var(--fonte-texto); font-size:18px; font-weight:600; line-height:1.3; color:var(--marinho); overflow-wrap:anywhere; }
+.cartao-meta { font-size:var(--fs-md); font-weight:400; color:var(--suave); }
+.cartao-badges { display:flex; flex-wrap:wrap; gap:6px; }
+.cartao-badges > .chip { margin:0; }
+.cartao-acoes { display:flex; flex-wrap:wrap; gap:var(--sp-2); align-self:stretch; margin-top:var(--sp-2); padding-top:var(--sp-3); border-top:1px solid var(--borda); }
+.cartao-acoes > .perigo { margin-left:auto; }
+.cartao:has(.cartao-acoes :focus-visible), .cartao[aria-selected=true] { box-shadow:0 0 0 2px var(--acao); }
+.cartao[aria-disabled=true] { background:var(--cartao-2); }
+
+/* ---------- Tabela larga (única exceção de rolagem lateral): 1ª coluna fixa e sombra quando há mais ---------- */
+:is(.tabela, .tabela-rolagem, .comp-wrap, .nt-rolagem, .dreq-rolagem).tem-lado { box-shadow:inset -18px 0 14px -14px rgba(20,33,61,.35); }
+:is(.tabela, .tabela-rolagem, .comp-wrap, .nt-rolagem).tem-lado :is(th, td):first-child { position:sticky; left:0; z-index:2; background:var(--cartao); box-shadow:1px 0 0 var(--borda-forte); }

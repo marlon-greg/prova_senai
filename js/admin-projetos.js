@@ -26,11 +26,10 @@ async function listar() {
   try { projetos = (await getDocs(collection(db, "projetos"))).docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.inicio || "").localeCompare(a.inicio || "")); }
   catch (e) { box().innerHTML = `<div class="card"><p>${esc(traduzirErro(e))}</p></div>`; return; }
   if (!projetos.length) { box().innerHTML = vazio({ e: "📁", texto: "Nenhum projeto ainda. Crie o primeiro e escolha o que vai valer nota.", acao: pode() ? `<button type="button" class="primario" data-novo>+ Novo projeto</button>` : "" }); box().querySelector("[data-novo]")?.addEventListener("click", () => editarProjeto(null)); return; }
-  box().innerHTML = projetos.map(p => `<article class="card proj-card"><div class="linha entre"><div><h3 style="margin:0">${esc(p.nome)}</h3>
-      <span class="pequeno">${esc(p.turmaNome || "Sem turma")} · ${dataBr(p.inicio)} a ${dataBr(p.fim)} · ${(p.equipes || []).length} ${(p.equipes || []).length === 1 ? "equipe" : "equipes"}</span></div>
-      <span class="linha"><button type="button" class="primario" data-abrir="${p.id}">Abrir</button>${pode() ? `<button type="button" class="perigo" data-del="${p.id}">Excluir</button>` : ""}</span></div>
-    <div class="chips">${areasOn(p).map(a => `<span class="chip navy">${esc(a.nome)} ${a.peso}%</span>`).join("") || '<span class="chip off">nenhuma área ligada</span>'}
-      <span class="chip off">${p.usaReqs === false ? "sem requisitos" : "com requisitos"}</span></div></article>`).join("");
+  box().innerHTML = projetos.map(p => `<article class="card proj-card cartao"><h3 class="cartao-titulo">${esc(p.nome)}</h3>
+    <p class="cartao-meta">${esc(p.turmaNome || "Sem turma")} · ${dataBr(p.inicio)} a ${dataBr(p.fim)} · ${(p.equipes || []).length} ${(p.equipes || []).length === 1 ? "equipe" : "equipes"}</p>
+    <div class="cartao-badges">${areasOn(p).map(a => `<span class="chip navy">${esc(a.nome)} ${a.peso}%</span>`).join("") || '<span class="chip off">nenhuma área ligada</span>'}<span class="chip off">${p.usaReqs === false ? "sem requisitos" : "com requisitos"}</span></div>
+    <div class="cartao-acoes"><button type="button" class="primario mini" data-abrir="${p.id}">Abrir projeto</button>${pode() ? `<button type="button" class="perigo mini" data-del="${p.id}">Excluir</button>` : ""}</div></article>`).join("");
   box().querySelectorAll("[data-abrir]").forEach(x => x.onclick = () => abrirProjeto(x.dataset.abrir));
   box().querySelectorAll("[data-del]").forEach(x => x.onclick = async () => {
     const p = projetos.find(q => q.id === x.dataset.del);
@@ -74,9 +73,9 @@ const salvarProjeto = async campos => { await setDoc(doc(db, "projetos", det.p.i
 function telaEquipes(c) {
   const p = det.p;
   c.innerHTML = `${pode() ? `<p><button type="button" class="primario" data-nova-eq>+ Nova equipe</button></p>` : ""}
-  ${p.equipes.map(e => `<article class="card proj-card"><div class="linha entre"><div><h3 style="margin:0">Equipe ${e.n} · ${esc(e.nome)}</h3><span class="pequeno">${e.repo ? esc(e.repo) : "sem repositório"}</span></div>
-    ${pode() ? `<span class="linha"><button type="button" class="leve" data-edit-eq="${e.n}">Editar</button><button type="button" class="perigo" data-del-eq="${e.n}">Remover</button></span>` : ""}</div>
-    <div class="chips">${e.membros.map(m => `<span class="chip off">${esc(m.nome || m.email)}${m.email ? "" : " (sem e-mail)"}</span>`).join("") || '<span class="chip aviso">sem integrantes</span>'}</div></article>`).join("") || vazio({ e: "🤝", texto: "Nenhuma equipe ainda." })}`;
+  ${p.equipes.map(e => `<article class="card proj-card cartao"><h3 class="cartao-titulo">Equipe ${e.n} · ${esc(e.nome)}</h3><p class="cartao-meta">${e.repo ? esc(e.repo) : "sem repositório"}</p>
+    <div class="cartao-badges">${e.membros.map(m => `<span class="chip off">${esc(m.nome || m.email)}${m.email ? "" : " (sem e-mail)"}</span>`).join("") || '<span class="chip aviso">sem integrantes</span>'}</div>
+    ${pode() ? `<div class="cartao-acoes"><button type="button" class="leve mini" data-edit-eq="${e.n}">Editar equipe</button><button type="button" class="perigo mini" data-del-eq="${e.n}">Excluir</button></div>` : ""}</article>`).join("") || vazio({ e: "🤝", texto: "Nenhuma equipe ainda." })}`;
   c.querySelector("[data-nova-eq]")?.addEventListener("click", () => editarEquipe(null));
   c.querySelectorAll("[data-edit-eq]").forEach(b => b.onclick = () => editarEquipe(p.equipes.find(e => e.n === +b.dataset.editEq)));
   c.querySelectorAll("[data-del-eq]").forEach(b => b.onclick = async () => {
@@ -122,7 +121,7 @@ function situacao(m, e) {   // só o que dá para medir pelas dailies (commits e
 function telaResumo(c) {
   const e = eqAtual(), p = det.p, rel = det.relatos.filter(r => r.equipe === e.n), pars = det.pareceres.filter(x => x.equipe === e.n).sort((a, b) => b.data.localeCompare(a.data));
   c.innerHTML = `<div class="card"><div class="linha entre"><div><h3 style="margin:0">Equipe ${e.n} · ${esc(e.nome)}</h3><span class="pequeno">Pelas dailies. Commits e cards entram com a integração do GitHub.</span></div>
-    <span class="linha">${e.repo ? `<a class="botao-link" href="https://${esc(e.repo.replace(/^https?:\/\//, ""))}" target="_blank" rel="noopener">GitHub ↗</a>` : ""}<button type="button" class="leve" data-relatos>🔒 Relatos (${rel.length})</button>${pode() ? `<button type="button" class="primario" data-parecer>Novo parecer</button>` : ""}</span></div>
+    <span class="linha">${e.repo ? `<a class="botao-link" href="https://${esc(e.repo.replace(/^https?:\/\//, ""))}" target="_blank" rel="noopener">Abrir GitHub ↗</a>` : ""}<button type="button" class="leve" data-relatos>🔒 Ver relatos (${rel.length})</button>${pode() ? `<button type="button" class="primario" data-parecer>Novo parecer</button>` : ""}</span></div>
     <div class="pj-tabela">${e.membros.map(m => { const s = situacao(m, e), [t, cl] = NIVEL[s.nivel];
       return `<div class="pj-linha pj-resumo"><b>${esc(m.nome || m.email)}</b><span class="chip ${cl}">${t}</span><span class="pequeno">${s.total ? `${s.fez} de ${s.total} dailies` : "sem dailies ainda"}${s.motivos.length ? " · " + esc(s.motivos.join("; ")) : ""}</span></div>`; }).join("")}</div></div>
     <div class="card"><h3 style="margin:0 0 8px">Pareceres</h3>${pars.map(x => `<div class="pj-resp"><b>${esc(x.de)}</b><span class="pequeno">${dataBr(x.data)} · ${esc(x.paraNome || "equipe toda")}</span><p>${esc(x.texto)}</p></div>`).join("") || '<p class="pequeno">Nenhum parecer ainda.</p>'}</div>`;
@@ -260,24 +259,28 @@ async function editarProjeto(orig) {
     const troca = (k, html) => { const e = corpo.querySelector(`[data-soma=${k}]`); if (e) e.outerHTML = html; };
     troca("areas", somaBadge("areas", "Soma dos pesos", tp, "%")); troca("crit", somaBadge("crit", "Soma dos pontos", soma(l), ""));
     const f = corpo.querySelector("[data-formula]"); if (f) f.innerHTML = formula();
-    const bs = corpo.querySelectorAll("[data-crit-aba]"), ps = partes(o); if (bs.length === ps.length) bs.forEach((b, i) => b.textContent = ps[i].nome);
+    partes(o).forEach(x => { const b = corpo.querySelector(`[data-crit-aba="${x.k}"]`), op = corpo.querySelector(`#pjAreaSel option[value="${x.k}"]`); if (b) b.innerHTML = itemArea(x); if (op) op.textContent = rotuloArea(x); if (x.k === critT) { const h = corpo.querySelector("[data-titulo-crit]"); if (h) h.textContent = x.nome; } });
   };
   const somaBadge = (k, rotulo, v, sufixo) => `<span class="chip ${v === 100 ? "ok" : "err"}" data-soma="${k}">${rotulo}: ${v}${sufixo}${v === 100 ? "" : " (precisa ser 100" + sufixo + ")"}</span>`;
   const campo = (id, rotulo, html, classe = "") => `<div class="pj-campo ${classe}"><label for="${id}" class="obrigatorio">${rotulo}</label>${html}<span class="erro-campo" id="${id}-erro" aria-live="polite"></span></div>`;
+  const areaDe = x => areasOn(o).find(a => partesDe(a).some(p => p.k === x.k));
+  const situacaoCrit = x => { const v = soma(o.rubrica[x.k] || []); return v === 100 ? ["ok", "✓ Soma 100"] : ["err", `⚠ Soma ${v}`]; };
+  const itemArea = x => { const [cl, t] = situacaoCrit(x); return `<span class="pj-item-nome" title="${esc(x.nome)}">${esc(x.nome)}</span><span class="chip navy">${areaDe(x)?.peso ?? 0}%</span><span class="pj-item-st ${cl}">${t}</span>`; };
+  const rotuloArea = x => `${x.nome} · ${areaDe(x)?.peso ?? 0}% · ${situacaoCrit(x)[1]}`;
   const desenhar = () => {
     garantir(o); const ps = partes(o); if (!ps.some(x => x.k === critT)) critT = ps[0]?.k || "codigo";
     const l = o.rubrica[critT] || [], tp = areasOn(o).reduce((s, a) => s + (+a.peso || 0), 0), reqs = o.usaReqs !== false;
     corpo.innerHTML = `<section class="pj-sec" aria-labelledby="pjS1"><h3 id="pjS1">1. Dados do projeto</h3><p class="pj-nota">Campos com * são obrigatórios.</p>
       <div class="proj-form">
-        ${campo("pjNome", "Nome do projeto", `<input type="text" id="pjNome" required value="${esc(o.nome)}" placeholder="Ex.: Sistema integrador">`, "inteiro")}
-        <div class="pj-campo inteiro"><label for="pjTurma">Turma</label><select id="pjTurma"><option value="">Sem turma</option>${turmas.map(t => `<option value="${t.id}"${t.id === o.turmaId ? " selected" : ""}>${esc(t.nome)}</option>`).join("")}</select></div>
-        ${campo("pjIni", "Início", `<input type="date" id="pjIni" required value="${o.inicio || ""}">`)}
-        ${campo("pjFim", "Fim", `<input type="date" id="pjFim" required value="${o.fim || ""}">`)}
+        ${campo("pjNome", "Nome do projeto", `<input type="text" id="pjNome" required value="${esc(o.nome)}" placeholder="Ex.: Sistema integrador">`, "c4")}
+        <div class="pj-campo c4"><label for="pjTurma">Turma</label><select id="pjTurma"><option value="">Sem turma</option>${turmas.map(t => `<option value="${t.id}"${t.id === o.turmaId ? " selected" : ""}>${esc(t.nome)}</option>`).join("")}</select></div>
+        ${campo("pjIni", "Início", `<input type="date" id="pjIni" required value="${o.inicio || ""}">`, "c2")}
+        ${campo("pjFim", "Fim", `<input type="date" id="pjFim" required value="${o.fim || ""}">`, "c2")}
       </div></section>
 
     <section class="pj-sec" aria-labelledby="pjS2"><h3 id="pjS2">2. Dailies</h3><p class="pj-nota">Daily é um relato curto que cada aluno envia: o que fez e onde travou.</p>
-      <span class="pj-rotulo" id="pjDiasR">Dias da semana</span><div class="grupo-chips" role="group" aria-labelledby="pjDiasR">${SEMANA.map((d, i) => i && `<button type="button" class="chip" data-dia="${i}" aria-pressed="${o.dias.includes(i)}">${d[0].toUpperCase() + d.slice(1)}</button>`).filter(Boolean).join("")}</div>
-      <span class="pj-rotulo" id="pjFreqR">Frequência</span><div class="seg" role="group" aria-labelledby="pjFreqR">${Object.entries(FREQ).map(([k, t]) => `<button type="button" data-freq="${k}" aria-pressed="${o.freq === k}">${t}</button>`).join("")}</div>
+      <div class="pj-dailies"><div><span class="pj-rotulo" id="pjDiasR">Dias da semana</span><div class="grupo-chips" role="group" aria-labelledby="pjDiasR">${SEMANA.map((d, i) => i && `<button type="button" class="chip" data-dia="${i}" aria-pressed="${o.dias.includes(i)}">${d[0].toUpperCase() + d.slice(1)}</button>`).filter(Boolean).join("")}</div></div>
+      <div><span class="pj-rotulo" id="pjFreqR">Frequência</span><div class="seg" role="group" aria-labelledby="pjFreqR">${Object.entries(FREQ).map(([k, t]) => `<button type="button" data-freq="${k}" aria-pressed="${o.freq === k}">${t}</button>`).join("")}</div></div></div>
       <label class="pj-opcao"><input type="checkbox" id="pjAuto"${o.dailyAuto !== false ? " checked" : ""}> <span>Criar as datas automaticamente<span class="ajuda-campo">Usa os dias e a frequência acima, na aba Dailies do projeto.</span></span></label></section>
 
     <section class="pj-sec" aria-labelledby="pjS3"><h3 id="pjS3">3. Áreas da nota</h3><p class="pj-nota">Marque as áreas que você vai avaliar. Os pesos das marcadas somam 100%.</p>
@@ -291,9 +294,12 @@ async function editarProjeto(orig) {
 
     <section class="pj-sec" aria-labelledby="pjS4"><h3 id="pjS4">4. Critérios de cada área</h3><p class="pj-nota">Em cada área, os pontos dos critérios somam 100.</p>
       <label class="pj-opcao"><input type="checkbox" id="pjReqs"${reqs ? " checked" : ""}> <span>Usar os requisitos do projeto nos critérios de código<span class="ajuda-campo">${reqs ? "Os critérios de código podem ser as funcionalidades do projeto." : "O código é avaliado por critérios gerais, que você edita abaixo."}</span></span></label>
-      ${ps.length ? `<div class="abas-turmas" role="tablist">${ps.map(x => `<button type="button" role="tab" aria-selected="${x.k === critT}" class="aba-turma${x.k === critT ? " ativa" : ""}" data-crit-aba="${x.k}">${esc(x.nome)}</button>`).join("")}</div>
-      ${l.map((c, i) => `<div class="pj-crit"><input type="text" data-cr="${i}" data-k="nome" value="${esc(c.nome)}" aria-label="Critério ${i + 1}"><input type="number" inputmode="numeric" min="0" max="100" step="5" data-cr="${i}" data-k="pts" value="${c.pts}" aria-label="Pontos de ${esc(c.nome)}"><button type="button" class="icone mini remover" data-del-crit="${i}" aria-label="Remover critério ${esc(c.nome)}" title="Remover critério">${ic("x")}</button></div>`).join("")}
-      <div class="pj-barra"><button type="button" class="leve mini" data-add-crit>+ Novo critério</button><button type="button" class="discreto mini" data-rep-crit>Dividir igualmente</button>${somaBadge("crit", "Soma dos pontos", soma(l), "")}</div>` : vazio({ texto: "Marque pelo menos uma área na etapa 3." })}</section>`;
+      ${ps.length ? `<div class="pj-md"><div class="pj-mestre">
+        <select id="pjAreaSel" aria-label="Área">${ps.map(x => `<option value="${x.k}"${x.k === critT ? " selected" : ""}>${esc(rotuloArea(x))}</option>`).join("")}</select>
+        <ul class="pj-lista-areas" aria-label="Áreas">${ps.map(x => `<li><button type="button" class="pj-item" data-crit-aba="${x.k}" aria-current="${x.k === critT}">${itemArea(x)}</button></li>`).join("")}</ul></div>
+      <div class="pj-detalhe"><h4 data-titulo-crit>${esc(ps.find(x => x.k === critT).nome)}</h4>
+      ${l.map((c, i) => `<div class="pj-crit"><input type="text" data-cr="${i}" data-k="nome" value="${esc(c.nome)}" title="${esc(c.nome)}" aria-label="Critério ${i + 1}"><input type="number" inputmode="numeric" min="0" max="100" step="5" data-cr="${i}" data-k="pts" value="${c.pts}" aria-label="Pontos de ${esc(c.nome)}"><button type="button" class="icone mini remover" data-del-crit="${i}" aria-label="Remover critério ${esc(c.nome)}" title="Remover critério">${ic("x")}</button></div>`).join("")}
+      <div class="pj-barra"><button type="button" class="leve mini" data-add-crit>+ Novo critério</button><button type="button" class="discreto mini" data-rep-crit>Dividir igualmente</button>${somaBadge("crit", "Soma dos pontos", soma(l), "")}</div></div></div>` : vazio({ texto: "Marque pelo menos uma área na etapa 3." })}</section>`;
     liga();
   };
   // erro junto do campo (além do aviso), e o foco vai até ele
@@ -322,7 +328,8 @@ async function editarProjeto(orig) {
     corpo.querySelector("[data-add-area]").onclick = () => { o.areas.push({ id: "a" + Date.now().toString(36), nome: "Nova área", peso: 0, on: true, esc: "grupo" }); repartir(o, true); desenhar(); };
     corpo.querySelector("[data-igual]").onclick = () => { repartir(o, true); desenhar(); };
     $("#pjReqs", corpo).onchange = e => { o.usaReqs = e.target.checked; if (!o.usaReqs) { o.rubrica.codigo = rubricaDe([]).codigo; o.codEq = {}; toast("Critérios de código trocados pelos gerais.", "info"); } desenhar(); };
-    q("[data-crit-aba]", b => b.onclick = () => { critT = b.dataset.critAba; desenhar(); });
+    q("[data-crit-aba]", b => b.onclick = () => { critT = b.dataset.critAba; desenhar(); corpo.querySelector(`[data-crit-aba="${critT}"]`)?.focus(); });
+    corpo.querySelector("#pjAreaSel")?.addEventListener("change", e => { critT = e.target.value; desenhar(); });
     q("[data-cr]", el => el.onchange = () => { const c = o.rubrica[critT][+el.dataset.cr]; c[el.dataset.k] = el.dataset.k === "pts" ? +el.value || 0 : el.value; refresco(); });
     q("[data-del-crit]", b => b.onclick = () => { o.rubrica[critT].splice(+b.dataset.delCrit, 1); desenhar(); });
     corpo.querySelector("[data-add-crit]")?.addEventListener("click", () => { o.rubrica[critT].push(K("Novo critério", 0)); desenhar(); });

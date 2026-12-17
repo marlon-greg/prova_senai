@@ -1,23 +1,10 @@
 // Abre o painel e a área do aluno com Firebase simulado; tira capturas e mede a consistência dos controles.
 // Uso: PW=<playwright-core> OUT=<pasta> node docs/teste-ui/telas.js [1440,768,375]
-const {chromium}=require(process.env.PW);const http=require('http'),fs=require('fs'),path=require('path');
-const ROOT=path.resolve(__dirname,'../..'),OUT=process.env.OUT||path.join(require('os').tmpdir(),'ui');fs.mkdirSync(OUT,{recursive:true});
+const {chromium}=require(process.env.PW),fs=require('fs'),path=require('path'),base=require('./base.js');
+const OUT=process.env.OUT||path.join(require('os').tmpdir(),'ui');fs.mkdirSync(OUT,{recursive:true});
 const L=(process.argv[2]||'1440,768,375').split(',').map(Number);
-const SEED={
- 'turmas/t1':{nome:'DETS-2A',curso:'Desenvolvimento de Sistemas',semestre:2,dias:[1,3],alunos:[{nome:'Ana Lima',email:'ana@aluno.senai.br'},{nome:'Bruno Souza',email:'bruno@aluno.senai.br'},{nome:'Carla Dias'}],emails:['ana@aluno.senai.br','bruno@aluno.senai.br']},
- 'bancos/b1':{nome:'Banco de Dados — DML',materia:'Banco de Dados',criadoPor:'marlon.frodrigues@docente.senai.br',questoes:[{id:'q1',tema:'UPDATE',tipo:'alternativa',enunciado:'Qual comando altera linhas?',alternativas:['UPDATE','ALTER','DROP','GRANT'],correta:0}]},
- 'provas/p1':{titulo:'MS1 — Banco de Dados',turmaId:'t1',turmaNome:'DETS-2A',status:'rascunho',materia:'Banco de Dados',criadoPor:'marlon.frodrigues@docente.senai.br',bancoIds:['b1'],qtdPorAluno:10,duracaoMin:50},
- 'equipe/colega@docente.senai.br':{papel:'auxiliar',nome:'Colega'},
- 'projetos/x1':{nome:'Sistema integrador',turmaId:'t1',turmaNome:'DETS-2A',inicio:'2026-11-02',fim:'2026-12-30',usaReqs:true,dias:[1],freq:'semanal',dailyAuto:true,dailies:[],equipes:[{n:1,nome:'Agenda de clínica',membros:[{nome:'Ana Lima',email:'ana@aluno.senai.br',k:'ana@aluno.senai.br'}]}],emails:['ana@aluno.senai.br'],nomesChave:[],areas:[{id:'codigo',nome:'Código',peso:50,on:true,esc:'ambos',fixa:true},{id:'doc',nome:'Documentação',peso:50,on:true,esc:'grupo',fixa:true}],rubrica:{}}
-};
-const stubs=require('./stubs.js');
-const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]));fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':f.endsWith('.svg')?'image/svg+xml':f.endsWith('.png')?'image/png':'text/html;charset=utf-8'});r.end(d)})}).listen(0,async()=>{
- const base=`http://localhost:${srv.address().port}/`,b=await chromium.launch({channel:'msedge'}),rel={},aud={},erros=new Set(),teclado=[];
- const abrir=async(url,w,email)=>{const ctx=await b.newContext({viewport:{width:w,height:w<500?812:900},hasTouch:w<500,isMobile:w<500});
-  await ctx.addInitScript(([s,email])=>{window.__store=new Map(Object.entries(s));window.__email=email},[SEED,email||null]);
-  const p=await ctx.newPage();p.on('pageerror',e=>erros.add(url+': '+e.message.slice(0,160)));
-  await p.route('https://www.gstatic.com/**',r=>{const u=r.request().url();r.fulfill({contentType:'text/javascript',body:u.includes('firebase-app')?stubs.app:u.includes('firebase-auth')?stubs.auth:stubs.fs})});
-  await p.goto(base+url);await p.waitForTimeout(900);return p};
+(async()=>{
+ const rel={},aud={},erros=new Set(),teclado=[],{abrir,fechar}=await base.iniciar(chromium,erros);
  const medir=async(p,nome)=>{rel[nome]=await p.evaluate(()=>{const vis=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>1&&r.height>1&&s.visibility!=='hidden'&&s.opacity!=='0'&&r.right>0&&r.left<innerWidth};
    const campos=[...document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=hidden]):not([type=color]),select')].filter(vis);
    const uniq=f=>[...new Set(campos.map(f))].join(' ');
@@ -61,5 +48,5 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
  fs.writeFileSync(path.join(OUT,'medidas.json'),JSON.stringify(rel,null,1));
  const junta=k=>[...new Set(Object.values(rel).flatMap(r=>String(r[k]).split(' ').filter(Boolean)))].join(' ');
  console.log('telas',Object.keys(rel).length,'\nalturas de campo:',junta('alturas'),'\nraios:',junta('raios'),'\nfontes:',junta('fontes'),'\nalvos pequenos:',Object.values(rel).reduce((s,r)=>s+r.alvosPequenos,0),'\ncom rolagem lateral:',Object.entries(rel).filter(([,r])=>r.estouro>1).map(([n,r])=>n+'(+'+r.estouro+')').join(' ')||'nenhuma');
- console.log([...erros].slice(0,12).join('\n'));await b.close();srv.close();
-});
+ console.log([...erros].slice(0,12).join('\n'));await fechar();
+})();
