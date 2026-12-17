@@ -2421,7 +2421,7 @@ export function montarBancada(container, opcoes = {}) {
       <button type="button" class="bsql-btn raio" data-acao="atual" title="Executar a seleção ou o comando onde está o cursor (Ctrl+Enter)" disabled><span class="ico" aria-hidden="true">⚡</span><span>Executar seleção<span class="txt-longo">/linha atual</span></span></button>
       <span class="bsql-sep" aria-hidden="true"></span>
       <span class="bsql-fonte" role="group" aria-label="Tamanho da letra do editor"><button type="button" class="bsql-btn" data-acao="fonteMenos" title="Diminuir a letra do editor">A−</button><button type="button" class="bsql-btn" data-acao="fonteMais" title="Aumentar a letra do editor">A+</button></span>
-      <button type="button" class="bsql-btn" data-acao="limpar" title="Limpar o Output e o Result Grid (o seu SQL não é apagado)"><span class="ico" aria-hidden="true">🧹</span><span>Limpar</span></button>
+      <button type="button" class="bsql-btn" data-acao="limpar" title="Limpar o Output e o Result Grid (o seu SQL não é excluído)"><span class="ico" aria-hidden="true">🧹</span><span>Limpar</span></button>
       <button type="button" class="bsql-btn" data-acao="restaurar" title="Recriar o banco do zero, com os dados originais" disabled><span class="ico" aria-hidden="true">↺</span><span>Restaurar base</span></button>
       <div class="bsql-status" aria-live="polite">
         <span class="db">Banco ativo: <b data-r="ativo">${escHtml(nomeBanco)}</b></span>

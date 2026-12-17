@@ -339,7 +339,7 @@ export function montarBRModelo(container, opts = {}) {
   const botao = (acao, ic, rot, dica, extra = "") => `<button type="button" class="brm-bt" data-acao="${acao}" title="${esc(dica || rot)}"${extra}>${icone(ic)}<span>${esc(rot)}</span></button>`;
   raiz.innerHTML = `
     <div class="brm-topo" role="toolbar" aria-label="Ferramentas do diagrama">
-      ${ro ? "" : botao("novo", "novo", "Novo", "Apagar este diagrama e começar outro") + '<span class="brm-sep"></span>' +
+      ${ro ? "" : botao("novo", "novo", "Novo", "Excluir este diagrama e começar outro") + '<span class="brm-sep"></span>' +
         botao("desfazer", "desfazer", "Desfazer", "Desfazer (Ctrl+Z)") + botao("refazer", "refazer", "Refazer", "Refazer (Ctrl+Y)") +
         botao("excluir", "excluir", "Excluir", "Excluir o que está selecionado (Del)") + '<span class="brm-sep"></span>'}
       ${botao("zoomMenos", "menos", "", "Diminuir zoom (Ctrl + roda do mouse)")}<button type="button" class="brm-bt brm-zoom" data-acao="zoom100" title="Zoom 100%">100%</button>${botao("zoomMais", "mais", "", "Aumentar zoom")}
@@ -855,8 +855,8 @@ export function montarBRModelo(container, opts = {}) {
 
   const acoes = {
     novo: () => janela({
-      titulo: "Novo diagrama", html: `<p>Apagar ${modo === "ambos" ? `a aba <b>${st.aba === "logico" ? "Lógico" : "Conceitual"}</b>` : "o diagrama"} e começar do zero? (Ctrl+Z desfaz.)</p>`,
-      botoes: [{ rotulo: "Cancelar" }, { rotulo: "Apagar", forte: true, acao: () => { antes(); st.doc[st.aba] = M.novoDiagrama(); st.sel.clear(); render(); avisar(); } }]
+      titulo: "Novo diagrama", html: `<p>Excluir ${modo === "ambos" ? `a aba <b>${st.aba === "logico" ? "Lógico" : "Conceitual"}</b>` : "o diagrama"} e começar do zero? (Ctrl+Z desfaz.)</p>`,
+      botoes: [{ rotulo: "Cancelar" }, { rotulo: "Excluir", forte: true, acao: () => { antes(); st.doc[st.aba] = M.novoDiagrama(); st.sel.clear(); render(); avisar(); } }]
     }),
     desfazer, refazer, excluir,
     zoomMenos: () => mudarZoom(st.zoom - 0.1), zoomMais: () => mudarZoom(st.zoom + 0.1), zoom100: () => mudarZoom(1),

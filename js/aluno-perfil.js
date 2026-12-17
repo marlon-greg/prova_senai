@@ -161,7 +161,7 @@ function editarPersonagem({ eu, perfil, titulos, simulacao, aoSalvar }) {
       const gravarSaves = async (novos, msg) => { try { await gravarPerfil(eu, simulacao, { ...perfil, saves: novos }); perfil.saves = novos; toast(msg, "ok"); desenharSaves(); } catch (e) { toast("Não foi possível salvar.", "erro"); } };
       const desenharSaves = () => {
         $("#epSaves", c).innerHTML = slots().map((sv, i) => sv ? `<div class="ep-save"><button type="button" class="ep-save-av" data-abrir="${i}" title="Abrir no editor">${svgAvatar(avatarValido(sv.avatar, titulos), 56)}</button>
-            <span class="pequeno">${esc(sv.nome)}</span><span class="ep-save-ac"><button type="button" class="leve mini" data-abrir="${i}">Abrir</button><button type="button" class="leve mini" data-guardar="${i}" title="Salvar o visual atual aqui">💾</button><button type="button" class="perigo mini" data-tirar="${i}" aria-label="Apagar ${esc(sv.nome)}">🗑</button></span></div>`
+            <span class="pequeno">${esc(sv.nome)}</span><span class="ep-save-ac"><button type="button" class="leve mini" data-abrir="${i}">Abrir</button><button type="button" class="leve mini" data-guardar="${i}" title="Salvar o visual atual aqui">💾</button><button type="button" class="perigo mini" data-tirar="${i}" aria-label="Excluir ${esc(sv.nome)}">🗑</button></span></div>`
           : `<div class="ep-save vazio"><button type="button" class="ep-save-av" data-guardar="${i}" title="Salvar o visual atual aqui">＋</button><span class="pequeno">Espaço ${i + 1}</span><button type="button" class="leve mini" data-guardar="${i}">💾 Salvar o atual</button></div>`).join("");
         c.querySelectorAll("[data-abrir]").forEach(b => b.onclick = () => { av = avatarValido(slots()[b.dataset.abrir].avatar, titulos); desenhar(c); toast("Visual aberto. Clique em Salvar personagem para usar.", "info"); });
         c.querySelectorAll("[data-guardar]").forEach(b => b.onclick = async () => { const i = Number(b.dataset.guardar), antigo = slots()[i];
@@ -169,8 +169,8 @@ function editarPersonagem({ eu, perfil, titulos, simulacao, aoSalvar }) {
           const nome = (prompt("Nome deste visual:", antigo?.nome || `Visual ${i + 1}`) ?? "").trim(); if (!nome) return;
           const novos = slots(); novos[i] = { nome: nome.slice(0, 24), avatar: { ...av } }; gravarSaves(novos, "Visual salvo! 💾"); });
         c.querySelectorAll("[data-tirar]").forEach(b => b.onclick = async () => { const i = Number(b.dataset.tirar), sv = slots()[i];
-          if (!(await confirmar(`Apagar o visual salvo “${sv.nome}”?`, { titulo: "Meus visuais", ok: "Apagar", perigo: true }))) return;
-          const novos = slots(); novos[i] = null; gravarSaves(novos, "Visual apagado."); });
+          if (!(await confirmar(`Excluir o visual salvo “${sv.nome}”?`, { titulo: "Meus visuais", ok: "Excluir", perigo: true }))) return;
+          const novos = slots(); novos[i] = null; gravarSaves(novos, "Visual excluído."); });
       };
       desenharSaves();
       desenhar(c);

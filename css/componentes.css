@@ -1,0 +1,135 @@
+/* COMPONENTES — uma definição para cada controle. Contrato em docs/DESIGN_SYSTEM.md; valores em design-tokens.css.
+   A base usa especificidade baixa de propósito: uma classe de componente sempre vence, inclusive no hover. */
+
+button, input, select, textarea, optgroup { font-family:inherit; letter-spacing:inherit; }
+
+/* ---------- Botões: primário (padrão) · .leve secundário · .discreto terciário · .perigo · .ok · .icone · .mini · .grande ---------- */
+button, .btn { background:var(--acao); color:var(--acao-texto); border:1px solid transparent; border-radius:var(--raio-p); padding:10px var(--sp-4); font-size:1em; cursor:pointer; font-weight:600; line-height:1.2; text-decoration:none;
+  transition:background var(--t-rapida), border-color var(--t-rapida), box-shadow var(--t-rapida), color var(--t-rapida); }
+button:where(:hover), .btn:where(:hover) { background:var(--acao-hover); }
+button:where(:active) { transform:translateY(1px); }
+button:disabled { opacity:.5; cursor:not-allowed; transform:none; pointer-events:auto; }
+button[aria-busy=true] { cursor:progress; }
+button:not([class]), :is(button, a):is(.btn, .primario, .ok, .leve, .discreto, .perigo, .icone, .grande, .mini, .botao-link) { display:inline-flex; align-items:center; justify-content:center; gap:var(--sp-2); min-height:var(--ctl-h); padding:0 var(--sp-4); font-size:var(--fs-md); font-weight:600; white-space:nowrap; }
+:is(button, a):is(.btn, .primario, .ok, .leve, .discreto, .perigo, .grande) > .e:first-child { font-size:1.1em; }
+:is(button, a) > svg { flex:0 0 auto; }
+button.primario, .btn.primario { background:var(--acao); color:var(--acao-texto); }
+button.primario:hover:not(:disabled) { background:var(--acao-hover); }
+:is(button, .btn).ok { background:var(--ok); color:#fff; } :is(button, .btn).ok:hover:not(:disabled) { background:var(--ok-texto); }
+:is(button, .btn).leve, a.botao-link { background:var(--cartao); color:var(--texto); border:1px solid var(--borda-campo); border-radius:var(--raio-p); }
+:is(button, .btn).leve:hover:not(:disabled), a.botao-link:hover { background:var(--hover); text-decoration:none; }
+:is(button, .btn).discreto { background:transparent; color:var(--suave); border-color:transparent; font-weight:500; }
+:is(button, .btn).discreto:hover:not(:disabled) { background:var(--hover); color:var(--texto); }
+:is(button, .btn).perigo, button.discreto.vermelho { background:transparent; color:var(--erro-texto); border-color:transparent; }
+:is(button, .btn).perigo:hover:not(:disabled), button.discreto.vermelho:hover:not(:disabled) { background:var(--erro-claro); color:var(--erro-texto); }
+/* dentro de uma confirmação, a ação destrutiva é a principal: sólida */
+:is(.modal-acoes, .drawer-rodape) button.perigo { background:var(--vermelho); color:#fff; }
+:is(.modal-acoes, .drawer-rodape) button.perigo:hover:not(:disabled) { background:var(--vermelho-escuro); color:#fff; }
+:is(button, .btn).mini { min-height:var(--ctl-h-sm); padding:0 var(--sp-3); font-size:var(--fs-sm); font-weight:500; }
+:is(button, .btn).grande { min-height:48px; padding:0 var(--sp-6); font-size:var(--fs-lg); }
+button.icone { width:var(--ctl-h); min-width:var(--ctl-h); height:var(--ctl-h); min-height:var(--ctl-h); padding:0; background:transparent; color:var(--suave); border-color:transparent; }
+button.icone:hover:not(:disabled) { background:var(--hover); color:var(--texto); }
+button.icone.mini { width:var(--ctl-h-sm); min-width:var(--ctl-h-sm); height:var(--ctl-h-sm); min-height:var(--ctl-h-sm); padding:0; }
+button.icone.remover:hover:not(:disabled) { background:var(--erro-claro); color:var(--erro-texto); }
+.grupo-botoes { display:inline-flex; gap:var(--sp-2); flex-wrap:wrap; align-items:center; }
+
+/* ---------- Campos: texto, número, data, seleção e área de texto ---------- */
+input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=color], [type=hidden], [type=button], [type=submit]), select, textarea {
+  width:100%; min-height:var(--ctl-h); padding:0 var(--ctl-px); border:1px solid var(--borda-campo); border-radius:var(--raio-p); font-size:var(--fs-md); line-height:1.4; background-color:var(--cartao); color:var(--texto); transition:border-color var(--t-rapida), box-shadow var(--t-rapida); }
+input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=color], [type=hidden]), select:not([multiple]) { height:var(--ctl-h); }
+@media (max-width:700px), (pointer:coarse) { input, select, textarea { font-size:16px !important; } }   /* evita o zoom automático no celular */
+::placeholder { color:var(--apoio); opacity:1; }
+input:disabled, select:disabled, textarea:disabled { background-color:var(--cartao-2); color:var(--apoio); cursor:not-allowed; }
+:is(input, select, textarea):hover:not(:disabled, :focus, [type=checkbox], [type=radio], [type=range]) { border-color:var(--marinho-2); }
+:is(input, textarea):focus, select:focus-visible { outline:none; border-color:var(--acao); box-shadow:var(--foco); }
+select:focus { outline:none; }
+:is(input, select, textarea)[aria-invalid=true] { border-color:var(--erro); box-shadow:0 0 0 1px var(--erro); }
+select { appearance:none; -webkit-appearance:none; padding-right:36px; cursor:pointer; text-overflow:ellipsis;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2377839a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 12px center; background-size:12px 8px; }
+select[multiple] { background-image:none; padding:var(--sp-2) var(--sp-3); }
+textarea { min-height:120px; padding:var(--sp-3); resize:vertical; line-height:1.5; }
+textarea:is(.mono, .codigo, [spellcheck=false]), .bloco-import textarea { font-family:var(--fonte-mono); }
+/* obrigatório, ajuda e erro: sempre nesta ordem, abaixo do campo */
+.obrigatorio::after { content:" *"; color:var(--erro-texto); }
+.ajuda-campo, .erro-campo { display:block; font-size:var(--fs-sm); font-weight:400; line-height:1.45; margin:var(--sp-1) 0 0; }
+.ajuda-campo { color:var(--suave); }
+.erro-campo { color:var(--erro-texto); }
+.erro-campo:empty { display:none; }
+
+/* ---------- Seleção: chip (várias) · segmentado .seg (uma) · abas (navegação) ---------- */
+button.chip { min-height:var(--ctl-h-sm); padding:0 var(--sp-3); margin:0; gap:6px; font-size:var(--fs-sm); font-weight:500; background:var(--cartao); color:var(--texto); border:1px solid var(--borda-campo); border-radius:var(--raio-pill); }
+button.chip:hover:not(:disabled, .sel, [aria-pressed=true], [aria-selected=true]) { background:var(--hover); }
+button.chip:is(.sel, [aria-pressed=true], [aria-selected=true]) { background:var(--marinho-claro); border-color:var(--acao); color:var(--marinho); font-weight:600; box-shadow:inset 0 0 0 1px var(--acao); }
+button.chip:is(.sel, [aria-pressed=true], [aria-selected=true])::before { content:"✓"; font-weight:700; }
+.seg { display:inline-flex; flex-wrap:wrap; max-width:100%; border:1px solid var(--borda-campo); border-radius:var(--raio-p); overflow:hidden; background:var(--cartao); }
+.seg > button { min-height:calc(var(--ctl-h) - 2px); padding:0 var(--sp-4); background:var(--cartao); color:var(--texto); border:0; border-radius:0; font-size:var(--fs-md); font-weight:500; white-space:nowrap; }
+.seg > button + button { border-left:1px solid var(--borda-campo); }
+.seg > button:hover:not(:disabled, [aria-pressed=true]) { background:var(--hover); }
+.seg > button[aria-pressed=true] { background:var(--acao); color:var(--acao-texto); font-weight:600; }
+.seg > button:focus-visible { box-shadow:inset 0 0 0 2px var(--cartao), inset 0 0 0 4px var(--acao); }
+/* abas em formato de pasta: uma linha só, com rolagem lateral quando não couber */
+.abas, .abas-turmas { display:flex; flex-wrap:nowrap; gap:var(--sp-1); overflow-x:auto; border-bottom:2px solid var(--acao); margin:0 0 var(--sp-4); scrollbar-width:thin; }
+.abas > button, .aba-turma { flex:0 0 auto; min-height:var(--ctl-h); padding:6px var(--sp-4); background:var(--cartao); color:var(--texto); border:1px solid var(--borda-forte); border-bottom:0; border-radius:var(--raio-p) var(--raio-p) 0 0; font-size:var(--fs-md); font-weight:500; text-align:left; white-space:nowrap; }
+.abas > button:hover:not(:disabled, .ativa), .aba-turma:hover:not(:disabled, .ativa) { background:var(--hover); }
+.abas > button.ativa, .aba-turma.ativa { background:var(--acao); color:var(--acao-texto); border-color:var(--acao); font-weight:600; }
+.abas > button:focus-visible, .aba-turma:focus-visible { box-shadow:inset 0 0 0 2px var(--cartao), inset 0 0 0 4px var(--acao); }
+
+
+/* ---------- Caixa de seleção, interruptor, controle deslizante, arquivo e busca ---------- */
+input[type=search] { padding-left:38px; background-repeat:no-repeat; background-position:12px center; background-size:18px 18px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%238a95a8' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E"); }
+input[type=search]::-webkit-search-cancel-button { -webkit-appearance:none; appearance:none; width:16px; height:16px; cursor:pointer; opacity:.7;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M4 4l8 8M12 4l-8 8' stroke='%235d6b82' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") center/16px no-repeat; }
+input[type=search]::-webkit-search-cancel-button:hover { opacity:1; }
+input[type=radio] { accent-color:var(--marinho-2); width:18px; height:18px; margin:0; flex:0 0 auto; }
+/* caixa de seleção própria (o interruptor .switch tem o visual dele, abaixo) */
+input[type=checkbox] { accent-color:var(--marinho-2); width:18px; height:18px; margin:0; flex:0 0 auto; }
+input[type=checkbox]:not(.switch) { appearance:none; -webkit-appearance:none; border:1px solid var(--borda-campo); border-radius:5px; background:var(--cartao) center/14px no-repeat; cursor:pointer; transition:background-color var(--t-rapida), border-color var(--t-rapida); }
+input[type=checkbox]:not(.switch):checked { background-color:var(--marinho-2); border-color:var(--marinho-2); background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
+input[type=checkbox]:not(.switch):disabled { opacity:.5; cursor:not-allowed; }
+input[type=checkbox]:focus-visible { outline:none; box-shadow:var(--foco); }
+
+/* ---------- Badges (status, soma, aviso): um formato só ---------- */
+/* chips: só para estado e seleção (contagens informativas são texto: .meta). .tag é apelido; .aviso/.erro são os nomes antigos de .warn/.err */
+.chip, .tag { display:inline-flex; align-items:center; gap:6px; min-height:24px; font-size:var(--fs-xs); font-weight:500; padding:0 10px; border-radius:var(--raio-pill); background:var(--chip-fundo); color:var(--chip-texto); border:1px solid transparent; margin:2px 4px 2px 0; white-space:nowrap; line-height:1.2; }
+:is(.chip, .tag):is(.ok, .on) { background:var(--ok-claro); color:var(--ok-texto); }
+:is(.chip, .tag):is(.err, .erro) { background:var(--erro-claro); color:var(--erro-texto); }
+:is(.chip, .tag):is(.warn, .aviso) { background:var(--ambar-claro); color:var(--ambar-texto); }
+:is(.chip, .tag):is(.nota, .info) { background:var(--info-claro); color:var(--info-texto); }
+:is(.chip, .tag).off { background:var(--chip-fundo); color:var(--suave); }
+:is(.chip, .tag).navy { background:var(--marinho-claro); color:var(--marinho); }
+.chip.sugerida { background:var(--info-claro); color:var(--info-texto); }
+/* chip de filtro ativo: o ✕ remove o filtro */
+.chip.filtro-ativo { padding-right:4px; background:var(--marinho-claro); color:var(--marinho); }
+.chip.filtro-ativo button { display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; min-height:0; padding:0; border:0; border-radius:50%; background:transparent; color:inherit; }
+.chip.filtro-ativo button:hover { background:rgba(20,33,61,.12); }
+.grupo-chips { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.ponto { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--ambar); flex:0 0 8px; }
+.chip.pulsante::before { content:""; width:8px; height:8px; border-radius:50%; background:currentColor; animation:piscar 1.6s ease-in-out infinite; }
+.aba-turma { display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:2px; line-height:1.25; }
+.aba-turma.ativa .pequeno { color:inherit; }
+
+/* ---------- Os mesmos três comportamentos nas classes específicas das telas ---------- */
+/* chip (pílula de escolha) */
+.qb-tag, .op-pilulas button, .mat-topicos button { display:inline-flex; align-items:center; gap:6px; min-height:var(--ctl-h-sm); padding:0 var(--sp-3); background:var(--cartao); color:var(--texto); border:1px solid var(--borda-campo); border-radius:var(--raio-pill); font-size:var(--fs-sm); font-weight:500; }
+button.qb-tag:hover:not(.ativo), .op-pilulas button:hover:not(.sel), .mat-topicos button:hover:not(.sel) { background:var(--hover); color:var(--texto); }
+button.qb-tag.ativo, .op-pilulas button.sel, .mat-topicos button.sel { background:var(--marinho-claro); color:var(--marinho); border-color:var(--acao); box-shadow:inset 0 0 0 1px var(--acao); font-weight:600; }
+button.qb-tag.ativo::before, .op-pilulas button.sel::before, .mat-topicos button.sel::before { content:"✓"; font-weight:700; }
+/* segmentado (uma escolha entre poucas) */
+.visao-mini { display:inline-flex; flex:0 0 auto; margin-left:auto; margin-bottom:6px; border:1px solid var(--borda-campo); border-radius:var(--raio-p); overflow:hidden; }
+.visao-mini button { min-height:var(--ctl-h-sm); padding:0 var(--sp-3); background:var(--cartao); color:var(--texto); border:0; border-radius:0; font-size:var(--fs-sm); font-weight:500; }
+.visao-mini button + button { border-left:1px solid var(--borda-campo); }
+.visao-mini button:hover:not(.ativo) { background:var(--hover); }
+.visao-mini button.ativo, .vista-toggle button.ativo, .consulta-abas button.ativa, .leitor-barra button.ativo, .ep-grupos button.ativa, .ep-abas button.ativa { background:var(--acao); color:var(--acao-texto); border-color:var(--acao); font-weight:600; }
+.visao-mini button:focus-visible { box-shadow:inset 0 0 0 2px var(--cartao), inset 0 0 0 4px var(--acao); }
+
+/* ajudas "?" e "i": pequenas no mouse, área de 44px no toque */
+@media (max-width:700px), (pointer:coarse) {
+  button.ajuda-mini, button.btn-ajuda, button.topo-info { position:relative; }
+  button.ajuda-mini::after, button.btn-ajuda::after, button.topo-info::after { content:""; position:absolute; inset:50% auto auto 50%; width:44px; height:44px; transform:translate(-50%,-50%); }
+  .qb-tag, .op-pilulas button, .mat-topicos button, .visao-mini button, .vista-toggle button, .consulta-abas button, .leitor-barra button, .ep-grupos button, .ep-abas button, .menu-lateral button, .aba-aluno { min-height:44px; }
+}
+.qb-step button:focus-visible, .menu-lateral button:focus-visible { box-shadow:inset 0 0 0 2px var(--acao); }
+.menu-lateral button:focus-visible { box-shadow:0 0 0 2px #fff; }
+button.usuario-pill.leve { border-radius:var(--raio-pill); }

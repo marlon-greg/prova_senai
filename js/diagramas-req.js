@@ -286,7 +286,7 @@ export function montarDiagramaReq(container, opts = {}) {
     `<div class="dreq-barra" role="toolbar" aria-label="Ferramentas">${E.barra(n.d)}<span class="dreq-esp"></span>` +
     `<span class="dreq-grupo"><button type="button" class="dreq-b" data-acao="desfazer" title="Desfazer (Ctrl+Z)" aria-label="Desfazer">↶</button><button type="button" class="dreq-b" data-acao="refazer" title="Refazer (Ctrl+Y)" aria-label="Refazer">↷</button></span></div>` +
     `<div class="dreq-dica" aria-live="polite"></div><div class="dreq-corpo"></div>` +
-    `<details class="dreq-obs"${n.d.obs ? " open" : ""}><summary>Observações / justificativa (opcional)</summary><textarea data-ref="d::obs" rows="2" maxlength="3000" placeholder="Use se a questão pedir para justificar alguma escolha"></textarea></details></div>`;
+    `<details class="dreq-obs"${n.d.obs ? " open" : ""}><summary>Observações / justificativa (opcional)</summary><textarea data-ref="d::obs" rows="2" aria-label="Justificativa" maxlength="3000" placeholder="Use se a questão pedir para justificar alguma escolha"></textarea></details></div>`;
   const raiz = container.firstElementChild, corpo = raiz.querySelector(".dreq-corpo"), dicaEl = raiz.querySelector(".dreq-dica"), obs = raiz.querySelector(".dreq-obs textarea");
   obs.value = n.d.obs || "";
 

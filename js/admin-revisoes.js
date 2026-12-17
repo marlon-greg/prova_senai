@@ -106,7 +106,7 @@ function corpoHTML(g) {
   const atual = String(g.q?.enunciado || "");
   let novo = an?.enunciadoCorrigido || (an?.correcao && atual.includes(an.correcao.de) ? atual.replace(an.correcao.de, an.correcao.para) : "");
   const aplicada = g.rev?.correcaoAplicadaEm;
-  const corr = !g.q ? `<p class="pequeno erro-texto">A questão não foi encontrada no banco (foi apagada?). Dá para decidir o ponto, mas não para corrigir o texto.</p>`
+  const corr = !g.q ? `<p class="pequeno erro-texto">A questão não foi encontrada no banco (foi excluída?). Dá para decidir o ponto, mas não para corrigir o texto.</p>`
     : aplicada ? `<p class="pequeno ret-resp">✏️ Enunciado corrigido no banco por ${esc(g.rev.correcaoAplicadaPor || "equipe")} em ${dataBR(aplicada)}. Os próximos alunos já recebem o texto novo.</p>`
     : novo || an?.correcao ? `<details class="rev-corr" ${novo ? "open" : ""}><summary><b>✏️ Correção sugerida para a questão</b> <span class="meta-txt">para os próximos alunos não pegarem o erro</span></summary>
         ${an?.correcao && !novo ? `<p class="pequeno">O trecho sugerido não foi achado no texto atual (a questão já mudou?). Edite abaixo se quiser.</p>` : ""}

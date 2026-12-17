@@ -110,7 +110,7 @@ function desenharEditor() {
   const sw = (k) => `<div class="mm-cor"><span class="pequeno">${NOMES_ESTILO[k]}</span><div class="ep-swatches"><button type="button" class="sw sw-nat${!estilo[k] ? " sel" : ""}" data-k="${k}" data-v="" title="Como no padrão" aria-label="Como no padrão">↺</button>
     ${OPCOES_ESTILO[k].map(c => `<button type="button" class="sw${estilo[k] === c ? " sel" : ""}" data-k="${k}" data-v="${c}" style="background:${c}" aria-label="${NOMES_ESTILO[k]} ${c}"></button>`).join("")}</div></div>`;
   const slot = (s, i) => s ? `<div class="mm-slot${igual(s.estilo, ativo) ? " em-uso" : ""}"><span class="mm-mini g">${svgMascote(atual, "feliz", s.estilo)}</span><b>${esc(s.nome)}</b>${igual(s.estilo, ativo) ? `<span class="chip ok">em uso</span>` : ""}
-      <div class="mm-slot-acoes"><button type="button" class="leve mini" data-carregar="${i}">Abrir no editor</button><button type="button" class="leve mini" data-salvar="${i}">Salvar aqui</button><button type="button" class="perigo mini" data-apagar="${i}" aria-label="Apagar ${esc(s.nome)}">🗑</button></div></div>`
+      <div class="mm-slot-acoes"><button type="button" class="leve mini" data-carregar="${i}">Abrir no editor</button><button type="button" class="leve mini" data-salvar="${i}">Salvar aqui</button><button type="button" class="perigo mini" data-apagar="${i}" aria-label="Excluir ${esc(s.nome)}">🗑</button></div></div>`
     : `<div class="mm-slot vazio-slot"><span class="mm-vazio">＋</span><b>Espaço ${i + 1} livre</b><div class="mm-slot-acoes"><button type="button" class="leve mini" data-salvar="${i}">Salvar o visual atual aqui</button></div></div>`;
   $("#mmEditor").innerHTML = `<div class="mm-grade">
     <section class="pc-secao mm-previa"><div class="pc-secao-cab"><span class="pc-n">👀</span><div class="pc-secao-tit"><h3>${m.nome} <small class="pequeno">prof. ${esc(m.professor)}</small></h3><span class="pequeno">“${esc(m.bordao)}”</span></div></div>
@@ -143,7 +143,7 @@ $("#mmPadrao").onclick = () => gravar({ ativo: {} }, `Voltar o ${m.nome} ao visu
   });
   ed.querySelectorAll("[data-apagar]").forEach(b => b.onclick = () => {
     const i = Number(b.dataset.apagar), novo = [...Array(MAX_SAVES)].map((_, k) => saves[k] || null); const nome = novo[i]?.nome; novo[i] = null;
-    gravar({ saves: novo }, `Apagar o visual salvo “${nome}”? (Se ele estiver em uso, o mascote continua assim até você trocar.)`, "Apagar", "Visual apagado.", null, true);
+    gravar({ saves: novo }, `Excluir o visual salvo “${nome}”? (Se ele estiver em uso, o mascote continua assim até você trocar.)`, "Excluir", "Visual excluído.", null, true);
   });
 }
 function ligarAcessorios() {

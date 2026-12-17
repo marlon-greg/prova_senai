@@ -1,0 +1,52 @@
+/* CONTRATO DE DESIGN — Somativas (prova_senai) e Aulas (aulas_senai).
+   Este arquivo é copiado LITERALMENTE para o outro sistema. Regras em docs/DESIGN_SYSTEM.md.
+   Fora daqui não se escreve cor, raio, altura de controle nem fonte "na mão". */
+:root {
+  /* marca e neutros */
+  --marinho:#14213d;          /* títulos, texto forte */
+  --marinho-2:#1f3160;        /* ação primária, links, seleção, foco */
+  --marinho-claro:#e9eef8;    /* item selecionado, fundo de apoio */
+  --vermelho:#c8102e; --vermelho-escuro:#a00d25; --vermelho-claro:#fdecef; /* SÓ marca e perigo/erro */
+  --ok:#12805c; --ok-claro:#e3f5ed; --ok-texto:#0e6b4c;       /* sucesso, liberar */
+  --info:#2459c7; --info-claro:#e8effd; --info-texto:#1d4fb8;  /* informação */
+  --ambar:#f5a524; --ambar-claro:#fff4dc; --ambar-texto:#8a5600; /* aviso, pendência */
+  --erro:#c8102e; --erro-claro:#fdecef; --erro-texto:#a00d25;
+  --fundo:#f4f6fb; --cartao:#fff; --cartao-2:#f4f6fb;
+  --texto:#1a2233; --suave:#526079; --apoio:#5d6b82; --rotulo:#646f8e; --icone:#77839a;
+  --borda:#e8ecf3;            /* divisórias e contorno de cartão (decorativo) */
+  --borda-forte:#d7dde8;
+  --borda-campo:#848ea2;      /* contorno de controle: 3:1 sobre branco (WCAG 1.4.11) */
+  --menu-fundo:#14213d; --menu-texto:#c9d3e6; --menu-icone:#9fb0d4; --menu-rotulo:#8d9bbd; --menu-ativo:rgba(255,255,255,.1);
+  --hover:#f1f3f8; --chip-fundo:#eef1f7; --chip-texto:#3f4c63; --trilho:#dfe5f0; --desligado:#cbd2de; --overlay:rgba(20,33,61,.45);
+  /* apelidos antigos ainda usados nas telas */
+  --aviso:var(--ambar-texto); --aviso-claro:var(--ambar-claro); --ambar-escuro:var(--ambar-texto);
+  /* espaço (4/8/12/16/24/32) */
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px; --sp-7:32px;
+  /* tipo: fonte herdada por todos os controles. Pesos 400/500/600. */
+  --fs-xs:12px; --fs-sm:13px; --fs-md:14px; --fs-lg:16px; --fs-xl:17px; --fs-2xl:20px; --fs-3xl:24px;
+  --fonte-titulo:'Poppins','Segoe UI',Arial,sans-serif; --fonte-texto:'Inter','Segoe UI',Arial,sans-serif; --fonte-mono:Consolas,'Cascadia Mono','Courier New',monospace;
+  /* controles */
+  --ctl-h:40px; --ctl-h-sm:32px; --ctl-px:12px;
+  /* forma: 8 controles · 12 cartões · 16 modal · 999 chips */
+  --raio-p:8px; --raio-m:12px; --raio:16px; --raio-pill:999px;
+  --sombra:0 1px 3px rgba(20,33,61,.08), 0 8px 24px rgba(20,33,61,.06);
+  --sombra-flutuante:0 1px 3px rgba(20,33,61,.08), 0 12px 32px rgba(20,33,61,.14);
+  /* camadas */
+  --z-sticky:20; --z-drawer:320; --z-modal:400; --z-popover:420; --z-toast:450;
+  --t-rapida:.15s; --t-normal:.25s;
+}
+
+/* Derivados: repetidos nos temas de acessibilidade, para acompanharem a troca de cores. */
+:root, [class*="tema-"], .dreq, .brm {
+  --acao:var(--marinho-2); --acao-hover:var(--marinho); --acao-texto:#fff;
+  --foco:0 0 0 2px var(--cartao), 0 0 0 4px var(--acao);   /* anel de 2px com folga de 2px */
+}
+.tema-escuro { --acao-hover:#c6d6ff; --acao-texto:#10151f; --borda-campo:#6f7887; }
+.tema-contraste { --acao:#fff200; --acao-hover:#ffe100; --acao-texto:#000; --borda-campo:#fff200; }
+
+/* toque: alvos de 44px */
+@media (max-width:700px), (pointer:coarse) { :root { --ctl-h:44px; --ctl-h-sm:44px; } }
+@media (prefers-reduced-motion:reduce) {
+  :root { --t-rapida:0s; --t-normal:0s; }
+  *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important; }
+}

@@ -54,7 +54,7 @@ function desenhar() {
         const p = provas[pid], hist = a.historico.filter(h => h.provaId === pid), ultima = Math.max(...qs.map(q => ms(q.atualizadoEm)));
         const formatos = {}; qs.forEach(q => formatos[fmtDe(q)] = (formatos[fmtDe(q)] || 0) + 1);
         const quem = [...new Set(qs.map(q => q.adaptadoPor).filter(Boolean))];
-        return `<details class="hist-prova"><summary><b>${esc(p?.titulo || (pid === "__sem" ? "Sem prova definida" : "Prova apagada"))}</b>
+        return `<details class="hist-prova"><summary><b>${esc(p?.titulo || (pid === "__sem" ? "Sem prova definida" : "Prova excluída"))}</b>
             ${p?.turma ? `<span class="pequeno">${esc(p.turma)}</span>` : ""}<span class="pequeno">${pl(qs.length, "questão", "questões")}</span>
             ${Object.entries(formatos).map(([f, n]) => `<span class="tag nota" title="${esc(FORMATOS[f]?.nome || f)}">${FORMATOS[f]?.icone || "📝"} ${n}</span>`).join("")}
             <span class="pequeno">${ultima ? new Date(ultima).toLocaleDateString("pt-BR") : ""}${quem.length ? ` · ${quem.map(esc).join(", ")}` : ""}</span></summary>

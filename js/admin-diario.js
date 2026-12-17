@@ -224,7 +224,7 @@ async function mostrarDia(iso) {
   $("#dFechar").onclick = () => { aberto = null; desenharPainel(); };
   box.querySelectorAll("[data-editreg]").forEach(b => b.onclick = () => { const r = registros.find(x => x.data === b.dataset.editreg && x.autor === ctx.eu.email); abrirEditor(b.dataset.editreg, r?.tipo === "justificativa" ? { motivo: r.motivo, texto: r.texto } : r?.outroDia || null); });
   box.querySelectorAll("[data-delreg]").forEach(b => b.onclick = async () => {
-    if (!(await confirmar("Apagar este registro do diário? Os comentários dele também somem.", { titulo: "Apagar registro", ok: "Apagar", perigo: true }))) return;
+    if (!(await confirmar("Excluir este registro do diário? Os comentários dele também somem.", { titulo: "Excluir registro", ok: "Excluir", perigo: true }))) return;
     try {
       const cs = await getDocs(collection(db, "acessibilidadePrivado", atual.email, "diario", b.dataset.delreg, "comentarios"));
       await Promise.all(cs.docs.map(d => deleteDoc(d.ref)));
@@ -244,7 +244,7 @@ async function carregarComentarios(r) {
   const itens = prof ? ITENS_PROF : ITENS_PROF.filter(x => x.id === "comentario");
   box.innerHTML = `<h4>💬 Comentários${cs.length ? ` (${cs.length})` : ""}</h4>` + cs.map(c => `<div class="comentario${c.papel === "inclusao" ? " da-aux" : ""}">
       <div class="pequeno"><b>${esc(c.autorNome || c.autor)}</b> · ${c.papel === "inclusao" ? "auxiliar de inclusão" : esc(c.papel || "")} · ${dataBR(c.criadoEm)}
-        ${c.autor === ctx.eu.email ? `<button type="button" class="discreto mini perigo-txt" data-delcom="${c.id}" aria-label="Apagar comentário">🗑</button>` : ""}</div>
+        ${c.autor === ctx.eu.email ? `<button type="button" class="discreto mini perigo-txt" data-delcom="${c.id}" aria-label="Excluir comentário">🗑</button>` : ""}</div>
       <dl>${ITENS_PROF.filter(it => respondido(it, c.respostas)).map(it => `<div><dt>${esc(it.rot)}</dt><dd>${valorHTML(it, c.respostas[it.id])}</dd></div>`).join("")}</dl></div>`).join("") +
     `<details class="novo-com"><summary>${prof ? "➕ Comentar este registro" : "➕ Responder"}</summary>
       <p class="pequeno">${prof ? "Você não muda o registro da auxiliar: deixa sua visão da aula. Nada é obrigatório; preencha o que fizer sentido." : "Responda aos comentários dos professores."}</p>
@@ -264,7 +264,7 @@ async function carregarComentarios(r) {
     } catch (e) { toast(traduzirErro(e), "erro"); ev.target.disabled = false; }
   };
   box.querySelectorAll("[data-delcom]").forEach(b => b.onclick = async () => {
-    if (!(await confirmar("Apagar o seu comentário?", { titulo: "Apagar comentário", ok: "Apagar", perigo: true }))) return;
+    if (!(await confirmar("Excluir o seu comentário?", { titulo: "Excluir comentário", ok: "Excluir", perigo: true }))) return;
     try {
       await deleteDoc(doc(db, "acessibilidadePrivado", atual.email, "diario", r.id, "comentarios", b.dataset.delcom));
       await updateDoc(doc(colDiario(atual.email), r.id), { nComentarios: increment(-1) }).catch(() => {});
@@ -410,7 +410,7 @@ async function iniciarRegistro(iso) {
 async function salvarJustificativa(iso, motivo, texto) {
   const id = `${iso}_${ctx.eu.email}`;
   const ja = registros.find(r => r.id === id);
-  if (ja && !(await confirmar(ja.tipo === "justificativa" ? `Trocar a justificativa de ${dataCurta(iso)}?` : `Já existe o seu registro do diário de ${dataCurta(iso)}. Substituir pela justificativa? O registro preenchido é apagado.`, { titulo: "Justificativa", ok: ja.tipo === "justificativa" ? "Trocar" : "Substituir", perigo: ja.tipo !== "justificativa" }))) throw Object.assign(new Error("cancelado"), { cancelado: true });
+  if (ja && !(await confirmar(ja.tipo === "justificativa" ? `Trocar a justificativa de ${dataCurta(iso)}?` : `Já existe o seu registro do diário de ${dataCurta(iso)}. Substituir pela justificativa? O registro preenchido é excluído.`, { titulo: "Justificativa", ok: ja.tipo === "justificativa" ? "Trocar" : "Substituir", perigo: ja.tipo !== "justificativa" }))) throw Object.assign(new Error("cancelado"), { cancelado: true });
   const dados = { data: iso, tipo: "justificativa", motivo, texto: texto.slice(0, 1000), autor: ctx.eu.email, autorNome: ctx.eu.nome || ctx.eu.email, papel: ctx.eu.papel,
     respostas: {}, completo: 0, nComentarios: 0, criadoEm: serverTimestamp(), atualizadoEm: serverTimestamp() };
   await setDoc(doc(colDiario(atual.email), id), dados);

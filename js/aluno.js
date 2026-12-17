@@ -982,7 +982,7 @@ function desenharVidas(perdeu = false) {
   el.classList.toggle("oculto", !lim || !tentativa);
   if (!lim || !tentativa) return;
   const restam = Math.max(0, lim - (tentativa.trocasDeAba || 0));
-  el.innerHTML = Array.from({ length: lim }, (_, k) => `<span class="coracao${k < restam ? "" : " apagado"}${perdeu && k === restam ? " quebrando" : ""}">${k < restam ? "❤️" : "🖤"}</span>`).join("");
+  el.innerHTML = Array.from({ length: lim }, (_, k) => `<span class="coracao${k < restam ? "" : " excluído"}${perdeu && k === restam ? " quebrando" : ""}">${k < restam ? "❤️" : "🖤"}</span>`).join("");
   el.title = `${restam} de ${lim} vidas`;
   el.setAttribute("aria-label", `Vidas: ${restam} de ${lim}`);
   el.classList.toggle("ultima", restam === 1);
@@ -1550,7 +1550,7 @@ function desenharCelebracao(r) {
 }
 
 $("#btnReiniciarTeste").onclick = async () => {
-  if (!modoTeste || !(await confirmar("Apagar a sua tentativa de teste e recomeçar do zero?", { titulo: "Reiniciar teste", ok: "Reiniciar", perigo: true }))) return;
+  if (!modoTeste || !(await confirmar("Excluir a sua tentativa de teste e recomeçar do zero?", { titulo: "Reiniciar teste", ok: "Reiniciar", perigo: true }))) return;
   $("#btnReiniciarTeste").disabled = true;
   try {
     pararCronometro(); sairTelaCheia();
@@ -1597,7 +1597,7 @@ async function desenharAbasConsulta() {
   box.querySelectorAll("[data-mat]").forEach(b => b.onclick = () => { if (b.dataset.mat !== leitorArquivoId) carregarArquivoConsulta(b.dataset.mat); });
   marcarAbaAtiva();
   await Promise.all(ids.filter(id => !(id in titulosMaterial)).map(id => getDoc(doc(db, "materiais", id))
-    .then(d => { titulosMaterial[id] = d.exists() ? d.data().titulo || "PDF" : "PDF apagado"; }).catch(() => {})));
+    .then(d => { titulosMaterial[id] = d.exists() ? d.data().titulo || "PDF" : "PDF excluído"; }).catch(() => {})));
   if (consultaIds !== ids) return;
   box.querySelectorAll("[data-mat]").forEach(b => { if (titulosMaterial[b.dataset.mat]) { b.textContent = titulosMaterial[b.dataset.mat]; b.title = b.textContent; } });
 }
@@ -2174,7 +2174,7 @@ function bloquearInjetado(el, antes) {
   if (Date.now() - ultimoInjetado < 1500) return;
   ultimoInjetado = Date.now();
   registrar("textoInjetado");
-  toast("Apareceu texto que não foi digitado (extensão ou IA). Ele foi apagado e isso fica registrado para o professor.", "erro");
+  toast("Apareceu texto que não foi digitado (extensão ou IA). Ele foi excluído e isso fica registrado para o professor.", "erro");
 }
 
 // nada de abrir outra janela, imprimir ou seguir links externos durante a prova

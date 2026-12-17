@@ -64,7 +64,7 @@ function htmlDaily(p, equipe, membro) {
 }
 function responder(p, equipe, membro, data, eu, depois) {
   const e = estado[p.id], antes = e.resp.find(x => x.data === data) || {};
-  drawer({ titulo: `Daily de ${dataBr(data)}/${data.slice(0, 4)}`, corpoHTML: `<div class="pj">
+  drawer({ titulo: `Daily de ${dataBr(data)}`, corpoHTML: `<div class="pj">
     <label>O que você fez e vai fazer?<textarea id="dyTexto" rows="4" placeholder="Em poucas palavras">${esc(antes.texto || "")}</textarea></label>
     <h3>Alguma dificuldade?</h3><div class="chips" id="dyDif">${DIFS.map(d => `<button type="button" class="chip pj-dia${(antes.dif || "Nenhuma") === d ? " on" : ""}" data-dif="${esc(d)}">${esc(d)}</button>`).join("")}</div>
     <label style="display:block;margin-top:14px">Alguém te ajudou?<select id="dyAjuda"><option value="">Ninguém</option>${equipe.membros.filter(m => m.k !== membro.k).map(m => `<option value="${esc(m.nome || m.email)}"${antes.ajuda === (m.nome || m.email) ? " selected" : ""}>${esc(m.nome || m.email)}</option>`).join("")}</select></label></div>`,

@@ -62,7 +62,7 @@ export async function baixarMaterial(id, base = "materiais") {
   if (cache.has(chave)) return cache.get(chave);
   const p = (async () => {
     const m = await getDoc(doc(db, ...col(base), id));
-    if (!m.exists()) throw new Error("O material foi apagado. Avise o professor.");
+    if (!m.exists()) throw new Error("O material foi excluído. Avise o professor.");
     const meta = m.data();
     const partes = await getDocs(query(collection(db, ...col(base), id, "partes"), orderBy("i")));
     if (partes.size !== meta.nPartes) throw new Error("O material está incompleto. Avise o professor para enviar de novo.");

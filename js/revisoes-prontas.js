@@ -19,13 +19,13 @@ export const PRONTAS = {
     veredito: "semPonto",
     motivo: "O contexto mostra só as colunas das tabelas e nunca lista os índices. O nome do índice (idx_produto) e a tabela (encomenda) estão no próprio enunciado, então a questão podia ser respondida com DROP INDEX idx_produto ON encomenda;. Mesmo assim, dois alunos estranharam, então vale dizer no texto que o índice já existe.",
     respostaAluno: "Obrigado pelo aviso! O contexto mostra só as colunas das tabelas; os índices não aparecem nele. Por isso a questão dava o nome do índice, idx_produto, e ela podia ser respondida com DROP INDEX idx_produto ON encomenda;. Deixamos o texto mais claro, dizendo que o índice já existe.",
-    correcao: { de: "Escreva o comando que apaga o índice idx_produto da tabela encomenda.", para: "O índice idx_produto já existe na coluna produto da tabela encomenda. Escreva o comando que apaga esse índice." }
+    correcao: { de: "Escreva o comando que exclui o índice idx_produto da tabela encomenda.", para: "O índice idx_produto já existe na coluna produto da tabela encomenda. Escreva o comando que exclui esse índice." }
   },
   "FXMXl66e8KNkvKnRXGuX_q098": {
     veredito: "semPonto",
     motivo: "Os usuários do MySQL não fazem parte do contexto, que só fala das tabelas. O nome do usuário (agente) está no enunciado, então DROP USER agente; era respondível. Vale só deixar claro que o usuário já existe.",
     respostaAluno: "Obrigado pelo aviso! O contexto fala só das tabelas; os usuários do MySQL não aparecem nele. O nome do usuário (agente) estava no enunciado, então a resposta era DROP USER agente;. Deixamos o texto mais claro, dizendo que esse usuário já existe.",
-    correcao: { de: "Escreva o comando que apaga o usuário agente.", para: "O usuário agente já foi criado no MySQL. Escreva o comando que apaga esse usuário." }
+    correcao: { de: "Escreva o comando que exclui o usuário agente.", para: "O usuário agente já foi criado no MySQL. Escreva o comando que exclui esse usuário." }
   },
   "7G5XdKJ1DJTtuez8zPJu_q013": REPETIDA,
   "7G5XdKJ1DJTtuez8zPJu_q019": REPETIDA,

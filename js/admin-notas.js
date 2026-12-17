@@ -168,7 +168,7 @@ function desenhar() {
     : !ls.length ? `<div class="card">${vazio({ e: "👥", texto: "Esta turma não tem alunos." })}</div>`
     : `<div class="card sem-padding nt-rolagem"><table class="nt-tabela"><thead><tr><th>Aluno</th>${cfg.avaliacoes.map(a => `<th title="${esc(a.nome)}">${esc(a.sigla)}<small>${a.substitui ? "substitui" : total ? C.br(a.peso / total * 100) + "%" : "—"}</small></th>`).join("")}<th>Média</th><th>Situação</th></tr></thead><tbody>` +
       ls.map(l => `<tr><th scope="row">${esc(l.al.nome)}<small>${esc(l.al.email || "ainda não entrou no sistema")}</small></th>${cfg.avaliacoes.map(a => cel(l, a)).join("")}<td class="nt-media ${l.r.media === null ? "" : l.r.media >= cfg.corte ? "boa" : "baixa"}">${C.br(l.r.media)}</td><td>${chip(l.r.situacao, cfg.corte)}</td></tr>`).join("") +
-      `</tbody></table></div><p class="pequeno">Digite para trocar uma nota (vale mais que a da prova); apague para voltar à automática. Enter desce.</p>`) +
+      `</tbody></table></div><p class="pequeno">Digite para trocar uma nota (vale mais que a da prova); exclua para voltar à automática. Enter desce.</p>`) +
     (recs.length ? `<div class="card"><h2>Recuperação</h2><p class="pequeno" style="margin-top:0">Quem ficou abaixo de ${C.br(cfg.corte)} (ou faltou) em cada prova. A recuperação criada aqui entra sozinha na coluna da prova.</p>${recs.map(({ a, quem }) => {
       const p = provaDe(a.provaId), filhas = filhasDe(a.provaId);
       return `<div class="nt-rec"><div><b>${esc(a.sigla)} · ${esc(a.nome)}</b> <span class="chip warn">${pl(quem.length, "aluno")}</span>${filhas.length ? ` <span class="chip off">${pl(filhas.length, "recuperação criada", "recuperações criadas")}</span>` : ""}<br><span class="pequeno">${quem.map(l => esc(l.al.nome)).join(", ")}</span></div>
@@ -362,7 +362,7 @@ function editarAvaliacoes() {
   };
   const pintar = () => {
     const total = C.comPeso(rascunho.avaliacoes).reduce((s, a) => s + Number(a.peso), 0);
-    caixa.innerHTML = `<h3>Modelos prontos <span class="pequeno">(sugestões; não apagam nota)</span></h3>
+    caixa.innerHTML = `<h3>Modelos prontos <span class="pequeno">(sugestões; não excluem nota)</span></h3>
       <div class="nt-modelos">${C.MODELOS.map(m => `<button type="button" class="leve mini" data-modelo="${m.id}">${esc(m.nome)}</button>`).join("")}</div>
       <h3>Avaliações</h3>
       <div class="nt-barra">${C.comPeso(rascunho.avaliacoes).map((a, i) => `<span style="flex:${a.peso};background:hsl(${(i * 67 + 215) % 360} 60% 42%)" title="${esc(a.nome)}">${esc(a.sigla)} ${C.br(a.peso / total * 100)}%</span>`).join("")}</div>
@@ -374,7 +374,7 @@ function editarAvaliacoes() {
         <input type="date" data-c="data" value="${esc(a.data || "")}" aria-label="Data prevista">
         <select data-c="substitui" aria-label="Substitutiva"><option value="">Tem peso próprio</option><option value="menor"${a.substitui === "menor" ? " selected" : ""}>Substitui a menor, se for maior</option>${rascunho.avaliacoes.filter(x => x.id !== a.id && !x.substitui).map(x => `<option value="${esc(x.id)}"${a.substitui === x.id ? " selected" : ""}>Substitui ${esc(x.sigla)}, se for maior</option>`).join("")}</select>
         <span class="nt-peso"${a.substitui ? " hidden" : ""}><button type="button" class="leve mini" data-peso="-5" aria-label="Menos peso">−</button><b>${a.peso}</b><button type="button" class="leve mini" data-peso="5" aria-label="Mais peso">＋</button></span>
-        <span class="nt-ordem"><button type="button" class="leve mini" data-mover="-1" aria-label="Subir">↑</button><button type="button" class="leve mini" data-mover="1" aria-label="Descer">↓</button><button type="button" class="leve mini" data-excluir aria-label="Excluir">🗑</button></span></div>`).join("")}
+        <span class="nt-ordem"><button type="button" class="leve mini" data-mover="-1" aria-label="Subir">↑</button><button type="button" class="leve mini" data-mover="1" aria-label="Descer">↓</button><button type="button" class="leve mini" data-apagar aria-label="Excluir">🗑</button></span></div>`).join("")}
       <button type="button" class="leve mini" data-nova>＋ Nova avaliação</button>
       <h3>Simulador</h3>
       <div class="nt-sim">${rascunho.avaliacoes.map(a => `<label>${esc(a.sigla)}<input inputmode="decimal" data-sim="${esc(a.id)}" value="${C.ehNota(simulado[a.id]) ? C.br(simulado[a.id]) : ""}"></label>`).join("")}</div>

@@ -184,6 +184,10 @@ export function ligarFiltros(raiz = document, { onChange } = {}) {
 // ---------- drawer (painel lateral) ----------
 // corpo: string HTML OU um elemento já existente (é MOVIDO para o drawer e devolvido ao fechar, com ids e eventos)
 // acoes: [{ t, classe, onClick(fechar), esquerda }] — onClick que devolve false não fecha
+// rodapé padrão das janelas: destrutiva à esquerda, depois secundária, primária por último (uma só)
+const classeAcao = a => a.classe || (a.esquerda || /^(Cancelar|Fechar|Voltar|Agora não)/i.test(a.t) ? "leve" : "primario");
+const ordemAcao = c => /perigo/.test(c) ? 0 : /leve|discreto/.test(c) ? 1 : 2;
+
 export function drawer({ titulo, corpoHTML = "", corpo = null, acoes = [], aoFechar = null, largo = false, ajuda = "" }) {
   const anterior = document.activeElement, idT = uid("dt");
   const fundo = document.createElement("div"); fundo.className = "drawer-fundo";
@@ -191,7 +195,7 @@ export function drawer({ titulo, corpoHTML = "", corpo = null, acoes = [], aoFec
   el.className = "drawer" + (largo ? " largo" : ""); el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-labelledby", idT);
   el.innerHTML = `<div class="drawer-cab"><h2 id="${idT}">${esc(titulo)}</h2>${ajuda ? ajudaHTML(ajuda) : ""}<button type="button" class="icone" data-fechar aria-label="Fechar painel" title="Fechar (Esc)">${ic("x")}</button></div>
     <div class="drawer-corpo">${corpo ? "" : corpoHTML}</div>
-    ${acoes.length ? `<div class="drawer-rodape">${acoes.map((a, i) => [a, i]).sort(([a, i], [b, j]) => (!!a.esquerda - !!b.esquerda) || (!!a.classe - !!b.classe) || (i - j)).map(([a, i]) => `<button type="button" class="${a.classe || ""}${a.esquerda ? " esquerda" : ""}" data-acao="${i}"${a.id ? ` id="${esc(a.id)}"` : ""}>${a.t}</button>`).join("")}</div>` : ""}`;
+    ${acoes.length ? `<div class="drawer-rodape">${acoes.map((a, i) => [a, i, classeAcao(a)]).sort(([, i, x], [, j, y]) => (ordemAcao(x) - ordemAcao(y)) || (i - j)).map(([a, i, c]) => `<button type="button" class="${c}" data-acao="${i}"${a.id ? ` id="${esc(a.id)}"` : ""}>${a.t}</button>`).join("")}</div>` : ""}`;
   // elemento existente: guarda o lugar para devolver depois
   let marcador = null;
   if (corpo) { marcador = document.createComment("drawer"); corpo.before(marcador); el.querySelector(".drawer-corpo").appendChild(corpo); corpo.classList.remove("oculto"); }

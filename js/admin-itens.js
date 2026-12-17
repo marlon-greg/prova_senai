@@ -28,7 +28,7 @@ export async function carregarAbaItens() {
   $("#btnNovoItem").classList.toggle("oculto", !pode);
   $("#btnNovoItem").onclick = () => editarItem(null);
   const pecas = itens.filter(x => x.categoria !== CATEGORIA_SKIN), skins = itens.filter(x => x.categoria === CATEGORIA_SKIN);
-  const menuDe = it => pode ? `<div class="it-acoes">${menuHTML({ aria: `Mais ações: ${it.nome}`, itensHTML: itemMenu({ i: "edit", t: "Editar", attrs: `data-edit="${it.id}"` }) + itemMenu({ i: it.ativo === false ? "check" : "x", t: it.ativo === false ? "Ligar" : "Desligar", attrs: `data-ligar="${it.id}"` }) + "<hr>" + itemMenu({ i: "trash", t: "Apagar", perigo: true, attrs: `data-del="${it.id}"` }) })}</div>` : "";
+  const menuDe = it => pode ? `<div class="it-acoes">${menuHTML({ aria: `Mais ações: ${it.nome}`, itensHTML: itemMenu({ i: "edit", t: "Editar", attrs: `data-edit="${it.id}"` }) + itemMenu({ i: it.ativo === false ? "check" : "x", t: it.ativo === false ? "Ligar" : "Desligar", attrs: `data-ligar="${it.id}"` }) + "<hr>" + itemMenu({ i: "trash", t: "Excluir", perigo: true, attrs: `data-del="${it.id}"` }) })}</div>` : "";
   const secaoSkins = `<section class="sk-secao" style="margin-top:22px"><div class="linha" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h3 style="margin:0">✨ Skins prontas</h3>${pode ? `<button type="button" data-nova-skin>+ Nova skin pronta</button>` : ""}</div>
     <p class="pequeno">Personagens inteiros montados pela equipe (ex.: Hacker, Astronauta, Mago). O aluno veste com um clique no editor do personagem (aba “✨ Prontos”) e depois pode continuar mudando.</p>
     ${skins.length ? `<div class="it-grade">${skins.map(sk => `<article class="it-card${sk.ativo === false ? " desligado" : ""}"><div class="it-prev">${svgAvatar(avatarValido(sk.avatar, TUDO), 110)}</div>
@@ -51,8 +51,8 @@ export async function carregarAbaItens() {
   box.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => { const it = itens.find(x => x.id === b.dataset.edit); (it?.categoria === CATEGORIA_SKIN ? editarSkin : editarItem)(it); });
   box.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
     const it = itens.find(x => x.id === b.dataset.del);
-    if (!(await confirmar(`Apagar o item “${it.nome}”?\n\nQuem estiver usando volta ao item padrão daquela parte.`, { titulo: "Apagar item", ok: "Apagar", perigo: true }))) return;
-    try { await deleteDoc(doc(db, "itensCustom", it.id)); toast("Item apagado.", "ok"); carregarAbaItens(); } catch (e) { toast(traduzirErro(e), "erro"); }
+    if (!(await confirmar(`Excluir o item “${it.nome}”?\n\nQuem estiver usando volta ao item padrão daquela parte.`, { titulo: "Excluir item", ok: "Excluir", perigo: true }))) return;
+    try { await deleteDoc(doc(db, "itensCustom", it.id)); toast("Item excluído.", "ok"); carregarAbaItens(); } catch (e) { toast(traduzirErro(e), "erro"); }
   });
 }
 

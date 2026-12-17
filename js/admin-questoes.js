@@ -123,7 +123,7 @@ function cartao(x) {
       ${x.g.explicacao ? `<p class="pequeno"><b>Explicação do gabarito:</b> ${esc(x.g.explicacao)}</p>` : ""}</div></details>`;
 }
 function desenhar(box, r) {
-  if (!r.questoes.length) { box.innerHTML = vazio({ e: "📭", texto: "Não encontrei as questões desta somativa (o banco foi apagado?)." }); return; }
+  if (!r.questoes.length) { box.innerHTML = vazio({ e: "📭", texto: "Não encontrei as questões desta somativa (o banco foi excluído?)." }); return; }
   const comAlerta = r.questoes.filter(x => x.alertas.length).length, baixas = r.questoes.filter(x => x.pct !== null && x.pct < 50).length;
   box.innerHTML = statTiles([{ v: r.alunos, r: "alunos entregaram" }, { v: r.questoes.length, r: "questões sorteadas" }, { v: baixas, r: "com menos de 50% de acerto", tom: baixas ? "erro" : "ok" }, { v: comAlerta, r: "para conferir" }]) +
     `<p class="pequeno">Da mais errada para a mais acertada. Os alertas só aparecem em questões com ${MINIMO_PARA_ALERTA} respostas corrigidas ou mais.</p>

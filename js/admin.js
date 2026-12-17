@@ -211,9 +211,9 @@ async function carregarSimulacao() {
     estadoAmbiente(); carregarSimulacao();
   };
   $("#simAmbApagar").onclick = async () => {
-    if (!(await confirmar("Apagar TODO o ambiente de teste?\n\nSai a turma 🧪 TESTE, os alunos fictícios, o banco, as 3 provas, as respostas, o diário e os status de teste. Nada real é apagado.", { titulo: "Apagar ambiente de teste", ok: "Apagar", perigo: true }))) return;
-    const tf = tarefa({ titulo: "Apagando o ambiente de teste", icone: "🗑", estimativaSeg: 10 });
-    try { await apagarAmbiente({ progresso: t => tf.texto(t) }); tf.fim("Ambiente de teste apagado"); } catch (e) { tf.erro(traduzirErro(e)); }
+    if (!(await confirmar("Excluir TODO o ambiente de teste?\n\nSai a turma 🧪 TESTE, os alunos fictícios, o banco, as 3 provas, as respostas, o diário e os status de teste. Nada real é excluído.", { titulo: "Excluir ambiente de teste", ok: "Excluir", perigo: true }))) return;
+    const tf = tarefa({ titulo: "Excluindo o ambiente de teste", icone: "🗑", estimativaSeg: 10 });
+    try { await apagarAmbiente({ progresso: t => tf.texto(t) }); tf.fim("Ambiente de teste excluído"); } catch (e) { tf.erro(traduzirErro(e)); }
     estadoAmbiente(); carregarSimulacao();
   };
   // SÓ dados fictícios aqui: as provas e os alunos do ambiente de teste (nada de prova ou aluno real)
@@ -416,7 +416,7 @@ function desenharTurmas() {
           ${pv.length ? `<button class="leve mini" data-vprovas="${t.id}" title="${esc(pv.map(p => p.titulo).join(" · "))}">${ic("provas", { size: 16 })}${pl(pv.length, "somativa")}${libs ? ` · ${libs} ${libs === 1 ? "liberada" : "liberadas"}` : ""}</button>` : ""}
           ${podeEditar() ? `<button class="leve mini" data-edt="${t.id}">${ic("edit", { size: 16 })}Editar</button>` : ""}
           ${menuHTML({ aria: `Mais ações: ${t.nome}`, itensHTML: itemMenu({ i: "download", t: "Exportar em Excel", attrs: `data-xls-t="${t.id}"` }) + itemMenu({ i: "provas", t: "Exportar em PDF", attrs: `data-pdf-t="${t.id}"` }) +
-            (ehAdmin() ? itemMenu({ i: "trash", t: "Apagar turma", perigo: true, attrs: `data-delt="${t.id}"` }) : "") })}</span>${seta()}</summary>
+            (ehAdmin() ? itemMenu({ i: "trash", t: "Excluir turma", perigo: true, attrs: `data-delt="${t.id}"` }) : "") })}</span>${seta()}</summary>
       <p class="pequeno" style="margin:10px 16px">${vinculosDaTurma(t.id).map(v => `<b>${esc(v.materia)}</b>: ${esc(nomePessoa(v.professor))}${v.auxiliares.length ? ` (auxiliar: ${esc(v.auxiliares.map(nomePessoa).join(", "))})` : ""}`).join(" · ") || "Nenhuma matéria vinculada a esta turma."} · <a href="${URL_AULAS}#/turmas" target="_blank" rel="noopener">gerenciar no sistema de aulas</a></p>
       <div class="tabela sem-borda"><table class="tabela-alunos"><thead><tr><th>Aluno</th><th>E-mail</th><th>Vínculo</th><th>Status do dia</th>${podeEditar() ? `<th><span class="oculto">Ações</span></th>` : ""}</tr></thead><tbody>${mostrar.map(a => `<tr>
         <td><span class="aluno-celula"><span class="avatar-p">${esc(iniciais(a.nome || a.email))}</span>${esc(a.nome || a.email)}</span></td><td class="pequeno">${esc(a.email || "")}</td><td>${vinculo(a)}</td><td>${a.email ? chipStatus(statusAlunos.get(a.email.toLowerCase()), esc) : ""}</td>
@@ -439,7 +439,7 @@ function desenharTurmas() {
   box.querySelectorAll("[data-delt]").forEach(b => b.onclick = async () => {
     const t = turmasCache.find(x => x.id === b.dataset.delt);
     const usadas = (await getDocs(query(collection(db, "provas"), where("turmaId", "==", t.id)))).size;
-    if (!(await confirmar(`Apagar a turma ${t.nome}?` + (usadas ? `\n\n${usadas} prova(s) usam esta turma: elas deixam de aceitar qualquer aluno até você escolher outra turma.` : ""), { titulo: "Apagar turma", ok: "Apagar", perigo: true }))) return;
+    if (!(await confirmar(`Excluir a turma ${t.nome}?` + (usadas ? `\n\n${usadas} prova(s) usam esta turma: elas deixam de aceitar qualquer aluno até você escolher outra turma.` : ""), { titulo: "Excluir turma", ok: "Excluir", perigo: true }))) return;
     await deleteDoc(doc(db, "turmas", t.id)); if (turmaEditando === t.id) limparFormTurma(); carregarTurmas();
   });
 }
@@ -565,7 +565,7 @@ async function carregarMateriais() {
   if (!materiaisCache.length) { box.innerHTML = `<p class="help">Nenhum PDF enviado ainda.</p>`; return; }
   box.innerHTML = `<div class="tabela"><table><tr><th>Material</th><th>Matéria</th><th title="O aluno encontra o PDF em Estudos, fora da prova">Aluno vê em Estudos</th><th>Tamanho</th><th>Enviado</th><th></th></tr>` + materiaisCache.map(m =>
     `<tr><td><b>${esc(m.titulo)}</b><br><span class="pequeno">${esc(m.arquivo || "")}</span></td><td>${podeEditar() ? `<select data-materia="${m.id}" aria-label="Matéria de ${esc(m.titulo)}">${opcoesMateriaPdf(m.materia)}</select>` : esc(m.materia || "—")}</td><td><label class="check me-liberar"><input type="checkbox" data-estudo="${m.id}"${m.estudo ? " checked" : ""}${podeEditar() ? "" : " disabled"} aria-label="Liberar ${esc(m.titulo)} em Estudos"> <span>${m.estudo ? "liberado" : "não"}</span></label></td><td>${tamanhoTexto(m.tamanho)}</td><td class="pequeno">${dataBR(m.criadoEm)}<br>${esc(m.criadoPor || "")}</td>
-     <td class="td-acoes"><button class="leve mini" data-vermat="${m.id}" title="Abre o PDF numa aba nova">${ic("eye", { size: 16 })}Ver</button> ${podeEditar() ? menuHTML({ aria: `Mais ações: ${m.titulo}`, itensHTML: itemMenu({ i: "trash", t: "Apagar", perigo: true, attrs: `data-delmat="${m.id}"` }) }) : ""}</td></tr>`).join("") + "</table></div>";
+     <td class="td-acoes"><button class="leve mini" data-vermat="${m.id}" title="Abre o PDF numa aba nova">${ic("eye", { size: 16 })}Ver</button> ${podeEditar() ? menuHTML({ aria: `Mais ações: ${m.titulo}`, itensHTML: itemMenu({ i: "trash", t: "Excluir", perigo: true, attrs: `data-delmat="${m.id}"` }) }) : ""}</td></tr>`).join("") + "</table></div>";
   box.querySelectorAll("[data-materia]").forEach(s => s.onchange = async () => {
     const m = materiaisCache.find(x => x.id === s.dataset.materia);
     try { await updateDoc(doc(db, "materiais", m.id), { materia: s.value }); m.materia = s.value; toast(s.value ? `"${m.titulo}" agora é de ${s.value}.` : `"${m.titulo}" ficou sem matéria.`, "ok"); }
@@ -583,8 +583,8 @@ async function carregarMateriais() {
       getDocs(query(collection(db, "provas"), where("materiaisConsultaIds", "array-contains", m.id))),
       getDocs(query(collection(db, "provas"), where("materialConsultaArquivoId", "==", m.id)))]);
     const usadas = new Set([...a.docs, ...b2.docs].map(d => d.id)).size;
-    if (!(await confirmar(`Apagar o PDF "${m.titulo}"?` + (usadas ? `\n\n${usadas} prova(s) usam este material: os alunos vão ver "Não foi possível carregar o material" neste PDF. Desmarque-o nessas provas antes.` : ""), { titulo: "Apagar material", ok: "Apagar", perigo: true }))) return;
-    try { await apagarMaterial(m.id); toast("Material apagado.", "ok"); } catch (e) { toast("Não foi possível apagar. " + erroMaterial(e, traduzirErro), "erro"); }
+    if (!(await confirmar(`Excluir o PDF "${m.titulo}"?` + (usadas ? `\n\n${usadas} prova(s) usam este material: os alunos vão ver "Não foi possível carregar o material" neste PDF. Desmarque-o nessas provas antes.` : ""), { titulo: "Excluir material", ok: "Excluir", perigo: true }))) return;
+    try { await apagarMaterial(m.id); toast("Material excluído.", "ok"); } catch (e) { toast("Não foi possível excluir. " + erroMaterial(e, traduzirErro), "erro"); }
     carregarMateriais();
   });
 }
@@ -1230,7 +1230,7 @@ function controleProva(f) {
     const cartao = m => `<div class="mat-cartao${matMarcados.includes(m.id) ? " ativo" : ""}"><label class="check" style="margin:0;flex:1"><input type="checkbox" value="${m.id}"${matMarcados.includes(m.id) ? " checked" : ""}> <span><b>${esc(m.titulo)}</b><small>PDF · ${tamanhoTexto(m.tamanho)}${m.materia ? "" : materiaDoMaterial(m) ? ` · ${esc(materiaDoMaterial(m))}?` : " · sem matéria"}</small></span></label><button type="button" class="leve mini" data-vermat="${m.id}" title="Ver como o aluno vai ver">Ver</button></div>`;
     $f("MatBlocoTit").textContent = mat ? `Slides de ${mat}` : "Slides";
     $f("MatLista").innerHTML = (lista.length ? lista.map(cartao).join("") : `<p class="pequeno" style="margin:0">${mat ? `Nenhum material de <b>${esc(mat)}</b> ainda. Use <b>Enviar PDF</b>.` : "Escolha a matéria no topo para ver os PDFs dela."}</p>`) +
-      apagados.map(id => `<div class="mat-cartao ativo"><label class="check" style="margin:0;flex:1"><input type="checkbox" value="${esc(id)}" checked> <span class="erro-texto">PDF apagado — desmarque</span></label></div>`).join("");
+      apagados.map(id => `<div class="mat-cartao ativo"><label class="check" style="margin:0;flex:1"><input type="checkbox" value="${esc(id)}" checked> <span class="erro-texto">PDF excluído — desmarque</span></label></div>`).join("");
     $f("MatOutros").innerHTML = outros.map(cartao).join("");
     $f("MatOutrosTit").textContent = `Ver materiais de outras matérias (${outros.length})`;
     $f("MatOutrosBox").classList.toggle("oculto", !outros.length);
@@ -1571,8 +1571,8 @@ function botoesProva(p) {
       + itemMenu({ i: "edit", t: "Editar", attrs: `data-editar="${p.id}"` }) + (p.recuperacao ? itemMenu({ i: "users", t: "Adicionar aluno", attrs: `data-addrec="${p.id}"` }) : "") : "")
     + itemMenu({ i: "info", t: "Detalhes (bancos, temas, opções)", attrs: `data-detprova="${p.id}"` })
     + itemMenu({ i: "simulacao", t: "Testar como aluno", attrs: `data-testar="${p.id}"` })
-    + itemMenu({ i: "refresh", t: "Apagar meu teste", attrs: `data-apagarteste="${p.id}"` })
-    + (podeNaProva(p) && ehAdmin() ? "<hr>" + itemMenu({ i: "trash", t: "Apagar somativa", perigo: true, attrs: `data-del="${p.id}"` }) : "");
+    + itemMenu({ i: "refresh", t: "Excluir meu teste", attrs: `data-apagarteste="${p.id}"` })
+    + (podeNaProva(p) && ehAdmin() ? "<hr>" + itemMenu({ i: "trash", t: "Excluir somativa", perigo: true, attrs: `data-del="${p.id}"` }) : "");
   return (podeNaProva(p) ? `<button class="${p.liberada ? "leve" : "ok"} mini" data-tg="liberada" data-id="${p.id}" title="${p.liberada ? "Ninguém mais começa nem continua" : jaAplicada(p) ? "Abre de novo para quem ainda não fez; quem já terminou não refaz" : "Os alunos da turma passam a ver e podem começar"}">${p.liberada ? "Encerrar" : jaAplicada(p) ? "Reabrir" : "Abrir"}</button>` : "")
     + (podeNaProva(p) && !p.recuperacao && !p.liberada ? `<button class="leve mini" data-recuperacao="${p.id}" title="Somativa de recuperação para quem tirou abaixo de ${NOTA_RECUPERACAO}">${p.recuperacaoIds?.length ? "Gerar outra recuperação" : "Gerar recuperação"}</button>` : "")
     + (p.recuperacao ? `<button class="leve mini" data-temasal="${p.id}" title="Os temas que cada aluno recebe nesta recuperação">Temas por aluno</button>` : "")
@@ -1727,14 +1727,14 @@ function ligarAcoesProvas(box) {
   box.querySelectorAll("[data-editar]").forEach(b => b.onclick = () => editarProva(provasCache.find(x => x.id === b.dataset.editar)));
   box.querySelectorAll("[data-testar]").forEach(b => b.onclick = () => window.open(`index.html?teste=${encodeURIComponent(b.dataset.testar)}`, "_blank"));
   box.querySelectorAll("[data-apagarteste]").forEach(b => b.onclick = async () => {
-    if (!(await confirmar("Apagar a sua tentativa de teste desta prova? Você poderá testar de novo, com novo sorteio.", { titulo: "Apagar meu teste", ok: "Apagar", perigo: true }))) return;
+    if (!(await confirmar("Excluir a sua tentativa de teste desta prova? Você poderá testar de novo, com novo sorteio.", { titulo: "Excluir meu teste", ok: "Excluir", perigo: true }))) return;
     try {
       const apagou = await apagarTentativaTeste(auth.currentUser.uid, b.dataset.apagarteste);
-      toast(apagou ? "Tentativa de teste apagada." : "Você não tem tentativa de teste nesta prova.", apagou ? "ok" : "info");
-    } catch (e) { toast("Não foi possível apagar o teste. " + traduzirErro(e), "erro"); console.error(e); }
+      toast(apagou ? "Tentativa de teste excluída." : "Você não tem tentativa de teste nesta prova.", apagou ? "ok" : "info");
+    } catch (e) { toast("Não foi possível excluir o teste. " + traduzirErro(e), "erro"); console.error(e); }
   });
   box.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
-    if (!(await confirmar("Apagar a somativa? As tentativas dos alunos continuam no banco de dados, mas ficam órfãs.", { titulo: "Apagar somativa", ok: "Apagar", perigo: true }))) return;
+    if (!(await confirmar("Excluir a somativa? As tentativas dos alunos continuam no banco de dados, mas ficam órfãs.", { titulo: "Excluir somativa", ok: "Excluir", perigo: true }))) return;
     await deleteDoc(doc(db, "provas", b.dataset.del)); carregarProvas();
   });
 }
@@ -1745,8 +1745,8 @@ function cartaoProvaHTML(p) {
     const itens = (podeNaProva(p) ? itemMenu({ i: p.resultadosLiberados ? "lock" : "unlock", t: p.resultadosLiberados ? "Ocultar gabarito" : "Liberar gabarito", attrs: `data-tg="resultadosLiberados" data-id="${p.id}" title="O aluno vê quais acertou, o gabarito e baixa o PDF da prova"` })
         + itemMenu({ i: "edit", t: "Editar", attrs: `data-editar="${p.id}"` }) : "")
       + itemMenu({ i: "simulacao", t: "Testar como aluno", attrs: `data-testar="${p.id}" title="Abre a prova em nova aba, como o aluno vê (não vale nota)"` })
-      + itemMenu({ i: "refresh", t: "Apagar meu teste", attrs: `data-apagarteste="${p.id}" title="Apaga a sua tentativa de teste desta prova"` })
-      + (podeNaProva(p) && ehAdmin() ? "<hr>" + itemMenu({ i: "trash", t: "Apagar somativa", perigo: true, attrs: `data-del="${p.id}"` }) : "");
+      + itemMenu({ i: "refresh", t: "Excluir meu teste", attrs: `data-apagarteste="${p.id}" title="Exclui a sua tentativa de teste desta prova"` })
+      + (podeNaProva(p) && ehAdmin() ? "<hr>" + itemMenu({ i: "trash", t: "Excluir somativa", perigo: true, attrs: `data-del="${p.id}"` }) : "");
     const m = 15;   // ícones dos metadados
     return `<article class="cartao-prova compacto">
       <div class="cp-info">
@@ -2196,7 +2196,7 @@ async function importarBanco(texto, { pronto = null, emLote = false } = {}) {
   // banco pronto: a matéria é a dele; JSON próprio: não entra numa matéria diferente da que está escrita nele
   const campo = pronto ? "" : $("#bMateria").value.trim();
   if (campo && b.materia && chaveTexto(materiaCorrigida(b.materia)) !== chaveTexto(materiaCorrigida(campo))) {
-    const msg = `Este banco é de "${b.materia}" e não pode entrar em "${campo}". Apague o campo Matéria para importar em "${b.materia}".`;
+    const msg = `Este banco é de "${b.materia}" e não pode entrar em "${campo}". Exclua o campo Matéria para importar em "${b.materia}".`;
     $("#msgBanco").innerHTML = `❌ ${esc(msg)}`; toast(msg, "erro"); return false;
   }
   const materiaFinal = pronto?.materia || campo || b.materia || "";
@@ -2449,7 +2449,7 @@ async function organizarMateriais(aoSalvar = () => {}) {
   const sug = m => { const u = provasCache.filter(p => (p.materiaisConsultaIds || []).includes(m.id) && p.materia).map(p => materiaCorrigida(p.materia)); return u.sort((a, b) => u.filter(x => x === b).length - u.filter(x => x === a).length)[0] || ""; };
   const opc = PLANO_CURSO.unidades.map(u => u.nome).sort((a, b) => a.localeCompare(b, "pt-BR"));
   const ok = await modal({ titulo: "Organizar materiais", largo: true, ok: "Salvar", cancelar: "Cancelar",
-    conteudo: `<p class="pequeno" style="margin-top:0">Defina a matéria de cada PDF. Na Nova somativa aparecem só os da matéria da prova. Nada é apagado e as somativas que já usam um PDF continuam iguais.</p>
+    conteudo: `<p class="pequeno" style="margin-top:0">Defina a matéria de cada PDF. Na Nova somativa aparecem só os da matéria da prova. Nada é excluído e as somativas que já usam um PDF continuam iguais.</p>
       <div class="tabela"><table><tr><th>PDF</th><th>Matéria</th></tr>${lista.map(m => { const v = m.materia || sug(m); return `<tr><td><b>${esc(m.titulo)}</b><br><span class="pequeno">PDF · ${tamanhoTexto(m.tamanho)}</span></td><td><select data-orgm="${m.id}"><option value="">— sem matéria —</option>${opc.map(o => `<option value="${esc(o)}"${chaveTexto(o) === chaveTexto(v) ? " selected" : ""}>${esc(o)}${!m.materia && chaveTexto(o) === chaveTexto(v) ? " (sugerida)" : ""}</option>`).join("")}</select></td></tr>`; }).join("") || '<tr><td colspan="2">Nenhum PDF enviado.</td></tr>'}</table></div>`,
     antesDeConfirmar: async c => {
       try { for (const s of c.querySelectorAll("[data-orgm]")) { const m = materiaisCache.find(x => x.id === s.dataset.orgm); if (s.value && m && s.value !== m.materia) { await updateDoc(doc(db, "materiais", m.id), { materia: s.value }); m.materia = s.value; } } }
@@ -2651,7 +2651,7 @@ async function resolverDuplicado(g) {
   const dt = b => b.criadoEm?.toDate ? b.criadoEm.toDate().toLocaleString("pt-BR") : "—";
   let manter = null;
   const ok = await modal({ titulo: "Bancos iguais: qual manter?", largo: true, ok: "Manter o escolhido", cancelar: "Cancelar",
-    conteudo: `<p class="pequeno" style="margin-top:0">Os outros saem das listas e do sorteio de provas novas. <b>Nada é apagado</b>: as provas e notas que já usaram um deles continuam funcionando (as somativas ainda não aplicadas passam a usar o banco mantido).</p>
+    conteudo: `<p class="pequeno" style="margin-top:0">Os outros saem das listas e do sorteio de provas novas. <b>Nada é excluído</b>: as provas e notas que já usaram um deles continuam funcionando (as somativas ainda não aplicadas passam a usar o banco mantido).</p>
       ${g.map((b, i) => `<label class="check" style="margin:6px 0"><input type="radio" name="dupManter" value="${b.id}"${i === 0 ? " checked" : ""}> <span><b>${esc(b.nome)}</b> <span class="pequeno">importado em ${esc(dt(b))} · usado em ${pl(usos(b).length, "somativa")}</span></span></label>`).join("")}`,
     antesDeConfirmar: c => { manter = c.querySelector("input[name=dupManter]:checked")?.value; return !!manter; } });
   if (!ok || !manter) return;
@@ -2669,7 +2669,7 @@ async function resolverDuplicado(g) {
       }
     }
     await lote.commit();
-    toast("Pronto: ficou um banco só. Nada foi apagado.", "ok");
+    toast("Pronto: ficou um banco só. Nada foi excluído.", "ok");
     await carregarBancos(); carregarProvas();
   } catch (e) { toast("Não foi possível resolver. " + traduzirErro(e), "erro"); }
 }
@@ -2790,8 +2790,8 @@ function abrirTopico(d, tema, buscaIni = "") {
     await recarregar([...new Set(ks.map(k => k.split("|")[0]))]);
   }
   async function descartar(ks) {
-    const qs = ks.map(achar).filter(q => q && q.revisao === "pendente");   // só as "a revisar"; questão aprovada nunca é apagada aqui
-    if (!qs.length || !(await confirmar(`Descartar ${pl(qs.length, "questão", "questões")} a revisar? Elas são apagadas do banco.`, { titulo: "Descartar questões", ok: "Descartar", perigo: true }))) return;
+    const qs = ks.map(achar).filter(q => q && q.revisao === "pendente");   // só as "a revisar"; questão aprovada nunca é excluída aqui
+    if (!qs.length || !(await confirmar(`Descartar ${pl(qs.length, "questão", "questões")} a revisar? Elas são excluídas do banco.`, { titulo: "Descartar questões", ok: "Descartar", perigo: true }))) return;
     const lote = writeBatch(db);
     qs.forEach(q => { lote.delete(doc(db, "bancos", q._banco, "questoes", q.id)); lote.delete(doc(db, "bancos", q._banco, "gabaritos", q.id)); });
     bancoMudou(lote, qs.map(q => q._banco));
@@ -2898,7 +2898,7 @@ function desenharBancos() {
                   ${geral ? `<p class="help">${pl(geral, "questão", "questões")} sem tópico ("Geral"): use Tópicos.</p>` : ""}</details>` : `<p class="help">Não foi possível ler as questões.</p>`}
                 <div class="bb-acoes">${podeEditar() ? `<button class="leve mini" data-capac="${b.id}" title="Ligar cada tema deste banco às capacidades do plano de curso (a Nova somativa mostra os temas das capacidades marcadas)">🔗 Capacidades</button>` : ""}${podeEditar() ? `<button class="leve mini" data-topicos="${b.id}" title="Tópico de cada questão, matéria e semestre do banco (com sugestão da IA)">${ic("tag", { size: 16 })}Tópicos</button>` : ""}
                   ${podeEditar() ? `<button class="leve mini" data-criterios="${b.id}" title="Liga cada questão a um critério do plano de ensino (para gerar evidência da prova)">${ic("star", { size: 16 })}Critérios</button>` : ""}
-                  ${menuHTML({ aria: `Mais ações: ${b.nome}`, itensHTML: itemMenu({ i: "copy", t: "Gabarito para o Classroom", attrs: `data-gab="${b.id}"` }) + (ehAdmin() ? "<hr>" + itemMenu({ i: "trash", t: "Apagar banco", perigo: true, attrs: `data-delb="${b.id}"` }) : "") })}</div>
+                  ${menuHTML({ aria: `Mais ações: ${b.nome}`, itensHTML: itemMenu({ i: "copy", t: "Gabarito para o Classroom", attrs: `data-gab="${b.id}"` }) + (ehAdmin() ? "<hr>" + itemMenu({ i: "trash", t: "Excluir banco", perigo: true, attrs: `data-delb="${b.id}"` }) : "") })}</div>
               </div></article>`;
           }).join("")}</div></div></details></details>`;
       }).join("")}</div></details>`;
@@ -2911,7 +2911,7 @@ function desenharBancos() {
   box.querySelectorAll("[data-topicos]").forEach(x => x.onclick = () => editarTopicosBanco(x.dataset.topicos, carregarBancos));
   box.querySelectorAll("[data-criterios]").forEach(x => x.onclick = () => editarCriteriosBanco(x.dataset.criterios, carregarBancos));
   box.querySelectorAll("[data-delb]").forEach(x => x.onclick = async () => {
-    if (!(await confirmar("Apagar o banco e todas as suas questões?", { titulo: "Apagar banco", ok: "Apagar", perigo: true }))) return;
+    if (!(await confirmar("Excluir o banco e todas as suas questões?", { titulo: "Excluir banco", ok: "Excluir", perigo: true }))) return;
     const id = x.dataset.delb, lote = writeBatch(db);
     (await getDocs(collection(db, "bancos", id, "questoes"))).forEach(d => lote.delete(d.ref));
     (await getDocs(collection(db, "bancos", id, "gabaritos"))).forEach(d => lote.delete(d.ref));
@@ -3333,11 +3333,11 @@ function acoesVidaHTML(l) {
     b.push(`<button class="perigo mini" data-barrar="${l.t.id}" title="Encerra a prova deste aluno e impede que ele abra de novo">🚫 Barrar</button>`);
     b.push(`<button class="perigo mini" data-encerrar="${l.t.id}" title="Encerra a prova só deste aluno, com as respostas já enviadas">⛔ Encerrar prova</button>`);
   } else b.push(`<button class="leve mini" data-reabrir="${l.t.id}" title="Volta a prova para o aluno continuar de onde parou">${ic("unlock", { size: 16 })}Reabrir prova</button>`);
-  if (l.sinais.total || l.sinais.abas) b.push(`<button class="leve mini" data-sinais="${l.t.id}" title="Apaga sinais registrados por engano (aba, tela cheia, colar), sem mexer nas respostas">🧹 Apagar sinais</button>`);
+  if (l.sinais.total || l.sinais.abas) b.push(`<button class="leve mini" data-sinais="${l.t.id}" title="Exclui sinais registrados por engano (aba, tela cheia, colar), sem mexer nas respostas">🧹 Excluir sinais</button>`);
   return b.join(" ");
 }
 // ações de vidas no menu ⋯ da linha (mesmos data-*: ligarAcoesVida cuida dos cliques)
-const itemSinais = l => l.sinais.total || l.sinais.abas ? itemMenu({ i: "x", t: "Apagar sinais", attrs: `data-sinais="${l.t.id}" title="Apaga sinais registrados por engano, sem mexer nas respostas"` }) : "";
+const itemSinais = l => l.sinais.total || l.sinais.abas ? itemMenu({ i: "x", t: "Excluir sinais", attrs: `data-sinais="${l.t.id}" title="Exclui sinais registrados por engano, sem mexer nas respostas"` }) : "";
 function acoesVidaItens(l) {
   if (!podeCuidar()) return "";
   const v = vidasDe(l.t);
@@ -3580,18 +3580,18 @@ async function apagarSinais(l) {
   if (!tipos.length) return toast(`${nome} não tem sinais nesta prova.`, "ok");
   const escolha = {};
   const ok = await modal({
-    titulo: `🧹 Apagar sinais de ${nome}`, ok: "Apagar", cancelar: "Cancelar",
-    conteudo: `<p>Os sinais apagados somem do histórico, como se não tivessem acontecido. As respostas e a nota não mudam.</p>
-      ${tipos.map(x => `<label for="as_${x.k}" style="margin-top:10px">${x.rot}: <b>${x.n}</b>. Quantos apagar</label><input type="number" id="as_${x.k}" min="0" max="${x.n}" step="1" value="${x.n}">`).join("")}
-      ${!l.t.finalizadaEm && tipos.some(x => x.k === "abas") ? `<p class="pequeno">A prova está em andamento: apagar vidas perdidas devolve as vidas ao aluno (a tela dele atualiza sozinha).</p>` : ""}
-      ${l.t.encerradaPor === "trocasDeAba" ? `<div class="aviso-box erro" style="margin-top:12px">A prova foi <b>encerrada porque as vidas acabaram</b>. Apagar os sinais não reabre a prova: para o aluno continuar, use <b>Reabrir prova</b>.</div>` : ""}`,
+    titulo: `🧹 Excluir sinais de ${nome}`, ok: "Excluir", cancelar: "Cancelar",
+    conteudo: `<p>Os sinais excluídos somem do histórico, como se não tivessem acontecido. As respostas e a nota não mudam.</p>
+      ${tipos.map(x => `<label for="as_${x.k}" style="margin-top:10px">${x.rot}: <b>${x.n}</b>. Quantos excluir</label><input type="number" id="as_${x.k}" min="0" max="${x.n}" step="1" value="${x.n}">`).join("")}
+      ${!l.t.finalizadaEm && tipos.some(x => x.k === "abas") ? `<p class="pequeno">A prova está em andamento: excluir vidas perdidas devolve as vidas ao aluno (a tela dele atualiza sozinha).</p>` : ""}
+      ${l.t.encerradaPor === "trocasDeAba" ? `<div class="aviso-box erro" style="margin-top:12px">A prova foi <b>encerrada porque as vidas acabaram</b>. Excluir os sinais não reabre a prova: para o aluno continuar, use <b>Reabrir prova</b>.</div>` : ""}`,
     antesDeConfirmar: caixa => {
       for (const x of tipos) {
         const v = Math.round(Number(caixa.querySelector("#as_" + x.k)?.value ?? x.n));
         if (!(v >= 0 && v <= x.n)) { toast(`Escolha de 0 a ${x.n}.`, "erro"); return false; }
         escolha[x.k] = v;
       }
-      if (!Object.values(escolha).some(Boolean)) { toast("Escolha pelo menos 1 sinal para apagar.", "erro"); return false; }
+      if (!Object.values(escolha).some(Boolean)) { toast("Escolha pelo menos 1 sinal para excluir.", "erro"); return false; }
     }
   });
   if (!ok) return;
@@ -3605,9 +3605,9 @@ async function apagarSinais(l) {
   if (escolha.colar) dados.tentativasColar = Math.max(0, (l.t.tentativasColar || 0) - escolha.colar);
   try {
     await updateDoc(doc(db, "tentativas", l.t.id), dados);
-    toast(`Sinais de ${nome} apagados 🧹`, "ok");
+    toast(`Sinais de ${nome} excluídos 🧹`, "ok");
     await recarregarTentativa(l.t.id);
-  } catch (e) { toast("Não foi possível apagar os sinais. " + traduzirErro(e), "erro"); console.error(e); }
+  } catch (e) { toast("Não foi possível excluir os sinais. " + traduzirErro(e), "erro"); console.error(e); }
 }
 async function reabrirProva(l) {
   if (!l) return;
@@ -3691,7 +3691,7 @@ function atalhosLinha(l) {
 function tabelaHTML(lista, prefixo) {
   return `<div class="tabela sem-borda tabela-alunos"><table><thead><tr><th>Aluno</th><th>Situação</th><th>Acertos</th><th>Nota</th><th><span class="sr-only">Ações</span></th></tr></thead><tbody>` +
     lista.map(l => {
-      const acertos = l.itens.filter(x => x.status === "certa" || Number(x.pontos) > Number(x.peso || 1) / 2).length, itens = acoesVidaItens(l) + (ehAdmin() && prefixo === "aluno" ? "<hr>" + itemMenu({ i: "trash", t: "Apagar tentativa", perigo: true, attrs: `data-reset="${l.t.id}" title="Apagar a tentativa (o aluno pode refazer)"` }) : "");
+      const acertos = l.itens.filter(x => x.status === "certa" || Number(x.pontos) > Number(x.peso || 1) / 2).length, itens = acoesVidaItens(l) + (ehAdmin() && prefixo === "aluno" ? "<hr>" + itemMenu({ i: "trash", t: "Excluir tentativa", perigo: true, attrs: `data-reset="${l.t.id}" title="Excluir a tentativa (o aluno pode refazer)"` }) : "");
       const fechada = l.t.nota !== undefined ? `fechada: ${l.t.nota}` : l.t.notaPrevia !== null && l.t.notaPrevia !== undefined ? `prévia: ${l.t.notaPrevia}` : "";
       const obsAda = l.t.obsAcessibilidade?.adaptacoes?.length;
       return `<tr><td><span class="aluno-celula"><span class="avatar-p">${esc(iniciais(l.t.nome || l.t.email))}</span><span class="ac-texto"><b>${esc(l.t.nome || l.t.email)}</b><span>${esc(l.t.email)}</span>${obsAda ? ` <span class="tag nota" title="${obsAda} adaptação(ões) registrada(s)">♿</span>` : ""}</span></span></td>
@@ -3740,7 +3740,7 @@ function desenharResultados() {
     const faltam = todos.filter(a => !a.email || !fizeram.has(a.email));
     html += `<div class="card secao-faltam"><h2>Não fizeram <span class="meta-txt">${faltam.length} de ${todos.length} ${daRec ? "em recuperação" : `da turma ${esc(resDados.turma.nome)}`}</span></h2>` +
       (faltam.length ? `<ul class="lista-faltam">${faltam.map(a => `<li>${esc(a.nome || a.email)}${a.nome && a.email ? ` <span class="pequeno">${esc(a.email)}</span>` : ""}${!a.email ? ` <span class="pequeno">— ainda não entrou no sistema</span>` : ""}${a.email && podeCuidar() ? botoesEntrada(a.email) : ""}</li>`).join("")}</ul>` : `<p class="help">${daRec ? "Todos os alunos da recuperação começaram a prova." : "Todos os alunos da turma começaram a prova."}</p>`) + `</div>`;
-  } else if (resDados.prova.turmaId) html += `<div class="card"><p class="pequeno">A turma desta prova não foi encontrada (apagada?). Escolha outra em Provas → Editar.</p></div>`;
+  } else if (resDados.prova.turmaId) html += `<div class="card"><p class="pequeno">A turma desta prova não foi encontrada (excluída?). Escolha outra em Provas → Editar.</p></div>`;
   if (mostrarTestes) html += `<div class="card secao-testes"><h2>Testes da equipe <span class="meta-txt">não entram na média, no CSV, nos PDFs nem em "Fechar notas"</span></h2>${testes.length ? tabelaHTML(testes, "teste") : `<p class="pequeno">Nenhuma tentativa de teste nesta prova. Abra <b>Testar como aluno</b> na aba Provas.</p>`}</div>`;
   // preserva o detalhe aberto (e o que o professor estiver digitando nele)
   const box = $("#resDetalhe");
@@ -3748,7 +3748,7 @@ function desenharResultados() {
   const detalheAntigo = box ? box.innerHTML : "";
   $("#resTabela").innerHTML = html + `<div id="resDetalhe"></div>`;
   if (detalheId && [...linhas, ...testes].some(l => l.t.id === detalheId)) {
-    if (digitando) $("#resDetalhe").innerHTML = detalheAntigo;   // não apaga a correção em andamento
+    if (digitando) $("#resDetalhe").innerHTML = detalheAntigo;   // não exclui a correção em andamento
     else verAluno(detalheId, false);
   }
   document.querySelectorAll("[data-ver]").forEach(b => b.onclick = () => verAluno(b.dataset.ver));
@@ -3756,13 +3756,13 @@ function desenharResultados() {
   ligarEntrada($("#resTabela"));
   document.querySelectorAll("[data-reset]").forEach(b => b.onclick = async () => {
     const l = linhas.find(x => x.t.id === b.dataset.reset);
-    if (!(await confirmar(`Apagar a tentativa de ${l.t.nome || l.t.email}? A pessoa poderá fazer a prova de novo (com novo sorteio).`, { titulo: "Apagar tentativa", ok: "Apagar", perigo: true }))) return;
+    if (!(await confirmar(`Excluir a tentativa de ${l.t.nome || l.t.email}? A pessoa poderá fazer a prova de novo (com novo sorteio).`, { titulo: "Excluir tentativa", ok: "Excluir", perigo: true }))) return;
     const lote = writeBatch(db);
     (await getDocs(collection(db, "tentativas", l.t.id, "respostas"))).forEach(d => lote.delete(d.ref));
     (await getDocs(collection(db, "tentativas", l.t.id, "correcoes"))).forEach(d => lote.delete(d.ref));
     (await getDocs(collection(db, "tentativas", l.t.id, "saidas"))).forEach(d => lote.delete(d.ref));
     for (const qid of l.t.questoesIds) lote.delete(doc(db, "marcadores", `${l.t.uid}_${qid}`));
-    lote.delete(doc(db, "tentativas", l.t.id)); await lote.commit(); toast("Tentativa apagada", "ok");
+    lote.delete(doc(db, "tentativas", l.t.id)); await lote.commit(); toast("Tentativa excluída", "ok");
     if (!$("#rAoVivo").checked) carregarResultados();
   });
 }
@@ -4173,8 +4173,8 @@ $("#btnSalvarIA").onclick = async () => {
 };
 $("#btnApagarIA").onclick = async () => {
   if (!souDono() || !iaCfg) return;
-  if (!(await confirmar("Apagar a chave da API salva? A correção por IA para de funcionar até você salvar outra. (Para invalidar a chave de vez, apague-a também no console da Anthropic.)", { titulo: "Apagar chave", ok: "Apagar", perigo: true }))) return;
-  try { await apagarConfigIA(); toast("Chave apagada.", "ok"); await carregarIA(); } catch (e) { toast("Não foi possível apagar. " + traduzirErro(e), "erro"); }
+  if (!(await confirmar("Excluir a chave da API salva? A correção por IA para de funcionar até você salvar outra. (Para invalidar a chave de vez, apague-a também no console da Anthropic.)", { titulo: "Excluir chave", ok: "Excluir", perigo: true }))) return;
+  try { await apagarConfigIA(); toast("Chave excluída.", "ok"); await carregarIA(); } catch (e) { toast("Não foi possível excluir. " + traduzirErro(e), "erro"); }
 };
 
 // dissertativas, SQL e diagramas de tentativas FINALIZADAS que ainda precisam de correção

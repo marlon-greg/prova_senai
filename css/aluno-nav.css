@@ -18,10 +18,11 @@ body.em-prova .abas-aluno, body:not(.com-abas) .abas-aluno { display:none !impor
 
 /* celular: a mesma barra FIXA EMBAIXO da tela (alcance do polegar) */
 @media (max-width:700px) {
-  .abas-aluno { position:fixed; top:auto; left:0; right:0; bottom:0; margin:0; border-radius:16px 16px 0 0; padding:4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
+  .abas-aluno { position:fixed; top:auto; left:0; right:0; bottom:0; margin:0; border-radius:var(--raio) var(--raio) 0 0; padding:4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
     box-shadow:0 -1px 0 var(--borda), 0 -8px 24px rgba(20,33,61,.10); }
-  .aba-aluno { flex-direction:column; gap:2px; padding:6px 2px; font-size:11px; font-weight:600; }
-  .aba-aluno .aa-e { font-size:20px; }
+  .aba-aluno { flex-direction:column; gap:2px; padding:6px 2px; font-size:11px;   /* 6 itens em 375px: 12px não cabe */
+    letter-spacing:-.01em; font-weight:600; }
+  .aba-aluno .aa-e { font-size:var(--fs-2xl); }
   .aba-aluno.ativa { box-shadow:inset 0 3px 0 var(--marinho-2); }
   body.com-abas:not(.em-prova) { padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px)); }
   body.com-abas:not(.em-prova) .toast { bottom:calc(84px + env(safe-area-inset-bottom, 0px)); }

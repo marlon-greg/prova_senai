@@ -260,7 +260,7 @@ function abrirEditorConq(i) {
   if (matchMedia("(min-width:1200px)").matches) return desenharConq();
   document.querySelectorAll(".cq-linha.sel").forEach(x => x.classList.remove("sel")); document.querySelector(`[data-linha="${i}"]`)?.classList.add("sel");
   drawerConq = drawer({ titulo: "Editar conquista", aoFechar: () => { drawerConq = null; conqSel = -1; conqRasc = null; document.querySelectorAll(".cq-linha.sel").forEach(x => x.classList.remove("sel")); },
-    acoes: [{ t: "Aplicar", onClick: () => aplicarConq() }, { t: "Cancelar", classe: "leve" }, { t: "Apagar", classe: "discreto vermelho", esquerda: true, onClick: async () => { await apagarConq(); return false; } }] });
+    acoes: [{ t: "Aplicar", onClick: () => aplicarConq() }, { t: "Cancelar", classe: "leve" }, { t: "Excluir", classe: "discreto vermelho", esquerda: true, onClick: async () => { await apagarConq(); return false; } }] });
   pintarCorpoConq(drawerConq.corpo);
 }
 function fecharEditorConq() {
@@ -272,7 +272,7 @@ function pintarLado() {
   const lado = $("#cqLado"); lado.hidden = false;
   lado.innerHTML = `<div class="cq-lado-cab"><h2>Editar conquista</h2><button type="button" class="icone" id="cqFechar" aria-label="Fechar" title="Fechar">${ic("x")}</button></div>
     <div class="cq-lado-corpo" id="cqLadoCorpo"></div>
-    <div class="cq-lado-rodape"><button type="button" id="cqAplicar">Aplicar</button><button type="button" class="leve" id="cqCancelar">Cancelar</button><button type="button" class="discreto vermelho" id="cqApagar">${ic("trash", { size: 16 })}Apagar</button></div>`;
+    <div class="cq-lado-rodape"><button type="button" id="cqAplicar">Aplicar</button><button type="button" class="leve" id="cqCancelar">Cancelar</button><button type="button" class="discreto vermelho" id="cqApagar">${ic("trash", { size: 16 })}Excluir</button></div>`;
   pintarCorpoConq($("#cqLadoCorpo"));
   $("#cqFechar").onclick = $("#cqCancelar").onclick = () => fecharEditorConq();
   $("#cqAplicar").onclick = () => { if (aplicarConq() !== false) desenharConq(); };
@@ -288,7 +288,7 @@ function aplicarConq() {
 }
 async function apagarConq() {
   const c = conqLista[conqSel], sk = skinsDe(c.id);
-  if (!(await confirmar(`Apagar a conquista "${c.t}"?${sk.length ? ` Ela libera ${sk.join(", ")} no personagem: essas skins ficam sem jeito de liberar.` : ""} (Só vale depois de Salvar conquistas.)`, { titulo: "Apagar conquista", ok: "Apagar", perigo: true }))) return;
+  if (!(await confirmar(`Excluir a conquista "${c.t}"?${sk.length ? ` Ela libera ${sk.join(", ")} no personagem: essas skins ficam sem jeito de liberar.` : ""} (Só vale depois de Salvar conquistas.)`, { titulo: "Excluir conquista", ok: "Excluir", perigo: true }))) return;
   conqLista.splice(conqSel, 1); conqAlt++;
   const d = drawerConq; conqSel = -1; conqRasc = null; d?.fechar(); desenharConq();
 }
@@ -309,7 +309,7 @@ function pintarCorpoConq(box) {
     <div><label for="cqEdRegra">Regra</label><select id="cqEdRegra">${Object.entries(REGRAS).map(([k, x]) => `<option value="${k}"${r.regra === k ? " selected" : ""}>${esc(x.nome)}</option>`).join("")}</select></div>
     ${r.regra === "diario" ? `<div><label for="cqEdCampo">Contador</label><select id="cqEdCampo">${Object.entries(CAMPOS_DIARIO).map(([v, t]) => `<option value="${v}"${r.campo === v ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></div>` : ""}
     ${r.materia ? `<p class="help">Vale só em <b>${esc(r.materia)}</b>.</p>` : ""}
-    ${REGRAS[r.regra]?.grupo === "grupo" ? `<p class="help">Provas em dupla e seminários ainda estão entrando no sistema: a regra está pronta, mas por enquanto ninguém ganha (o aluno vê a conquista apagada, com o que fazer).</p>` : ""}
+    ${REGRAS[r.regra]?.grupo === "grupo" ? `<p class="help">Provas em dupla e seminários ainda estão entrando no sistema: a regra está pronta, mas por enquanto ninguém ganha (o aluno vê a conquista excluída, com o que fazer).</p>` : ""}
     <div class="cq-niveis-cab"><b>Níveis</b>${iaNav ? `<button type="button" class="leve mini" id="cqNomesIA">${ic("sparkle", { size: 16 })}Sugerir nomes com IA</button>` : ""}</div>
     <div class="cq-niveis">
       <div class="cq-nv cq-nv-cab" style="--cols:${colunas}"><span></span>${n ? `<span>${rotuloN}</span>` : ""}${m ? `<span>Mín.</span>` : ""}<span>Nome do nível</span><span></span></div>

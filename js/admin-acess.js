@@ -287,7 +287,7 @@ async function abrirAluno(email, rolar = true) {
   };
   $("#acVerComo").onclick = () => { const pid = $("#acProvaTeste").value; if (pid) window.open(`index.html?teste=${encodeURIComponent(pid)}&como=${encodeURIComponent(email)}`, "_blank"); };
   $("#acRemover")?.addEventListener("click", async () => {
-    if (!(await confirmar(`Remover a acessibilidade de ${a.nome || email}? As questões adaptadas também são apagadas. (Laudos e sugestões continuam guardados.)`, { titulo: "Remover acessibilidade", ok: "Remover", perigo: true }))) return;
+    if (!(await confirmar(`Remover a acessibilidade de ${a.nome || email}? As questões adaptadas também são excluídas. (Laudos e sugestões continuam guardados.)`, { titulo: "Remover acessibilidade", ok: "Remover", perigo: true }))) return;
     try {
       const qs = await getDocs(collection(db, "acessibilidade", email, "questoes"));
       await Promise.all(qs.docs.map(x => deleteDoc(x.ref)));
@@ -365,7 +365,7 @@ async function desenharLaudos(email) {
     <span><button class="leve mini" data-verl="${l.id}">Abrir</button> <button class="perigo mini" data-dell="${l.id}">🗑</button></span></div>`).join("") : `<p class="pequeno">Nenhum documento enviado.</p>`;
   box.querySelectorAll("[data-verl]").forEach(b => b.onclick = () => abrirMaterialEmAba(b.dataset.verl, traduzirErro, `${priv(email)}/laudos`).catch(e => toast(e.message, "erro")));
   box.querySelectorAll("[data-dell]").forEach(b => b.onclick = async () => {
-    if (!(await confirmar("Apagar este documento?", { titulo: "Apagar documento", ok: "Apagar", perigo: true }))) return;
+    if (!(await confirmar("Excluir este documento?", { titulo: "Excluir documento", ok: "Excluir", perigo: true }))) return;
     try { await apagarMaterial(b.dataset.dell, `${priv(email)}/laudos`); desenharLaudos(email); infoMudou(email); } catch (e) { toast(traduzirErro(e), "erro"); }
   });
 }
@@ -512,7 +512,7 @@ function desenharQuestoes() {
       <button data-lote="faltam" ${!ia || !nFaltam || ocupado ? "disabled" : ""}>🤖 Adaptar as que faltam${nFaltam ? ` (${nFaltam})` : ""}</button>
       ${nVelhas ? `<button data-lote="velhas" class="leve" ${!ia || ocupado ? "disabled" : ""}>🔄 Refazer as desatualizadas (${nVelhas})</button>` : ""}
       <button data-lote="todas" class="leve" ${!ia || ocupado ? "disabled" : ""}>🔄 Refazer todas com IA</button>
-      <button data-lote="apagar" class="perigo" ${!nFeitas || ocupado ? "disabled" : ""}>🗑 Apagar adaptações desta prova</button></div>
+      <button data-lote="excluir" class="perigo" ${!nFeitas || ocupado ? "disabled" : ""}>🗑 Excluir adaptações desta prova</button></div>
     <div class="linha acoes" style="margin-top:8px"><button data-formatos-todas class="leve" ${!ia || ocupado ? "disabled" : ""} title="A IA prepara várias opções de formato para cada questão; depois você escolhe em cada uma">🎨 Sugerir formatos para todas</button>
       <span class="pequeno">Liga-pontos, V/F, lacunas, ordenar, etapas… a IA propõe as opções, da mais indicada para a menos; você escolhe em cada questão (🎨 Formatos).</span></div>
     <div class="linha acoes" style="margin-top:8px">
@@ -572,7 +572,7 @@ function desenharQuestoes() {
     el.querySelector("[data-maisapoio]").onclick = () => { lista.insertAdjacentHTML("beforeend", linhaApoio("")); ligarApoios(); lista.lastElementChild.querySelector("input").focus(); };
     ligarApoios();
     el.querySelector("[data-apagarq]")?.addEventListener("click", async () => {
-      if (!(await confirmar("Apagar a adaptação desta questão? Ela volta ao original para o aluno.", { titulo: "Voltar ao original", ok: "Apagar adaptação", perigo: true }))) return;
+      if (!(await confirmar("Excluir a adaptação desta questão? Ela volta ao original para o aluno.", { titulo: "Voltar ao original", ok: "Excluir adaptação", perigo: true }))) return;
       try { await deleteDoc(doc(db, "acessibilidade", qAtual.email, "questoes", x.qid)); await deleteDoc(doc(db, "acessibilidadePrivado", qAtual.email, "gabaritos", x.qid)).catch(() => {}); x.ad = null; desenharQuestoes(); } catch (e) { toast(traduzirErro(e), "erro"); }
     });
   });
@@ -752,10 +752,10 @@ async function adaptarUma(x) {
 }
 async function acaoEmLote(tipo) {
   const itens = qAtual.itens;
-  if (tipo === "apagar") {
+  if (tipo === "excluir") {
     const feitas = itens.filter(x => x.ad);
-    if (!(await confirmar(`Apagar as ${feitas.length} adaptação(ões) das questões sorteadas desta prova (inclusive as feitas à mão)? As questões continuam sorteadas, só voltam ao original.`, { titulo: "🗑 Apagar adaptações", ok: "Apagar", perigo: true }))) return;
-    try { await Promise.all(feitas.map(x => deleteDoc(doc(db, "acessibilidade", qAtual.email, "questoes", x.qid)))); toast("Adaptações apagadas.", "ok"); }
+    if (!(await confirmar(`Excluir as ${feitas.length} adaptação(ões) das questões sorteadas desta prova (inclusive as feitas à mão)? As questões continuam sorteadas, só voltam ao original.`, { titulo: "🗑 Excluir adaptações", ok: "Excluir", perigo: true }))) return;
+    try { await Promise.all(feitas.map(x => deleteDoc(doc(db, "acessibilidade", qAtual.email, "questoes", x.qid)))); toast("Adaptações excluídas.", "ok"); }
     catch (e) { toast(traduzirErro(e), "erro"); }
     return carregarQuestoes(qAtual.email, qAtual.prova);
   }

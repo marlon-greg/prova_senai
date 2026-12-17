@@ -220,13 +220,13 @@ function cartaoMateria(t, s, n) {
     </div>
     ${p?.observacoes ? `<p class="pequeno cm-obs">📝 ${esc(p.observacoes)}</p>` : ""}
     <div class="cm-acoes">
-      ${arqs.map(a => `<span class="item-arq"><button class="leve mini" type="button" data-verarq="${p.id}" data-arq="${a.id}" title="Abrir o PDF">${ic("provas", { size: 16 })}${esc(a.titulo)}</button>${pode ? `<button class="discreto mini perigo-txt" type="button" data-delarq="${p.id}" data-arq="${a.id}" aria-label="Apagar o PDF ${esc(a.titulo)}">✕</button>` : ""}</span>`).join("")}
+      ${arqs.map(a => `<span class="item-arq"><button class="leve mini" type="button" data-verarq="${p.id}" data-arq="${a.id}" title="Abrir o PDF">${ic("provas", { size: 16 })}${esc(a.titulo)}</button>${pode ? `<button class="discreto mini perigo-txt" type="button" data-delarq="${p.id}" data-arq="${a.id}" aria-label="Excluir o PDF ${esc(a.titulo)}">✕</button>` : ""}</span>`).join("")}
       ${pode && p ? `<span class="cm-principais"><button class="leve mini" type="button" data-editar="${p.id}">${ic("edit", { size: 16 })}Editar</button>
         <button class="leve mini" type="button" data-criar="${p.id}">${ic("plus", { size: 16 })}Nova prova</button>
         ${menuHTML({ aria: `Mais ações: ${n.materia || "matéria"}`, itensHTML:
           `<label class="menu-item botao-arquivo" role="menuitem" tabindex="0">${ic("upload", { size: 16 })}<span>Enviar PDF do plano</span><input type="file" accept="application/pdf,.pdf" hidden data-enviar="${p.id}"></label>`
           + (arqs.length ? itemMenu({ i: "bot", t: "Ler plano com IA", attrs: `data-ler="${p.id}" title="A IA lê o PDF e preenche os tópicos e as provas previstas (você revisa antes de salvar)"` }) : "")
-          + (ctx.ehAdmin() ? "<hr>" + itemMenu({ i: "trash", t: "Apagar o plano", perigo: true, attrs: `data-delplano="${p.id}"` }) : "") })}
+          + (ctx.ehAdmin() ? "<hr>" + itemMenu({ i: "trash", t: "Excluir o plano", perigo: true, attrs: `data-delplano="${p.id}"` }) : "") })}
         <button data-ajuda-item="planoEnsino"></button></span>` : ""}
       ${pode && !p ? `<button class="leve mini" type="button" data-cadastrar="${t.id}|${s}|${esc(n.materia)}">${ic(doCurso ? "cal" : "plus", { size: 16 })}${doCurso ? "Datas das provas (plano de ensino)" : "Plano de ensino"}</button>` : ""}
     </div></article>`;
@@ -249,7 +249,7 @@ function ligarArvore(box) {
   });
   box.querySelectorAll("[data-verarq]").forEach(b => b.onclick = () => abrirMaterialEmAba(b.dataset.arq, traduzirErro, basePlano(b.dataset.verarq)).catch(e => toast(e.message, "erro")));
   box.querySelectorAll("[data-delarq]").forEach(b => b.onclick = async () => {
-    if (!(await confirmar("Apagar este PDF do plano?", { titulo: "Apagar PDF", ok: "Apagar", perigo: true }))) return;
+    if (!(await confirmar("Excluir este PDF do plano?", { titulo: "Excluir PDF", ok: "Excluir", perigo: true }))) return;
     try { await apagarMaterial(b.dataset.arq, basePlano(b.dataset.delarq)); arquivosPlano.set(b.dataset.delarq, (arquivosPlano.get(b.dataset.delarq) || []).filter(a => a.id !== b.dataset.arq)); desenhar(); }
     catch (e) { toast(traduzirErro(e), "erro"); }
   });
@@ -265,10 +265,10 @@ function ligarArvore(box) {
   box.querySelectorAll("[data-ler]").forEach(b => b.onclick = () => lerPlano(plano(b.dataset.ler)));
   box.querySelectorAll("[data-delplano]").forEach(b => b.onclick = async () => {
     const p = plano(b.dataset.delplano);
-    if (!(await confirmar(`Apagar o plano de ${p.materia} (${rotuloSemestre(p.semestre)})? As provas e os bancos não mudam.`, { titulo: "Apagar plano", ok: "Apagar", perigo: true }))) return;
+    if (!(await confirmar(`Excluir o plano de ${p.materia} (${rotuloSemestre(p.semestre)})? As provas e os bancos não mudam.`, { titulo: "Excluir plano", ok: "Excluir", perigo: true }))) return;
     try {
       for (const a of arquivosPlano.get(p.id) || []) await apagarMaterial(a.id, basePlano(p.id));
-      await deleteDoc(doc(db, "planos", p.id)); toast("Plano apagado.", "ok"); carregarOrganizacao();
+      await deleteDoc(doc(db, "planos", p.id)); toast("Plano excluído.", "ok"); carregarOrganizacao();
     } catch (e) { toast(traduzirErro(e), "erro"); }
   });
 }
@@ -566,18 +566,18 @@ function desenharCursos() {
           <span class="tag">${(c.materias || []).reduce((n, m) => n + (m.topicos || []).length, 0)} tópicos</span>${ts.length ? `<span class="pequeno">👥 ${ts.map(t => esc(t.nome)).join(", ")}</span>` : `<span class="tag aviso">nenhuma turma ligada</span>`}</summary>
         <div class="gt-corpo"><div class="cursos-materias">${(c.materias || []).map(m => `<div class="curso-mat"><b>${esc(m.nome)}</b> <span class="pequeno">${[m.modulo, m.cargaHoraria ? m.cargaHoraria + "h" : ""].filter(Boolean).map(esc).join(" · ")}</span>
             <div>${(m.topicos || []).map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div></div>`).join("") || `<p class="pequeno">Nenhuma matéria ainda. Envie o PDF e peça para a IA ler, ou use ✎ Editar.</p>`}</div>
-          <div class="cm-acoes">${arqs.map(a => `<span class="item-arq"><button class="leve mini" type="button" data-vercurso="${c.id}" data-arq="${a.id}">📄 ${esc(a.titulo)}</button>${pode ? `<button class="discreto mini perigo-txt" type="button" data-delarqcurso="${c.id}" data-arq="${a.id}" aria-label="Apagar o PDF">✕</button>` : ""}</span>`).join("")}
+          <div class="cm-acoes">${arqs.map(a => `<span class="item-arq"><button class="leve mini" type="button" data-vercurso="${c.id}" data-arq="${a.id}">📄 ${esc(a.titulo)}</button>${pode ? `<button class="discreto mini perigo-txt" type="button" data-delarqcurso="${c.id}" data-arq="${a.id}" aria-label="Excluir o PDF">✕</button>` : ""}</span>`).join("")}
             ${pode ? `<button class="leve mini" type="button" data-editcurso="${c.id}">✎ Editar</button>
             <button data-ajuda-item="planoCurso"></button><label class="botao-arquivo leve mini">⬆ PDF do plano de curso<input type="file" accept="application/pdf,.pdf" hidden data-enviarcurso="${c.id}"></label>
             ${arqs.length ? `<button class="leve mini" type="button" data-lercurso="${c.id}">🤖 Ler plano de curso com IA</button>` : ""}
-            ${ctx.ehAdmin() ? `<button class="discreto mini perigo-txt" type="button" data-delcurso="${c.id}" aria-label="Apagar o plano de curso">🗑</button>` : ""}` : ""}</div></div></details>`;
+            ${ctx.ehAdmin() ? `<button class="discreto mini perigo-txt" type="button" data-delcurso="${c.id}" aria-label="Excluir o plano de curso">🗑</button>` : ""}` : ""}</div></div></details>`;
     }).join("") : `<p class="help">Nenhum plano de curso ainda.${pode ? " Clique em <b>Plano de curso</b>, dê o nome do curso e envie o PDF (pode ser só a parte das matérias)." : ""}</p>`) + `</div></details>`;
   const curso = id => cursos.find(c => c.id === id);
   $("#cursoNovo")?.addEventListener("click", () => editarCurso(null));
   box.querySelectorAll("[data-editcurso]").forEach(b => b.onclick = () => editarCurso(curso(b.dataset.editcurso)));
   box.querySelectorAll("[data-vercurso]").forEach(b => b.onclick = () => abrirMaterialEmAba(b.dataset.arq, traduzirErro, baseCurso(b.dataset.vercurso)).catch(e => toast(e.message, "erro")));
   box.querySelectorAll("[data-delarqcurso]").forEach(b => b.onclick = async () => {
-    if (!(await confirmar("Apagar este PDF do plano de curso?", { titulo: "Apagar PDF", ok: "Apagar", perigo: true }))) return;
+    if (!(await confirmar("Excluir este PDF do plano de curso?", { titulo: "Excluir PDF", ok: "Excluir", perigo: true }))) return;
     try { await apagarMaterial(b.dataset.arq, baseCurso(b.dataset.delarqcurso)); arquivosCurso.set(b.dataset.delarqcurso, (arquivosCurso.get(b.dataset.delarqcurso) || []).filter(a => a.id !== b.dataset.arq)); desenhar(); }
     catch (e) { toast(traduzirErro(e), "erro"); }
   });
@@ -593,11 +593,11 @@ function desenharCursos() {
   box.querySelectorAll("[data-lercurso]").forEach(b => b.onclick = () => lerCurso(curso(b.dataset.lercurso)));
   box.querySelectorAll("[data-delcurso]").forEach(b => b.onclick = async () => {
     const c = curso(b.dataset.delcurso);
-    if (!(await confirmar(`Apagar o plano de curso ${c.nome}? Planos de ensino, provas e bancos não mudam.`, { titulo: "Apagar plano de curso", ok: "Apagar", perigo: true }))) return;
+    if (!(await confirmar(`Excluir o plano de curso ${c.nome}? Planos de ensino, provas e bancos não mudam.`, { titulo: "Excluir plano de curso", ok: "Excluir", perigo: true }))) return;
     try {
       for (const a of arquivosCurso.get(c.id) || []) await apagarMaterial(a.id, baseCurso(c.id));
       for (const t of turmas.filter(t => t.cursoId === c.id)) await updateDoc(doc(db, "turmas", t.id), { cursoId: null });
-      await deleteDoc(doc(db, "cursos", c.id)); toast("Plano de curso apagado.", "ok"); carregarOrganizacao();
+      await deleteDoc(doc(db, "cursos", c.id)); toast("Plano de curso excluído.", "ok"); carregarOrganizacao();
     } catch (e) { toast(regrasErro(e), "erro"); }
   });
 }

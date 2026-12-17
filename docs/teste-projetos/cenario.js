@@ -37,7 +37,7 @@ await p.click('[data-sub=resumo]');await pausa();let t=await p.textContent('#pro
 ok('resumo: quem não respondeu aparece como Intervir',t.includes('Intervir')&&t.includes('não respondeu'));
 await p.click('[data-parecer]');await p.waitForSelector('#paTexto');await p.selectOption('#paPara','ana@aluno.senai.br');await p.fill('#paTexto','Priorize o login esta semana.');await p.click('.drawer-rodape .primario');await pausa();
 ok('parecer listado',(await p.textContent('#projetoCorpo')).includes('Priorize o login'));
-await p.click('[data-sub=relatorio]');await pausa();ok('relatório com aluno e nota',(await p.textContent('#pjRel')).includes('Ana Lima')&&(await p.textContent('#pjRel')).includes('Código: 94,1'));
+await p.click('[data-sub=relatorio]');await pausa();ok('relatório com aluno e nota',(await p.textContent('#pjRel')).includes('Ana Lima')&&(await p.textContent('#pjRel')).includes('Código: 94,6'));
 // aluno
 const pid=await p.evaluate(()=>[...window.__store.keys()].find(k=>/^projetos\/[^/]+$/.test(k)).split('/')[1]);
 await p.evaluate(()=>{document.querySelector('#projetosLista').innerHTML='';H.desenharProjetosAluno(document.querySelector('#alunoBox'),{email:'ana@aluno.senai.br',nome:'Ana Lima'})});await pausa();await pausa();

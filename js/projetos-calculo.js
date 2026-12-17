@@ -22,11 +22,16 @@ export const partesDe = a => a.esc === "ambos"
 export const areasOn = o => (o.areas || []).filter(a => a.on);
 export const partes = o => areasOn(o).flatMap(partesDe);
 export const parteDe = (o, k) => (o.areas || []).flatMap(partesDe).find(x => x.k === k) || { k, esc: "grupo", nome: k };
+// divisão "de professor": parcelas múltiplas de 5 e o resto na última
+export function dividir(total, n) {
+  const base = Math.floor(total / n / 5) * 5 || Math.floor(total / n);
+  return Array.from({ length: n }, (_, i) => i === n - 1 ? total - base * (n - 1) : base);
+}
 const K = (nome, pts, auto) => (auto ? { nome, pts, auto } : { nome, pts });
 export function rubricaDe(funcs) {
-  const l = funcs.length ? funcs : ["Funcionalidades do projeto"], base = Math.floor(65 / l.length);
+  const l = funcs.length ? funcs : ["Funcionalidades do projeto"], pts = dividir(65, l.length);
   return {
-    codigo: [...l.map((n, i) => K(n, i ? base : 65 - base * (l.length - 1))), K("Roda sem erros", 15), K("Organização e boas práticas", 10, "org"), K("Versionamento (Git)", 10, "git")],
+    codigo: [...l.map((n, i) => K(n, pts[i])), K("Roda sem erros", 15), K("Organização e boas práticas", 10, "org"), K("Versionamento (Git)", 10, "git")],
     doc: [K("Introdução e ferramentas", 10), K("Requisitos funcionais", 20), K("Requisitos não funcionais", 15), K("Regras de negócio", 15), K("Diagrama de caso de uso", 15), K("Diagrama do banco", 15), K("Padrão e coerência", 10)],
     apresG: [K("Slides", 25), K("Problema e solução claros", 25), K("Demonstração do sistema", 25), K("Organização e tempo", 25)],
     apresI: [K("Clareza e segurança", 35), K("Domínio do conteúdo", 35), K("Participação", 30)],
@@ -36,8 +41,8 @@ const generico = () => [K("Critério 1", 50), K("Critério 2", 50)];
 export function garantir(o) { o.areas.forEach(a => partesDe(a).forEach(x => { if (!o.rubrica[x.k]) o.rubrica[x.k] = generico(); })); }
 export function repartir(o, igual) {   // pesos das áreas ligadas somam 100 (igual, ou mantendo a proporção)
   const on = areasOn(o); if (!on.length) return;
-  const t = on.reduce((s, a) => s + (+a.peso || 0), 0); let r = 100;
-  on.forEach((a, i) => { const v = i === on.length - 1 ? r : Math.round(igual || !t ? 100 / on.length : (+a.peso || 0) * 100 / t); a.peso = v; r -= v; });
+  const t = on.reduce((s, a) => s + (+a.peso || 0), 0), iguais = dividir(100, on.length); let r = 100;
+  on.forEach((a, i) => { const v = i === on.length - 1 ? r : igual || !t ? iguais[i] : Math.round((+a.peso || 0) * 20 / t) * 5; a.peso = v; r -= v; });
 }
 export const soma = l => l.reduce((s, c) => s + (+c.pts || 0), 0);
 // o que impede de salvar (texto) ou "" se está tudo certo
@@ -71,7 +76,7 @@ export function indicesDeAcesso(equipes) {
 const DIA = 864e5, ms = d => Date.parse(d + "T00:00:00Z"), iso = t => new Date(t).toISOString().slice(0, 10);
 export const mais = (d, n) => iso(ms(d) + n * DIA);
 export const difDias = (a, b) => Math.round((ms(a) - ms(b)) / DIA);
-export const dataBr = d => d ? d.slice(8) + "/" + d.slice(5, 7) : "–";
+export const dataBr = d => d ? d.slice(8) + "/" + d.slice(5, 7) + "/" + d.slice(0, 4) : "–";
 export const hojeISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 // datas de daily de acordo com dias da semana e frequência
 export function agenda(p, desde) {

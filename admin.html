@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261211a">
+<link rel="stylesheet" href="css/style.css?v=20261217a">
 <link rel="icon" href="img/senai.svg">
 <script src="js/logo.js"></script>
 
@@ -167,7 +167,7 @@
           <label for="giContexto">Contexto ou pedido extra (opcional)</label>
           <input type="text" id="giContexto" placeholder="Ex.: use o banco pf_suporte com as tabelas cliente e chamado; MySQL; evite pegadinhas">
           <label for="giPrompt" style="margin-top:10px">Prompt pronto</label>
-          <textarea id="giPrompt" class="mono" readonly style="min-height:220px"></textarea>
+          <textarea id="giPrompt" aria-label="Instruções prontas para copiar" class="mono" readonly style="min-height:220px"></textarea>
           <div class="linha acoes"><button type="button" class="leve" id="giCopiar"><span data-ic="copy" data-ic-size="16" aria-hidden="true"></span>Copiar prompt</button><button type="button" class="leve" id="giModelo"><span data-ic="download" data-ic-size="16" aria-hidden="true"></span>Baixar o modelo JSON</button>
             <span class="pequeno">Depois: cole a resposta da IA em <b>Ou cole o JSON</b> → <b>Validar</b> → <b>Importar</b>.</span></div>
           </div>
@@ -500,7 +500,7 @@ Um aluno por linha: só o nome completo, nome + e-mail, ou só o e-mail. Dá par
           <div><b>Onde ver</b><ul class="pequeno">
           <li><b>Provas</b> e <b>Bancos</b>: editar, liberar, testar como aluno</li><li><b>Resultados</b>: corrigir à mão ou com IA, fechar notas, vidas</li>
           <li><b>Relatórios</b>, <b>Organização</b> e <b>Turmas</b> (status do dia)</li><li><b>Acessibilidade</b>, <b>Diário</b> e <b>Provas adaptadas</b></li></ul></div></div>
-        <div class="linha acoes"><button type="button" id="simAmbCriar">Criar ambiente de teste</button><button type="button" class="discreto vermelho" id="simAmbApagar"><span data-ic="trash" data-ic-size="16" aria-hidden="true"></span>Apagar ambiente de teste</button></div></article>
+        <div class="linha acoes"><button type="button" id="simAmbCriar">Criar ambiente de teste</button><button type="button" class="discreto vermelho" id="simAmbApagar"><span data-ic="trash" data-ic-size="16" aria-hidden="true"></span>Excluir ambiente de teste</button></div></article>
       <div class="sim-grade">
         <article class="card sim-card"><div class="sim-e" data-ic="users" data-ic-size="20" aria-hidden="true"></div><h3>Ver como aluno</h3>
           <p class="pequeno">A página de um <b>aluno fictício</b> (Alex): perfil, personagem, cartão, conquistas, status do dia e o <b>mural da turma com colegas fictícios</b>. Dá para se dar conquistas e notas de mentira. Fica só no seu navegador.</p>
@@ -535,14 +535,14 @@ Um aluno por linha: só o nome completo, nome + e-mail, ou só o e-mail. Dá par
         <p class="pequeno" id="iaChaveAtual"></p>
         <div class="rodape-card"><button id="btnTestarIA" class="leve">Testar chave</button>
           <div class="menu-wrap"><button type="button" class="icone" data-menu aria-haspopup="menu" aria-expanded="false" aria-controls="menuIAChave" aria-label="Mais ações da chave" title="Mais ações">⋯</button>
-            <div class="menu" role="menu" id="menuIAChave" hidden><button type="button" role="menuitem" id="btnApagarIA" class="perigo"><span class="e" aria-hidden="true">🗑</span><span>Apagar chave</span></button></div></div>
+            <div class="menu" role="menu" id="menuIAChave" hidden><button type="button" role="menuitem" id="btnApagarIA" class="perigo"><span class="e" aria-hidden="true">🗑</span><span>Excluir chave</span></button></div></div>
           <button id="btnSalvarIA">Salvar</button></div>
         <p class="pequeno" id="msgIA" role="status" aria-live="polite"></p></div></details>
       <details class="card sem-padding bloco-linha"  data-chave="cfg-horario"><summary class="sub-cab"><span class="ch ch-esq" aria-hidden="true" data-ic="chev"></span><span class="sc-tile sc-navy" data-ic="clock" data-ic-size="20" aria-hidden="true"></span><span class="sc-texto"><span class="sc-titulo">Horário das aulas</span><span class="sc-resumo">vale para todas as turmas</span></span></summary>
         <div class="bloco-linha-corpo">
           <div class="grade"><div><label for="cHIni">Entrada</label><input type="time" id="cHIni"></div><div><label for="cHFim">Saída</label><input type="time" id="cHFim"></div></div>
           <label for="cHInt">Intervalos — um por linha: <span class="mono">Nome | início | fim</span></label>
-          <textarea id="cHInt" style="min-height:80px" placeholder="Café da manhã | 09:10 | 09:25"></textarea>
+          <textarea id="cHInt" aria-label="Intervalos, um por linha" style="min-height:80px" placeholder="Café da manhã | 09:10 | 09:25"></textarea>
           <p class="pequeno" style="margin:4px 0 0">Aparece nas turmas, no diário e no relatório do aluno. Os dias de aula ficam em cada turma (aba Turmas).</p><div class="rodape-card"><button type="button" data-salvar-config>Salvar</button></div></div></details>
       <details class="card sem-padding bloco-linha"  data-chave="cfg-mascotes"><summary class="sub-cab"><span class="ch ch-esq" aria-hidden="true" data-ic="chev"></span><span class="sc-tile sc-navy" data-ic="mascote" data-ic-size="20" aria-hidden="true"></span><span class="sc-texto"><span class="sc-titulo">Mascotes e donos</span><span class="sc-resumo">quem edita cada mascote</span></span></summary>
         <div class="bloco-linha-corpo"><p class="help">O dono de cada mascote e os visuais ficam na aba <b>Meu mascote</b>.</p><div><button type="button" class="leve" data-ir-aba="meumascote">Abrir Meu mascote</button></div></div></details>
