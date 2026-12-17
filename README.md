@@ -11,6 +11,7 @@ Sistema de prova prática: o aluno entra com a conta Google do SENAI, recebe **1
 | `js/common.js` | login, correção automática, utilidades |
 | `js/firebase-config.js` | **onde você cola a configuração do seu Firebase** |
 | `firestore.rules` | regras de segurança (cole no Firebase) |
+| `ferramenta-redes.html` + `js/redes*.js` | Laboratório de Redes (Ferramentas): `redes-motor.js` (rede), `redes-terminal.js` (comandos), `redes-missoes.js` (desafios), `redes.js` (tela) |
 | `modelo_banco.json` | modelo de banco de questões (já vem com 16 questões de DML) |
 | `firebase.json` / `.firebaserc` | só para quem quiser rodar o emulador local (opcional) |
 

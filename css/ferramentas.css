@@ -4,6 +4,7 @@ body.ft { display: flex; flex-direction: column; background: var(--fundo); }
 .ft-er { --ft-cor: #2f6fed; --ft-clara: #eaf1fe; }
 .ft-sql { --ft-cor: #c46a04; --ft-clara: #fdf1e0; }
 .ft-web { --ft-cor: #0b855f; --ft-clara: #e3f5ee; }
+.ft-redes { --ft-cor: #0d7f99; --ft-clara: #e0f3f8; }
 .ft-req { --ft-cor: #7049c9; --ft-clara: #f0ebfc; }
 .ft-icone { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 8px; background: var(--ft-cor); color: #fff; }
 
@@ -61,7 +62,7 @@ body.ft-capa { display: block; height: auto; min-height: 100%; }
 .ft-heroi p { margin: 0; max-width: 620px; color: #c9d3ea; }
 .ft-heroi .ft-marca { margin-bottom: 8px; font: 700 13px var(--fonte-titulo); letter-spacing: .18em; color: #fff; }
 .ft-capa .ft-inicio { position: relative; z-index: 30; display: block; margin: -60px auto 0; padding: 0 16px 32px; max-width: 1212px; }
-.ft-lista { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.ft-lista { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
 .ft-cartao { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--borda); border-radius: 12px; background: #fff; color: inherit; text-decoration: none; box-shadow: 0 6px 18px rgba(20,33,61,.08); transition: transform .15s, box-shadow .15s; }
 .ft-cartao:hover, .ft-cartao:focus-visible { transform: translateY(-3px); border-color: var(--ft-cor); box-shadow: 0 14px 30px rgba(20,33,61,.16); text-decoration: none; }
 .ft-desenho { display: block; padding: 18px 14px; background: var(--ft-clara); color: var(--ft-cor); }
@@ -79,7 +80,8 @@ body.ft-capa { display: block; height: auto; min-height: 100%; }
 .ft-rodape em { margin-left: auto; padding: 8px 18px; border-radius: 8px; background: var(--marinho); color: #fff; font-style: normal; font-weight: 600; font-size: 14px; white-space: nowrap; }
 .ft-nota { margin: 24px 0 0; color: var(--suave); font-size: 13px; text-align: center; }
 
-@media (max-width: 1100px) { .ft-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1100px) { .ft-lista { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 860px) { .ft-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 720px) {
   .ft-topo { gap: 6px; padding: 6px 8px; }
   .ft-topo .ft-icone, .ft-salvo { display: none; }
