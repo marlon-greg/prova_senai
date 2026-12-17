@@ -3,8 +3,8 @@ import { turmaEhTeste } from "./area.js";
 import { db, SUPER_ADMIN, HORARIO_PADRAO, materiaDaProva } from "./common.js?v=20261209a";
 import { definirVinculos, outroDono } from "./vinculos.js?v=20261216a";
 import { collection, doc, getDoc, getDocs } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { turmasCache } from "./admin-turmas.js?v=20261217h";
-import { bancosCache } from "./admin-somativas.js?v=20261217h";
+import { turmasCache } from "./admin-turmas.js?v=20261217r";
+import { bancosCache } from "./admin-somativas.js?v=20261217r";
 
 
 export let eu = null;   // { email, nome, papel }

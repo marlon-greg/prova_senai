@@ -1,81 +1,92 @@
-// Laboratório de Redes: a tela (bancada, equipamento, configuração, terminal e missões).
-// A lógica da rede está em redes-motor.js, redes-terminal.js e redes-missoes.js.
+// Laboratório de Redes: a tela (bancada, equipamento, configuração, terminal e atividades guiadas).
+// Usada nas Ferramentas (treino) e dentro da prova (questão do tipo diagrama "rede").
+// Lógica: redes-motor.js, redes-terminal.js, redes-iot.js, redes-verificar.js. Desenhos: redes-icones.js. Janelas: redes-desktop.js.
 import * as M from "./redes-motor.js";
 import { executar, promptDe } from "./redes-terminal.js";
-import { MISSOES, missaoDe, conferir } from "./redes-missoes.js";
+import { aplicarRegras, registroDe } from "./redes-iot.js";
+import { GUIAS, guiaDe } from "./redes-guias.js";
+import { avaliar, verificar, sugerir, textoVerificacao } from "./redes-verificar.js";
+import { desenho, amostra, DEFS } from "./redes-icones.js";
+import { abrirDesktop, esc } from "./redes-desktop.js";
 
-const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const L = 760, A = 500, CORES_CABO = { direto: "#2f6fed", cruzado: "#e8702a", fibra: "#b23ac2", console: "#2aa7c9" };
-const FEITAS = "redes:feitas";
-const lerFeitas = () => { try { return JSON.parse(localStorage.getItem(FEITAS)) || []; } catch { return []; } };
+const L = 800, A = 520, CORES_CABO = { direto: "#2f6fed", cruzado: "#e8702a", fibra: "#b23ac2", console: "#2aa7c9" };
+const CATEGORIAS = [["Computadores", ["pc", "notebook", "celular", "servidor", "impressora"]], ["Rede", ["switch", "roteador", "ap", "internet"]],
+  ["IoT", ["lampada", "ventilador", "porta", "sirene", "irrigador", "sensor_temp", "sensor_mov", "sensor_fumaca"]]];
+const CURTO = { pc: "Computador", ap: "Wi-Fi", sensor_temp: "Temperatura", sensor_mov: "Presença", sensor_fumaca: "Fumaça" };
+if (!document.querySelector("link[data-redes]")) {
+  const l = document.createElement("link"); l.rel = "stylesheet"; l.href = new URL("../css/redes.css?v=2", import.meta.url).href; l.dataset.redes = ""; document.head.appendChild(l);
+}
 
-// desenhos próprios, com "carinha": centro em 0,0
-const rosto = (y, d) => d.ligado
-  ? `<circle cx="-7" cy="${y}" r="2.4" class="rd-olho"/><circle cx="7" cy="${y}" r="2.4" class="rd-olho"/><path d="M-5 ${y + 6}q5 4 10 0" class="rd-boca"/>`
-  : `<path d="M-10 ${y}h6M4 ${y}h6M-4 ${y + 8}h8" class="rd-boca"/>`;
-const DESENHOS = {
-  pc: d => `<rect x="-27" y="-28" width="54" height="38" rx="5" class="rd-corpo"/><rect x="-22" y="-23" width="44" height="28" rx="2" class="rd-tela"/><path d="M-6 10v8M6 10v8M-15 20h30" class="rd-traco"/>${rosto(-13, d)}`,
-  notebook: d => `<rect x="-24" y="-24" width="48" height="34" rx="4" class="rd-corpo"/><rect x="-19" y="-19" width="38" height="24" rx="2" class="rd-tela"/><path d="M-32 18l7-8h50l7 8z" class="rd-corpo"/>${rosto(-10, d)}`,
-  celular: d => `<rect x="-15" y="-28" width="30" height="52" rx="7" class="rd-corpo"/><rect x="-11" y="-21" width="22" height="36" rx="2" class="rd-tela"/><circle cx="0" cy="19" r="2" class="rd-olho"/>${rosto(-7, d)}`,
-  impressora: d => `<rect x="-17" y="-28" width="34" height="14" class="rd-tela"/><rect x="-28" y="-15" width="56" height="28" rx="5" class="rd-corpo"/><rect x="-18" y="8" width="36" height="14" class="rd-tela"/>${rosto(-5, d)}`,
-  servidor: d => `<rect x="-20" y="-30" width="40" height="54" rx="4" class="rd-corpo"/><path d="M-14 -22h28M-14 -15h28" class="rd-traco"/><rect x="-14" y="-8" width="28" height="24" rx="3" class="rd-tela"/>${rosto(1, d)}`,
-  switch: d => `<rect x="-36" y="-16" width="72" height="32" rx="6" class="rd-corpo"/><path d="M-27 6h6v5h-6zM-15 6h6v5h-6zM-3 6h6v5h-6zM9 6h6v5h-6zM21 6h6v5h-6z" class="rd-tela"/>${rosto(-6, d)}`,
-  roteador: d => `<ellipse cx="0" cy="0" rx="32" ry="22" class="rd-corpo"/><path d="M-24 -4h12l-4-4M24 -4h-12l4-4" class="rd-traco"/>${rosto(2, d)}`,
-  ap: d => `<path d="M-18 -8v-18M18 -8v-18" class="rd-traco"/><rect x="-30" y="-8" width="60" height="26" rx="8" class="rd-corpo"/>${rosto(2, d)}`,
-  internet: d => `<path d="M-24 16a14 14 0 0 1-2-28 20 20 0 0 1 36-8 16 16 0 0 1 16 24 12 12 0 0 1-4 12z" class="rd-corpo"/>${rosto(-4, d)}`
-};
-
-export function montarRedes(el, { valor = "", onMudar = () => {} } = {}) {
-  const rede = M.lerRede(valor);
-  let sel = null, caboSel = null, ferramenta = null, origem = null, aba = "hw", painelMissoes = !rede.dev.length;
+// opcoes: { valor, inicial (rede de partida, na prova), prova, somenteLeitura, onMudar(json) }
+export function montarRedes(el, { valor = "", inicial = "", prova = false, somenteLeitura = false, onMudar = () => {} } = {}) {
+  const rede = M.lerRede(valor || inicial);
+  const ro = somenteLeitura;
+  let sel = null, caboSel = null, ferramenta = null, origem = null, aba = "hw", categoria = 0, guias = false, rotulos = true;
   const sessoes = new Map(), timers = new Set();
-  el.innerHTML = `<div class="rd">
+  el.innerHTML = `<div class="rd${ro ? " leitura" : ""}">
     <div class="rd-barra">
-      <div class="rd-grupo" data-g="pecas"><b>Aparelhos</b>${Object.entries(M.TIPOS).map(([k, t]) => `<button type="button" data-novo="${k}" title="Colocar ${t.nome} na bancada"><svg viewBox="-40 -34 80 62" aria-hidden="true">${DESENHOS[k]({ ligado: true })}</svg><span>${t.nome.replace(" (AP)", "")}</span></button>`).join("")}</div>
-      <div class="rd-grupo" data-g="cabos"><b>Cabos</b>${Object.entries(M.CABOS).map(([k, c]) => `<button type="button" data-cabo="${k}" aria-pressed="false" title="${esc(c.dica)}"><i style="background:${CORES_CABO[k]}"></i><span>${c.nome}</span></button>`).join("")}</div>
-      <button type="button" class="rd-missoes-bt" data-missoes>🎯 Missões</button>
+      <div class="rd-cats" role="tablist" aria-label="Categorias">${CATEGORIAS.map(([n], i) => `<button type="button" role="tab" data-cat="${i}" aria-selected="${!i}">${n}</button>`).join("")}</div>
+      <div class="rd-grupo" data-g="pecas"></div>
+      <div class="rd-grupo" data-g="cabos">${Object.entries(M.CABOS).map(([k, c]) => `<button type="button" data-cabo="${k}" aria-pressed="false" title="${esc(c.dica)}"><i class="${k}" style="color:${CORES_CABO[k]}"></i><span>${c.nome}</span></button>`).join("")}</div>
+      <div class="rd-acoes">
+        <button type="button" data-rotulos aria-pressed="true" title="Mostrar o nome das portas nos cabos">Portas</button>
+        ${prova ? '<button type="button" data-reiniciar title="Voltar à rede do começo da questão">Recomeçar</button>' : '<button type="button" class="rd-guias-bt" data-guias>📘 Atividades</button>'}
+      </div>
     </div>
     <div class="rd-meio">
-      <div class="rd-missao" hidden></div>
+      <aside class="rd-guia" hidden aria-label="Atividades sugeridas"></aside>
       <div class="rd-palco">
         <div class="rd-aviso" role="status" aria-live="polite"></div>
-        <svg class="rd-svg" viewBox="0 0 ${L} ${A}" role="application" aria-label="Bancada de rede"><g class="rd-alcances"></g><g class="rd-cabos"></g><g class="rd-aparelhos"></g><g class="rd-pacotes"></g></svg>
+        <svg class="rd-svg" viewBox="0 0 ${L} ${A}" role="application" aria-label="Bancada de rede">${DEFS}<g class="rd-alcances"></g><g class="rd-cabos"></g><g class="rd-aparelhos"></g><g class="rd-pacotes"></g></svg>
       </div>
       <aside class="rd-painel" aria-label="Aparelho escolhido"></aside>
     </div>
     <div class="rd-flutua" hidden></div>
   </div>`;
   const q = s => el.querySelector(s);
-  const svg = q(".rd-svg"), painel = q(".rd-painel"), flutua = q(".rd-flutua"), avisoEl = q(".rd-aviso"), cartao = q(".rd-missao");
+  const raiz = q(".rd"), svg = q(".rd-svg"), painel = q(".rd-painel"), flutua = q(".rd-flutua"), avisoEl = q(".rd-aviso"), guia = q(".rd-guia");
   const dev = () => sel && M.aparelho(rede, sel);
   let avisoT;
-  const DICA_INICIAL = "Arraste os aparelhos. Escolha um cabo e clique em dois aparelhos para ligar. Clique num aparelho para abrir.";
+  const DICA_INICIAL = ro ? "Somente leitura: clique num aparelho para ver como ficou." : "Arraste os aparelhos. Escolha um cabo e clique em dois aparelhos para ligar. Dois cliques num computador abrem a área de trabalho.";
   function avisar(t, tipo = "") {
     avisoEl.textContent = t; avisoEl.dataset.tipo = tipo;
     clearTimeout(avisoT);
     if (tipo) avisoT = setTimeout(() => { avisoEl.textContent = DICA_INICIAL; avisoEl.dataset.tipo = ""; }, 6000);
   }
-  function mudou() { onMudar(JSON.stringify(rede)); desenhar(); missao(); }
+  const gravar = () => { if (!ro) onMudar(JSON.stringify(rede)); };
+  function mudou() { aplicarRegras(rede); gravar(); desenhar(); pintarGuia(); }
+
+  function pintarPecas() {
+    q('[data-g="pecas"]').innerHTML = CATEGORIAS[categoria][1].map(k => `<button type="button" data-novo="${k}" title="Colocar ${M.TIPOS[k].nome} na bancada">${amostra(k)}<span>${CURTO[k] || M.TIPOS[k].nome}</span></button>`).join("");
+  }
 
   /* ---------- bancada ---------- */
   function desenhar() {
-    q(".rd-alcances").innerHTML = rede.dev.filter(d => d.tipo === "ap" && d.ligado).map(d => `<circle cx="${d.x}" cy="${d.y}" r="${M.ALCANCE_WIFI}" class="rd-alcance${d.id === sel ? " forte" : ""}"/>`).join("");
+    q(".rd-alcances").innerHTML = rede.dev.filter(d => d.tipo === "ap" && d.ligado).map(d => { const r = M.alcanceDe(d); return `<g class="${d.id === sel ? "forte" : ""}">${[1, .66, .33].map(k => `<circle cx="${d.x}" cy="${d.y}" r="${r * k}" class="rd-alcance"/>`).join("")}<text x="${d.x}" y="${Math.max(12, d.y - r + 14)}" class="rd-alcance-nome">${esc(d.cfg.ssid)} · ${d.cfg.banda} GHz</text></g>`; }).join("");
     let fios = rede.lig.map((l, i) => {
       const a = M.aparelho(rede, l.a[0]), b = M.aparelho(rede, l.b[0]), e = M.estadoCabo(rede, l);
-      const led = (de, para) => { const d = Math.hypot(para.x - de.x, para.y - de.y) || 1, k = Math.min(46, d / 2) / d; return `<circle cx="${de.x + (para.x - de.x) * k}" cy="${de.y + (para.y - de.y) * k}" r="4.5" class="rd-led ${e.ok ? "ok" : "ruim"}"/>`; };
-      return `<g data-lig="${i}" class="${caboSel === i ? "sel" : ""}"><line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" class="rd-pega"/><line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" class="rd-fio ${l.cabo}" stroke="${CORES_CABO[l.cabo]}"/>${l.cabo === "console" ? "" : led(a, b) + led(b, a)}</g>`;
+      const dist = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+      const ponta = (de, para, porta) => {
+        const k = Math.min(52, dist / 2.4) / dist, x = de.x + (para.x - de.x) * k, y = de.y + (para.y - de.y) * k;
+        return (l.cabo === "console" ? "" : `<circle cx="${x}" cy="${y}" r="4.5" class="rd-led ${e.ok ? "ok" : "ruim"}"/>`) + (rotulos && dist > 110 ? `<text x="${x}" y="${y - 8}" class="rd-porta-nome">${porta}</text>` : "");
+      };
+      return `<g data-lig="${i}" class="${caboSel === i ? "sel" : ""}"><line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" class="rd-pega"/><line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" class="rd-fio ${l.cabo}" stroke="${CORES_CABO[l.cabo]}"/>${ponta(a, b, l.a[1])}${ponta(b, a, l.b[1])}</g>`;
     }).join("");
-    for (const d of rede.dev) for (const p of M.portasDe(d).filter(x => x.startsWith("wifi"))) { const a = M.apDoCliente(rede, d, p); if (a) fios += `<line x1="${d.x}" y1="${d.y}" x2="${a.x}" y2="${a.y}" class="rd-ar"/>`; }
+    for (const d of rede.dev) for (const p of M.portasDe(d).filter(x => x.startsWith("wifi"))) {
+      const a = M.apDoCliente(rede, d, p);
+      if (a) fios += `<line x1="${d.x}" y1="${d.y}" x2="${a.x}" y2="${a.y}" class="rd-ar b${M.barras(d, a)}"/>`;
+    }
     q(".rd-cabos").innerHTML = fios;
     q(".rd-aparelhos").innerHTML = rede.dev.map(d => {
       const ip = M.interfacesIp(d).filter(i => !i.apipa).map(i => i.ip).slice(0, 2).join(" · ");
-      return `<g data-dev="${d.id}" transform="translate(${d.x} ${d.y})" class="rd-dev rd-${d.tipo}${d.id === sel ? " sel" : ""}${d.ligado ? "" : " off"}${origem?.id === d.id ? " origem" : ""}" tabindex="0" role="button" aria-label="${esc(d.nome)}">
-        <rect x="-40" y="-36" width="80" height="62" rx="12" class="rd-halo"/>${DESENHOS[d.tipo](d)}
-        <text y="38" class="rd-nome">${esc(d.nome)}</text>${ip ? `<text y="50" class="rd-ip">${ip}</text>` : ""}</g>`;
-    }).join("") + (rede.dev.length ? "" : `<text x="${L / 2}" y="${A / 2}" class="rd-vazio">Bancada vazia: escolha um aparelho acima ou uma missão 🎯</text>`);
+      const wp = M.portasDe(d).find(p => p.startsWith("wifi") && M.apDoCliente(rede, d, p)), n = wp ? M.barras(d, M.apDoCliente(rede, d, wp)) : 0;
+      return `<g data-dev="${d.id}" transform="translate(${d.x} ${d.y})" class="rd-dev${d.id === sel ? " sel" : ""}${d.ligado ? "" : " off"}${origem?.id === d.id ? " origem" : ""}" tabindex="0" role="button" aria-label="${esc(d.nome)}">
+        <rect x="-42" y="-36" width="84" height="64" rx="10" class="rd-halo"/>${desenho(d)}${n ? `<g transform="translate(24 -24)">${[1, 2, 3, 4].map(i => `<rect x="${i * 4}" y="${8 - i * 3}" width="3" height="${i * 3}" fill="${i <= n ? "#12805c" : "#c5ccd8"}"/>`).join("")}</g>` : ""}
+        <text y="40" class="rd-nome">${esc(d.nome)}</text>${ip ? `<text y="52" class="rd-ip">${ip}</text>` : ""}</g>`;
+    }).join("") + (rede.dev.length ? "" : `<text x="${L / 2}" y="${A / 2}" class="rd-vazio">Bancada vazia: escolha um aparelho na barra acima</text>`);
   }
   const ponto = ev => { const p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(svg.getScreenCTM().inverse()); return { x: p.x, y: p.y }; };
-  let arrasto = null;
+  let arrasto = null, ultimoClique = { id: "", t: 0 };
   svg.addEventListener("pointerdown", ev => {
     fecharFlutua();
     const g = ev.target.closest("[data-dev]"), l = ev.target.closest("[data-lig]");
@@ -87,20 +98,22 @@ export function montarRedes(el, { valor = "", onMudar = () => {} } = {}) {
     else { sel = null; caboSel = null; origem = null; desenhar(); abrirPainel(); }
   });
   svg.addEventListener("pointermove", ev => {
-    if (!arrasto) return;
+    if (!arrasto || ro) return;
     if (!arrasto.moveu && Math.hypot(ev.clientX - arrasto.x0, ev.clientY - arrasto.y0) < 6) return;
     const p = ponto(ev); arrasto.moveu = true;
-    arrasto.d.x = Math.round(Math.max(40, Math.min(L - 40, p.x + arrasto.dx)));
-    arrasto.d.y = Math.round(Math.max(36, Math.min(A - 54, p.y + arrasto.dy)));
+    arrasto.d.x = Math.round(Math.max(42, Math.min(L - 42, p.x + arrasto.dx)));
+    arrasto.d.y = Math.round(Math.max(36, Math.min(A - 56, p.y + arrasto.dy)));
     desenhar();
   });
-  const soltar = () => {
+  svg.addEventListener("pointerup", () => {
     if (!arrasto) return;
     const { d, moveu } = arrasto; arrasto = null;
     if (moveu) return mudou();
-    escolher(d, d.x, d.y);
-  };
-  svg.addEventListener("pointerup", soltar);
+    const agora = Date.now(), duplo = ultimoClique.id === d.id && agora - ultimoClique.t < 400;
+    ultimoClique = { id: d.id, t: agora };
+    if (duplo && !ferramenta && temMesa(d)) return abrirMesa(d);
+    escolher(d);
+  });
   svg.addEventListener("pointercancel", () => { arrasto = null; });
   svg.addEventListener("keydown", ev => {
     const g = ev.target.closest("[data-dev]");
@@ -111,7 +124,7 @@ export function montarRedes(el, { valor = "", onMudar = () => {} } = {}) {
     sel = d.id; caboSel = null; desenhar(); abrirPainel();
   }
 
-  /* ---------- ligar cabos ---------- */
+  /* ---------- cabos ---------- */
   function usarCabo(c) {
     ferramenta = ferramenta === c ? null : c; origem = null;
     el.querySelectorAll("[data-cabo]").forEach(b => b.setAttribute("aria-pressed", b.dataset.cabo === ferramenta));
@@ -122,15 +135,14 @@ export function montarRedes(el, { valor = "", onMudar = () => {} } = {}) {
     if (origem?.id === d.id) return avisar("Escolha outro aparelho para a outra ponta.", "erro");
     const portas = M.portasDe(d).filter(p => !M.ehSemFio(p) && (ferramenta === "console" ? !M.ehDados(p) : M.ehDados(p)));
     if (!portas.length) return avisar(`${d.nome} não tem porta para esse cabo.`, "erro");
-    const r = svg.getBoundingClientRect(), pai = q(".rd").getBoundingClientRect(), pt = new DOMPoint(d.x, d.y).matrixTransform(svg.getScreenCTM());
+    const pai = raiz.getBoundingClientRect(), pt = new DOMPoint(d.x, d.y).matrixTransform(svg.getScreenCTM());
     flutua.innerHTML = `<b>${esc(d.nome)}: qual porta?</b>` + portas.map(p => `<button type="button" data-porta="${p}" ${M.portaLivre(rede, d.id, p) ? "" : "disabled"}>${p}</button>`).join("");
     flutua.hidden = false;
-    flutua.style.left = Math.max(8, Math.min(pt.x - pai.left - 80, pai.width - flutua.offsetWidth - 8)) + "px";
-    flutua.style.top = Math.max(8, Math.min(pt.y - r.top + (r.top - pai.top) + 24, pai.height - flutua.offsetHeight - 8)) + "px";
+    flutua.style.left = Math.max(8, Math.min(pt.x - pai.left - 90, pai.width - flutua.offsetWidth - 8)) + "px";
+    flutua.style.top = Math.max(8, Math.min(pt.y - pai.top + 24, pai.height - flutua.offsetHeight - 8)) + "px";
     flutua.onclick = ev => {
       const b = ev.target.closest("[data-porta]");
-      if (!b) return;
-      fecharFlutua(); ligarPonta(d, b.dataset.porta);
+      if (b) { fecharFlutua(); ligarPonta(d, b.dataset.porta); }
     };
     flutua.querySelector("button:not(:disabled)")?.focus();
   }
@@ -140,9 +152,27 @@ export function montarRedes(el, { valor = "", onMudar = () => {} } = {}) {
     if (r.erro) { origem = null; desenhar(); return avisar(r.erro, "erro"); }
     const e = M.estadoCabo(rede, rede.lig.at(-1));
     origem = null; usarCabo(ferramenta); mudou(); abrirPainel();
-    avisar(e.ok ? "Ligado! Luz verde. 🟢" : "Cabo colocado, mas sem sinal: " + e.motivo + ". 🔴", e.ok ? "ok" : "erro");
+    avisar(e.ok ? "Ligado, com sinal (luz verde)." : "Cabo colocado, mas sem sinal: " + e.motivo + ".", e.ok ? "ok" : "erro");
   }
   function fecharFlutua() { flutua.hidden = true; flutua.onclick = null; }
+
+  /* ---------- área de trabalho ---------- */
+  const temMesa = d => M.TIPOS[d.tipo].host && !M.TIPOS[d.tipo].iot && d.tipo !== "impressora";
+  const sessao = d => { let s = sessoes.get(d.id); if (!s) sessoes.set(d.id, s = { linhas: [M.TIPOS[d.tipo].cli ? `${d.nome}: linha de comando. Digite ? para ver os comandos.` : "Terminal. Digite help para ver os comandos."], hist: [], h: 0 }); return s; };
+  function abrirMesa(d, app) {
+    if (ro) return;
+    if (!d.ligado) return avisar(`${d.nome} está desligado.`, "erro");
+    abrirDesktop({
+      rede, host: raiz, gravar, animar, avisar, sessao, terminal: pTerminal,
+      mudou: () => { mudou(); abrirPainel(); },
+      configurar: (c, x) => {
+        const redesenhar = () => { pConfig(x, c); };
+        redesenhar();
+        c.onchange = ev => mudarCampo(x, ev.target, redesenhar);
+        c.onclick = ev => botaoCampo(x, c, ev, redesenhar);
+      }
+    }, d, app);
+  }
 
   /* ---------- painel do aparelho ---------- */
   function abrirPainel() {
@@ -153,131 +183,194 @@ export function montarRedes(el, { valor = "", onMudar = () => {} } = {}) {
       if (l) {
         const e = M.estadoCabo(rede, l), nome = x => `${esc(M.aparelho(rede, x[0]).nome)} (${x[1]})`;
         painel.innerHTML = `<header><h2>${M.CABOS[l.cabo].nome}</h2><button type="button" data-fechar aria-label="Fechar">×</button></header>
-          <div class="rd-conteudo"><p>${nome(l.a)} ↔ ${nome(l.b)}</p><p class="rd-estado ${e.ok ? "ok" : "ruim"}">${e.ok ? "🟢 Com sinal" : "🔴 Sem sinal: " + esc(e.motivo)}</p><p>${esc(M.CABOS[l.cabo].dica)}</p><button type="button" class="rd-perigo" data-tirar-cabo="${caboSel}">Tirar o cabo</button></div>`;
-      } else painel.innerHTML = `<div class="rd-conteudo rd-ajuda"><h2>Como funciona</h2><ol><li>Coloque os aparelhos na bancada.</li><li>Escolha um cabo e ligue as portas.</li><li>Configure os endereços.</li><li>Teste no terminal com <code>ping</code> e veja o pacote viajar.</li></ol></div>`;
+          <div class="rd-conteudo"><p>${nome(l.a)} ↔ ${nome(l.b)}</p><p class="rd-estado ${e.ok ? "ok" : "ruim"}">${e.ok ? "● Com sinal" : "● Sem sinal: " + esc(e.motivo)}</p><p>${esc(M.CABOS[l.cabo].dica)}</p>${ro ? "" : `<button type="button" class="rd-perigo" data-tirar-cabo="${caboSel}">Tirar o cabo</button>`}</div>`;
+      } else painel.innerHTML = `<div class="rd-conteudo"><h2>Como funciona</h2><ol><li>Coloque os aparelhos na bancada.</li><li>Escolha um cabo e ligue as portas.</li><li>Configure os endereços e serviços.</li><li>Teste pela área de trabalho ou pelo terminal.</li></ol></div>`;
       return;
     }
-    const abas = [["hw", "Equipamento"], ["cfg", "Configurar"], ...(d.tipo === "internet" ? [] : M.TIPOS[d.tipo].l2 && d.tipo === "ap" ? [] : d.tipo === "impressora" ? [] : [["term", "Terminal"]])];
+    const abas = [["hw", "Equipamento"], ["cfg", "Configurar"], ...(temMesa(d) ? [["mesa", "Área de trabalho"]] : []), ...(M.TIPOS[d.tipo].cli ? [["term", "Terminal"]] : [])];
     if (!abas.some(a => a[0] === aba)) aba = "hw";
     painel.innerHTML = `<header><h2>${esc(d.nome)} <small>${M.TIPOS[d.tipo].nome}</small></h2><button type="button" data-fechar aria-label="Fechar">×</button></header>
       <nav role="tablist">${abas.map(([k, n]) => `<button type="button" role="tab" data-aba-rd="${k}" aria-selected="${k === aba}">${n}</button>`).join("")}</nav>
       <div class="rd-conteudo"></div>`;
-    ({ hw: pHardware, cfg: pConfig, term: pTerminal })[aba](d, painel.querySelector(".rd-conteudo"));
+    const c = painel.querySelector(".rd-conteudo");
+    if (aba === "hw") pHardware(d, c);
+    else if (aba === "cfg") pConfig(d, c);
+    else if (aba === "term") pTerminal(c, d);
+    else c.innerHTML = `<p>Abra o computador para usar os aplicativos: terminal, configuração de IP, navegador, Wi-Fi, monitor IoT, mensagens e mais.</p><button type="button" class="rd-principal" data-mesa="">Abrir a área de trabalho</button>${[["terminal", "Terminal"], ["web", "Navegador"], ["ip", "Configuração de IP"]].map(([k, n]) => `<button type="button" data-mesa="${k}">${n}</button>`).join("")}`;
+    if (ro) c.querySelectorAll("input, select, button").forEach(x => { x.disabled = true; });
   }
   function pHardware(d, c) {
     const T = M.TIPOS[d.tipo];
     const porta = p => {
       const l = rede.lig.find(x => (x.a[0] === d.id && x.a[1] === p) || (x.b[0] === d.id && x.b[1] === p));
       const sem = M.ehSemFio(p), ligado = sem ? (p === "radio" ? d.ligado : !!M.apDoCliente(rede, d, p)) : !!l && M.estadoCabo(rede, l).ok;
-      return `<span class="rd-porta${l || (sem && ligado) ? " usada" : ""}"><i class="${ligado ? "ok" : l ? "ruim" : ""}"></i>${sem ? "📶" : M.ehDados(p) ? "▭" : "⌨"} ${p}</span>`;
+      return `<span class="rd-porta${l || (sem && ligado) ? " usada" : ""}"><i class="${ligado ? "ok" : l ? "ruim" : ""}"></i>${p}</span>`;
     };
-    c.innerHTML = `<div class="rd-gabinete${d.ligado ? "" : " off"}"><button type="button" class="rd-energia" data-energia aria-pressed="${d.ligado}" title="Ligar ou desligar">⏻ ${d.ligado ? "Ligado" : "Desligado"}</button><div class="rd-portas">${M.portasDe(d).map(porta).join("")}</div></div>
+    let extra = "";
+    if (T.iot === "sensor") extra = d.tipo === "sensor_temp"
+      ? `<label>Temperatura do ambiente: <b data-mostra>${d.valor} °C</b><input type="range" min="0" max="50" value="${d.valor}" data-valor></label>`
+      : `<button type="button" class="rd-principal" data-detectar>${d.valor ? "Parar de simular" : d.tipo === "sensor_mov" ? "Simular alguém passando" : "Simular fumaça"}</button>`;
+    if (T.iot === "atuador") extra = `<p>Estado: <b>${d.on ? "ligado" : "desligado"}</b></p><button type="button" data-botao>Apertar o botão do aparelho</button>`;
+    c.innerHTML = `<div class="rd-gabinete${d.ligado ? "" : " off"}"><button type="button" class="rd-energia" data-energia aria-pressed="${d.ligado}" title="Ligar ou desligar">⏻ ${d.ligado ? "Ligado" : "Desligado"}</button><div class="rd-portas">${M.portasDe(d).map(porta).join("")}</div></div>${extra}
       ${T.slots ? `<h3>Placas e módulos</h3>${d.mods.map((m, i) => `<div class="rd-slot"><span>Encaixe ${i + 1}</span><select data-slot="${i}" ${d.ligado ? "disabled" : ""} aria-label="Encaixe ${i + 1}"><option value="">vazio</option>${Object.entries(M.MODULOS).filter(([, x]) => x.serve.includes(d.tipo)).map(([k, x]) => `<option value="${k}" ${m === k ? "selected" : ""}>${x.nome}</option>`).join("")}</select></div>`).join("")}
-      <p class="rd-nota">${d.ligado ? "⚠️ Desligue o aparelho antes de abrir e trocar placas." : "Escolha a placa, encaixe e ligue de novo."}</p>` : ""}
+      <p class="rd-nota">${d.ligado ? "Desligue o aparelho antes de abrir e trocar placas." : "Escolha a placa, encaixe e ligue de novo."}</p>` : ""}
       <button type="button" class="rd-perigo" data-apagar>Remover da bancada</button>`;
   }
-  const campo = (rotulo, k, v, extra = "") => `<label>${rotulo}<input data-k="${k}" value="${esc(v || "")}" autocomplete="off" spellcheck="false" ${extra}></label>`;
+  const campo = (rotulo, k, v, extra = "") => `<label>${rotulo}<input data-k="${k}" value="${esc(v ?? "")}" autocomplete="off" spellcheck="false" ${extra}></label>`;
   const marca = (rotulo, k, v) => `<label class="rd-marca"><input type="checkbox" data-k="${k}" ${v ? "checked" : ""}> ${rotulo}</label>`;
+  const escolha = (rotulo, k, v, ops) => `<label>${rotulo}<select data-k="${k}">${ops.map(([o, n]) => `<option value="${o}" ${String(v) === String(o) ? "selected" : ""}>${n}</option>`).join("")}</select></label>`;
+  const bloco = (titulo, dentro) => `<fieldset><legend>${titulo}</legend>${dentro}</fieldset>`;
+  const interfaceIp = (d, p) => {
+    const i = M.iface(d, p), k = M.configIp(d, p);
+    return bloco(p, (p.startsWith("wifi") ? campo("Rede Wi-Fi (SSID)", p + ".ssid", i.ssid) + campo("Senha do Wi-Fi", p + ".senha", i.senha) : "") +
+      marca("Receber IP automaticamente (DHCP)", p + ".dhcp", i.dhcp) +
+      (i.dhcp ? `<p class="rd-nota">${k?.apipa ? "Sem resposta do DHCP: endereço automático " + k.ip : "Recebido: <b>" + k.ip + "</b> / " + k.mask + " de " + esc(i.lease.de)}</p><button type="button" data-renovar="${p}">Pedir IP de novo</button>`
+        : campo("Endereço IPv4", p + ".ip", i.ip, 'inputmode="decimal" placeholder="192.168.0.1"') + campo("Máscara de sub-rede", p + ".mask", i.mask, 'inputmode="decimal" placeholder="255.255.255.0"')) +
+      `<p class="rd-nota">MAC ${M.macDe(d, p)}</p>`);
+  };
   function pConfig(d, c) {
-    let h = d.tipo === "internet" ? "" : campo("Nome", "nome", d.nome, 'maxlength="15"');
+    const T = M.TIPOS[d.tipo];
+    let h = campo("Nome", "nome", d.nome, 'maxlength="15"');
     if (d.tipo === "internet") h = `<p>Este é o provedor. Ele usa <b>${M.NUVEM.ip}</b> (máscara ${M.NUVEM.mask}), responde DNS em <b>${M.NUVEM.publico}</b> e tem o site <b>${M.NUVEM.site}</b>.</p>`;
-    else if (d.tipo === "switch") h += `<p>O switch se configura pelo <b>Terminal</b> (VLANs e portas). Ligado de fábrica, já funciona: todas as portas na VLAN 1.</p>`;
-    else if (d.tipo === "roteador") h += `<p>Configure pelo <b>Terminal</b>, como num roteador de verdade:</p><pre>enable\nconfigure terminal\ninterface g0/0\nip address 192.168.1.1 255.255.255.0\nno shutdown</pre>`;
-    else if (d.tipo === "ap") h += campo("Nome da rede (SSID)", "ssid", d.cfg.ssid) + campo("Senha (vazio = rede aberta)", "senha", d.cfg.senha);
-    else {
-      for (const p of M.portasDe(d).filter(M.ehDados)) {
-        const i = M.iface(d, p), k = M.configIp(d, p);
-        h += `<fieldset><legend>${p}</legend>${p.startsWith("wifi") ? campo("Rede Wi-Fi (SSID)", p + ".ssid", i.ssid) + campo("Senha", p + ".senha", i.senha) : ""}
-          ${marca("Receber IP automaticamente (DHCP)", p + ".dhcp", i.dhcp)}
-          ${i.dhcp ? `<p class="rd-nota">${k?.apipa ? "Sem resposta do DHCP: endereço automático " + k.ip : "Recebido: <b>" + k.ip + "</b> / " + k.mask + " de " + esc(i.lease.de)}</p><button type="button" data-renovar="${p}">Pedir IP de novo</button>`
-            : campo("Endereço IP", p + ".ip", i.ip, 'inputmode="decimal" placeholder="192.168.0.1"') + campo("Máscara", p + ".mask", i.mask, 'inputmode="decimal" placeholder="255.255.255.0"')}</fieldset>`;
-      }
+    else if (d.tipo === "switch") {
+      h += `<p class="rd-nota">Também dá para configurar tudo pelo Terminal.</p>` + bloco("Portas", `<table class="rd-tabela"><tr><th>Porta</th><th>Modo</th><th>VLAN</th></tr>${M.portasDe(d).filter(M.ehDados).map(p => { const i = M.iface(d, p); return `<tr><td>${p}</td><td><select data-k="porta.${p}.modo" aria-label="Modo ${p}"><option value="access" ${i.modo !== "trunk" ? "selected" : ""}>acesso</option><option value="trunk" ${i.modo === "trunk" ? "selected" : ""}>trunk</option></select></td><td><input data-k="porta.${p}.vlan" type="number" min="1" max="4094" value="${i.vlan}" aria-label="VLAN ${p}" ${i.modo === "trunk" ? "disabled" : ""}></td></tr>`; }).join("")}</table>`);
+    } else if (d.tipo === "roteador") {
+      h += M.portasDe(d).filter(M.ehDados).map(p => { const i = M.iface(d, p); return bloco(p, marca("Interface ativa (no shutdown)", p + ".up", i.up) + campo("Endereço IPv4", p + ".ip", i.ip, 'inputmode="decimal"') + campo("Máscara", p + ".mask", i.mask, 'inputmode="decimal"')); }).join("");
+      h += bloco("Rotas estáticas", d.cfg.rotas.map((r, i) => `<div class="rd-reg"><span>${r.rede} ${r.mask} → ${r.via}</span><button type="button" data-tira-rota="${i}" aria-label="Apagar rota">×</button></div>`).join("") + `<input data-rota-rede placeholder="Rede (0.0.0.0)" aria-label="Rede"><input data-rota-mask placeholder="Máscara" aria-label="Máscara da rota"><input data-rota-via placeholder="Próximo salto" aria-label="Próximo salto"><button type="button" data-mais-rota>Adicionar rota</button>`);
+      const [nome, pool] = Object.entries(d.cfg.pools)[0] || ["LAN", {}];
+      h += bloco("Servidor DHCP (" + esc(nome) + ")", campo("Rede", "pool.rede", pool.rede) + campo("Máscara", "pool.mask", pool.mask) + campo("Gateway entregue", "pool.gw", pool.gw) + campo("DNS entregue", "pool.dns", pool.dns));
+      h += bloco("Acesso remoto", campo("Senha do enable", "segredo", d.cfg.segredo) + campo("Senha do Telnet (line vty)", "vty", d.cfg.vty));
+    } else if (d.tipo === "ap") {
+      h += bloco("Rede sem fio", campo("Nome da rede (SSID)", "ssid", d.cfg.ssid) + campo("Senha (vazio = aberta)", "senha", d.cfg.senha) + escolha("Banda", "banda", d.cfg.banda, Object.entries(M.BANDAS).map(([k, b]) => [k, b.nome])) +
+        escolha("Canal", "canal", d.cfg.canal, (d.cfg.banda === "5" ? [36, 40, 44, 48] : [1, 6, 11]).map(x => [x, x])) + `<label>Potência (alcance): <b data-mostra>${d.cfg.alcance}</b><input type="range" min="100" max="420" step="10" value="${d.cfg.alcance}" data-k="alcance"></label>`);
+    } else {
+      h += M.portasDe(d).filter(M.ehDados).map(p => interfaceIp(d, p)).join("");
       h += campo("Gateway padrão", "gw", d.cfg.gw, 'inputmode="decimal"') + campo("Servidor DNS", "dns", d.cfg.dns, 'inputmode="decimal"');
+      if (T.iot) {
+        const r = registroDe(rede, d);
+        h += bloco("Servidor IoT", campo("Endereço do servidor", "iot.servidor", d.cfg.iot.servidor) + campo("Usuário", "iot.usuario", d.cfg.iot.usuario) + campo("Senha", "iot.senha", d.cfg.iot.senha) + `<p class="rd-estado ${r.ok ? "ok" : "ruim"}">${r.ok ? "● Cadastrado em " + esc(r.servidor.nome) : "● " + esc(r.erro)}</p>`);
+      }
       if (d.tipo === "servidor") {
-        const { dhcp: k, dns, web } = d.cfg;
-        h += `<fieldset><legend>Serviço DHCP</legend>${marca("Ligado", "dhcp.ativo", k.ativo)}${campo("Do IP", "dhcp.inicio", k.inicio)}${campo("Até o IP", "dhcp.fim", k.fim)}${campo("Máscara", "dhcp.mask", k.mask)}${campo("Gateway entregue", "dhcp.gw", k.gw)}${campo("DNS entregue", "dhcp.dns", k.dns)}</fieldset>
-          <fieldset><legend>Serviço DNS</legend>${marca("Ligado", "dns.ativo", dns.ativo)}${dns.registros.map((r, i) => `<div class="rd-reg"><span>${esc(r.nome)} → ${esc(r.ip)}</span><button type="button" data-tira-dns="${i}" aria-label="Apagar">×</button></div>`).join("")}
-            <div class="rd-reg"><input data-dns-nome placeholder="escola.com" aria-label="Nome"><input data-dns-ip placeholder="192.168.1.2" aria-label="IP"><button type="button" data-mais-dns>+</button></div></fieldset>
-          <fieldset><legend>Página web</legend>${marca("Ligada", "web.ativo", web.ativo)}${campo("Texto da página", "web.texto", web.texto)}</fieldset>`;
+        const { dhcp: k, dns, web, iot } = d.cfg;
+        h += bloco("Serviço DHCP", marca("Ligado", "dhcp.ativo", k.ativo) + campo("Do IP", "dhcp.inicio", k.inicio) + campo("Até o IP", "dhcp.fim", k.fim) + campo("Máscara", "dhcp.mask", k.mask) + campo("Gateway entregue", "dhcp.gw", k.gw) + campo("DNS entregue", "dhcp.dns", k.dns));
+        h += bloco("Serviço DNS", marca("Ligado", "dns.ativo", dns.ativo) + dns.registros.map((r, i) => `<div class="rd-reg"><span>${esc(r.nome)} → ${esc(r.ip)}</span><button type="button" data-tira-dns="${i}" aria-label="Apagar">×</button></div>`).join("") + `<input data-dns-nome placeholder="escola.com" aria-label="Nome"><input data-dns-ip placeholder="192.168.1.2" aria-label="IP do nome"><button type="button" data-mais-dns>Adicionar nome</button>`);
+        h += bloco("Página web", marca("Ligada", "web.ativo", web.ativo) + campo("Texto da página", "web.texto", web.texto));
+        h += bloco("Serviço IoT", marca("Ligado", "iot.ativo", iot.ativo) + campo("Usuário", "iot.usuario", iot.usuario) + campo("Senha", "iot.senha", iot.senha));
       }
     }
     c.innerHTML = h;
+    if (ro) c.querySelectorAll("input, select, button").forEach(x => { x.disabled = true; });
   }
   function aplicar(d, k, v) {
+    const partes = k.split("."), [a, b] = partes;
+    const texto = String(v).trim();
     if (k === "nome") {
-      const n = v.trim();
-      if (!/^[\w-]{1,15}$/.test(n) || rede.dev.some(x => x !== d && x.nome.toLowerCase() === n.toLowerCase())) return avisar("Nome sem espaços, até 15 letras e sem repetir.", "erro");
-      d.nome = n;
-    } else if (["gw", "dns", "ssid", "senha"].includes(k)) d.cfg[k] = v;
-    else {
-      const [a, b] = k.split(".");
-      if (["dhcp", "dns", "web"].includes(a)) d.cfg[a][b] = v;
-      else if (b === "dhcp") {
-        if (v) { const r = M.pedirIp(rede, d, a); avisar(r.ok ? `${d.nome} recebeu ${r.lease.ip} 🎁` : r.erro, r.ok ? "ok" : "erro"); if (r.ok) animar([{ caminho: r.caminho, ok: true }]); }
-        else { delete M.iface(d, a).dhcp; delete M.iface(d, a).lease; }
-      } else M.iface(d, a)[b] = v;
+      if (!/^[\w-]{1,15}$/.test(texto) || rede.dev.some(x => x !== d && x.nome.toLowerCase() === texto.toLowerCase())) return avisar("Nome sem espaços, até 15 letras e sem repetir.", "erro");
+      d.nome = texto;
+    } else if (["gw", "dns", "ssid", "senha", "segredo", "vty"].includes(k)) d.cfg[k] = texto;
+    else if (k === "banda") { d.cfg.banda = v; d.cfg.canal = v === "5" ? 36 : 6; }
+    else if (k === "canal" || k === "alcance") d.cfg[k] = Number(v);
+    else if (a === "porta") {
+      const i = M.iface(d, b);
+      if (partes[2] === "modo") i.modo = v;
+      else { const n = Number(v); if (!(n >= 1 && n <= 4094)) return avisar("VLAN de 1 a 4094.", "erro"); i.vlan = n; d.cfg.vlans[n] ??= "VLAN" + String(n).padStart(4, "0"); }
+    } else if (a === "pool") { const nome = Object.keys(d.cfg.pools)[0] || "LAN"; (d.cfg.pools[nome] ||= {})[b] = texto; }
+    else if (["dhcp", "dns", "web", "iot"].includes(a)) d.cfg[a][b] = typeof v === "boolean" ? v : texto;
+    else if (b === "dhcp") {
+      if (v) { const r = M.pedirIp(rede, d, a); avisar(r.ok ? `${d.nome} recebeu ${r.lease.ip}.` : r.erro, r.ok ? "ok" : "erro"); if (r.ok) animar([{ caminho: r.caminho, ok: true }]); }
+      else { delete M.iface(d, a).dhcp; delete M.iface(d, a).lease; }
+    } else {
+      const i = M.iface(d, a);
+      i[b] = typeof v === "boolean" ? v : texto;
+      if ((b === "ssid" || b === "senha") && i.dhcp) M.pedirIp(rede, d, a);
     }
-    const s = String(v);
-    if (s && /(^|\.)(ip|gw|inicio|fim)$|^dns$|dhcp\.(gw|dns)$/.test(k) && M.ipNum(s) == null) avisar(`"${s}" não é um endereço IP válido (quatro números de 0 a 255).`, "erro");
-    if (s && /mask$/.test(k) && !M.maskOk(s)) avisar(`"${s}" não é uma máscara válida.`, "erro");
+    if (texto && /(^|\.)(ip|gw|inicio|fim|rede)$|^dns$|(dhcp|pool)\.(gw|dns)$/.test(k) && M.ipNum(texto) == null) avisar(`"${texto}" não é um endereço IP válido (quatro números de 0 a 255).`, "erro");
+    if (texto && /mask$/.test(k) && !M.maskOk(texto)) avisar(`"${texto}" não é uma máscara válida.`, "erro");
     mudou();
   }
-  function pTerminal(d, c) {
-    let s = sessoes.get(d.id);
-    if (!s) sessoes.set(d.id, s = { linhas: [M.TIPOS[d.tipo].cli ? `${d.nome}: linha de comando. Digite ? para ver os comandos.` : "Terminal. Digite help para ver os comandos."], hist: [], h: 0 });
+  // os mesmos campos e botões valem no painel e na janela "Configuração de IP" do computador
+  function mudarCampo(d, t, redesenhar) {
+    if (ro || !t.dataset.k) return;
+    aplicar(d, t.dataset.k, t.type === "checkbox" ? t.checked : t.value);
+    if (t.type === "checkbox" || t.tagName === "SELECT" || t.dataset.k.startsWith("iot.")) redesenhar();
+  }
+  function botaoCampo(d, onde, ev, redesenhar) {
+    const b = ev.target.closest("button");
+    if (!b || ro) return;
+    const val = s => onde.querySelector(s).value.trim();
+    if (b.dataset.renovar) aplicar(d, b.dataset.renovar + ".dhcp", true);
+    else if (b.hasAttribute("data-mais-dns")) {
+      if (!val("[data-dns-nome]") || M.ipNum(val("[data-dns-ip]")) == null) return avisar("Informe o nome e um IP válido.", "erro");
+      d.cfg.dns.registros.push({ nome: val("[data-dns-nome]"), ip: val("[data-dns-ip]") }); mudou();
+    } else if (b.dataset.tiraDns != null) { d.cfg.dns.registros.splice(+b.dataset.tiraDns, 1); mudou(); }
+    else if (b.hasAttribute("data-mais-rota")) {
+      const [r, k, via] = ["rede", "mask", "via"].map(x => val(`[data-rota-${x}]`));
+      if (M.ipNum(r) == null || !M.maskOk(k) || M.ipNum(via) == null) return avisar("Preencha rede, máscara e próximo salto.", "erro");
+      d.cfg.rotas.push({ rede: M.redeDe(r, k), mask: k, via }); mudou();
+    } else if (b.dataset.tiraRota != null) { d.cfg.rotas.splice(+b.dataset.tiraRota, 1); mudou(); }
+    else return;
+    redesenhar();
+  }
+  function pTerminal(c, d) {
+    const s = sessao(d);
     c.innerHTML = `<div class="rd-term"><pre></pre><form><label><span></span><input autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Comando"></label></form></div>`;
     const pre = c.querySelector("pre"), inp = c.querySelector("input"), pr = c.querySelector("label span");
-    const pinta = () => { pre.textContent = s.linhas.join("\n"); pr.textContent = promptDe(d, s); pre.scrollTop = pre.scrollHeight; };
+    const pinta = () => { pre.textContent = s.linhas.join("\n"); pr.textContent = promptDe(d, s); inp.type = s.pede ? "password" : "text"; pre.scrollTop = pre.scrollHeight; };
     c.querySelector("form").onsubmit = ev => {
       ev.preventDefault();
-      const t = inp.value; inp.value = "";
+      if (ro) return;
+      const t = inp.value, secreto = !!s.pede; inp.value = "";
       const antes = promptDe(d, s), r = executar(rede, d, s, t);
-      if (t.trim()) { s.hist.push(t); s.h = s.hist.length; }
-      if (r.limpar) s.linhas = []; else s.linhas.push(antes + " " + t, ...r.linhas);
+      if (t.trim() && !secreto) { s.hist.push(t); s.h = s.hist.length; }
+      if (r.limpar) s.linhas = []; else s.linhas.push(antes + " " + (secreto ? "" : t), ...r.linhas);
       s.linhas = s.linhas.slice(-200);
       pinta();
       if (r.animar?.length) animar(r.animar);
-      if (r.mudou) { mudou(); painel.querySelector("h2").firstChild.textContent = d.nome + " "; pr.textContent = promptDe(d, s); }
-      else missao();
+      if (r.mudou) { mudou(); pr.textContent = promptDe(d, s); const h = painel.querySelector("h2"); if (h && sel === d.id) h.firstChild.textContent = d.nome + " "; }
+      else { gravar(); pintarGuia(); }
     };
     inp.onkeydown = ev => {
       if (ev.key !== "ArrowUp" && ev.key !== "ArrowDown") return;
       ev.preventDefault(); s.h = Math.max(0, Math.min(s.hist.length, s.h + (ev.key === "ArrowUp" ? -1 : 1))); inp.value = s.hist[s.h] || "";
     };
-    c.onclick = () => { if (!String(getSelection())) inp.focus({ preventScroll: true }); };
+    pre.onclick = () => { if (!String(getSelection())) inp.focus({ preventScroll: true }); };
     pinta();
+    inp.disabled = ro;
     if (matchMedia("(pointer:fine)").matches) inp.focus({ preventScroll: true });
   }
   painel.addEventListener("click", ev => {
     const d = dev(), b = ev.target.closest("button");
     if (!b) return;
     if (b.hasAttribute("data-fechar")) { sel = null; caboSel = null; desenhar(); return abrirPainel(); }
-    if (b.dataset.tirarCabo != null) { M.desconectar(rede, +b.dataset.tirarCabo); caboSel = null; mudou(); return abrirPainel(); }
     if (b.dataset.abaRd) { aba = b.dataset.abaRd; return abrirPainel(); }
+    if (ro) return;
+    if (b.dataset.tirarCabo != null) { M.desconectar(rede, +b.dataset.tirarCabo); caboSel = null; mudou(); return abrirPainel(); }
     if (!d) return;
-    if (b.hasAttribute("data-energia")) { d.ligado = !d.ligado; mudou(); return abrirPainel(); }
-    if (b.hasAttribute("data-apagar")) { M.removerAparelho(rede, d.id); sessoes.delete(d.id); sel = null; mudou(); return abrirPainel(); }
-    if (b.dataset.renovar) { aplicar(d, b.dataset.renovar + ".dhcp", true); return abrirPainel(); }
-    if (b.hasAttribute("data-mais-dns")) {
-      const nome = painel.querySelector("[data-dns-nome]").value.trim(), ip = painel.querySelector("[data-dns-ip]").value.trim();
-      if (!nome || M.ipNum(ip) == null) return avisar("Informe o nome e um IP válido.", "erro");
-      d.cfg.dns.registros.push({ nome, ip }); mudou(); return abrirPainel();
-    }
-    if (b.dataset.tiraDns != null) { d.cfg.dns.registros.splice(+b.dataset.tiraDns, 1); mudou(); return abrirPainel(); }
+    if (b.dataset.mesa != null) return abrirMesa(d, b.dataset.mesa);
+    if (b.hasAttribute("data-energia")) d.ligado = !d.ligado;
+    else if (b.hasAttribute("data-apagar")) { M.removerAparelho(rede, d.id); sessoes.delete(d.id); sel = null; }
+    else if (b.hasAttribute("data-detectar")) d.valor = d.valor ? 0 : 1;
+    else if (b.hasAttribute("data-botao")) d.on = !d.on;
+    else return botaoCampo(d, painel, ev, abrirPainel);
+    mudou(); abrirPainel();
+  });
+  painel.addEventListener("input", ev => {
+    const t = ev.target, d = dev();
+    if (t.type !== "range" || !d || ro) return;
+    const m = t.parentElement.querySelector("[data-mostra]");
+    if (t.hasAttribute("data-valor")) { d.valor = Number(t.value); if (m) m.textContent = d.valor + " °C"; aplicarRegras(rede); }
+    else { d.cfg.alcance = Number(t.value); if (m) m.textContent = d.cfg.alcance; }
+    gravar(); desenhar(); pintarGuia();
   });
   painel.addEventListener("change", ev => {
     const d = dev(), t = ev.target;
-    if (!d) return;
-    if (t.dataset.slot != null) {
-      const antes = M.portasDe(d);
-      d.mods[+t.dataset.slot] = t.value;
-      const depois = M.portasDe(d), sumiram = antes.filter(p => !depois.includes(p));
-      rede.lig = rede.lig.filter(l => !((l.a[0] === d.id && sumiram.includes(l.a[1])) || (l.b[0] === d.id && sumiram.includes(l.b[1]))));
-      mudou(); return abrirPainel();
-    }
-    if (!t.dataset.k) return;
-    aplicar(d, t.dataset.k, t.type === "checkbox" ? t.checked : t.value.trim());
-    if (t.type === "checkbox") abrirPainel();
+    if (!d || ro || t.type === "range") return;
+    if (t.dataset.slot == null) return mudarCampo(d, t, abrirPainel);
+    const antes = M.portasDe(d);
+    d.mods[+t.dataset.slot] = t.value;
+    const depois = M.portasDe(d), sumiram = antes.filter(p => !depois.includes(p));
+    rede.lig = rede.lig.filter(l => !((l.a[0] === d.id && sumiram.includes(l.a[1])) || (l.b[0] === d.id && sumiram.includes(l.b[1]))));
+    mudou(); abrirPainel();
   });
 
   /* ---------- pacote viajando ---------- */
@@ -288,80 +381,132 @@ export function montarRedes(el, { valor = "", onMudar = () => {} } = {}) {
       if (pts.length < 2) return;
       const trajeto = a.ok ? [...pts, ...pts.slice(0, -1).reverse()] : pts;
       const e = document.createElementNS("http://www.w3.org/2000/svg", "g");
-      e.setAttribute("class", "rd-pacote"); e.innerHTML = `<circle r="13"/><text y="5">✉️</text>`;
+      e.setAttribute("class", "rd-pacote");
+      e.innerHTML = `<rect x="-11" y="-8" width="22" height="16" rx="3"/><path d="M-9 -6l9 7 9-7" class="rd-carta"/>`;
       g.appendChild(e);
-      const quadros = trajeto.map(p => ({ transform: `translate(${p.x}px, ${p.y}px)` }));
-      const an = e.animate(quadros, { duration: 420 * (trajeto.length - 1), delay: n * 250, fill: "both", easing: "linear" });
+      const an = e.animate(trajeto.map(p => ({ transform: `translate(${p.x}px, ${p.y}px)` })), { duration: 420 * (trajeto.length - 1), delay: n * 250, fill: "both", easing: "linear" });
       an.onfinish = () => {
-        e.querySelector("text").textContent = a.ok ? "✅" : "💥"; e.classList.add(a.ok ? "ok" : "ruim");
+        e.innerHTML = `<circle r="11"/><path d="${a.ok ? "M-5 0l4 4 7-8" : "M-4 -4l8 8M4 -4l-8 8"}" class="rd-carta"/>`; e.classList.add(a.ok ? "ok" : "ruim");
         const t = setTimeout(() => { e.remove(); timers.delete(t); }, 900); timers.add(t);
       };
     });
   }
 
-  /* ---------- missões ---------- */
-  function missao() {
-    const m = missaoDe(rede.missao);
-    if (painelMissoes) {
-      const feitas = lerFeitas();
-      cartao.hidden = false; cartao.className = "rd-missao lista";
-      cartao.innerHTML = `<header><b>🎯 Missões</b><span>${feitas.length}/${MISSOES.length} concluídas</span><button type="button" data-fecha-missoes aria-label="Fechar">×</button></header>
-        <div>${MISSOES.map(x => `<button type="button" data-missao="${x.id}" class="${feitas.includes(x.id) ? "feita" : ""}"><em>${x.icone}</em><span><b>${x.nome}</b><small>${"★".repeat(x.nivel)}${"☆".repeat(3 - x.nivel)}${feitas.includes(x.id) ? " · concluída ✔" : ""}</small></span></button>`).join("")}
-        <button type="button" data-livre><em>🧪</em><span><b>Bancada livre</b><small>monte o que quiser</small></span></button></div>`;
+  /* ---------- atividades guiadas (opcionais) ---------- */
+  const hostsOps = (marcado = 0) => rede.dev.filter(d => M.TIPOS[d.tipo].host || d.tipo === "roteador").map((d, i) => `<option ${i === marcado ? "selected" : ""}>${esc(d.nome)}</option>`).join("");
+  function pintarGuia() {
+    if (prova) return;
+    guia.hidden = !guias;
+    if (!guias) return;
+    const g = guiaDe(rede.guia);
+    if (!g) {
+      guia.innerHTML = `<header><b>Atividades sugeridas</b><button type="button" data-fecha aria-label="Fechar">×</button></header><div>
+        <p class="rd-nota">Roteiros para treinar, se quiser. Cada um mostra o passo a passo e confere o que já está feito.</p>
+        ${GUIAS.map(x => `<button type="button" class="rd-ativ" data-guia="${x.id}"><b>${esc(x.nome)}</b><small>${x.nivel} · ${esc(x.sobre)}</small></button>`).join("")}
+        <h3>Testar minha rede</h3><div class="rd-reg"><select data-de aria-label="De">${hostsOps()}</select><span>→</span><select data-para aria-label="Para">${hostsOps(1)}</select></div><button type="button" data-testar>Testar comunicação</button><p data-resultado class="rd-estado"></p>
+        <h3>Para o professor</h3><button type="button" data-questao>Gerar questão de prova com esta rede</button></div>`;
       return;
     }
-    cartao.hidden = !m;
-    if (!m) return;
-    const obj = conferir(rede, m.id), tudo = obj.every(o => o.feito), feitas = lerFeitas(), recolhida = cartao.classList.contains("recolhida");
-    cartao.className = "rd-missao" + (tudo ? " venceu" : "") + (recolhida && !tudo ? " recolhida" : "");
-    cartao.innerHTML = `<header><b>${m.icone} ${m.nome}</b><span>${obj.filter(o => o.feito).length}/${obj.length}</span><button type="button" data-recolhe aria-label="Mostrar ou esconder">▾</button></header>
-      <div><p>${m.historia}</p><ul>${obj.map(o => `<li class="${o.feito ? "ok" : ""}">${o.feito ? "✅" : "⬜"} ${o.texto}</li>`).join("")}</ul>
-      ${tudo ? `<p class="rd-vitoria">🏆 Missão cumprida!</p><button type="button" data-missoes>Próxima missão</button>` : `<details><summary>💡 Dica</summary><p>${m.dica}</p></details>`}</div>`;
-    if (tudo && !feitas.includes(m.id)) { try { localStorage.setItem(FEITAS, JSON.stringify([...feitas, m.id])); } catch { /* sem espaço */ } festa(); }
+    const feitos = g.passos.map(([, v]) => v ? verificar(rede, v) : null), total = feitos.filter(x => x !== null).length;
+    guia.innerHTML = `<header><b>${esc(g.nome)}</b><button type="button" data-fecha aria-label="Fechar">×</button></header><div>
+      <p class="rd-nota">${esc(g.sobre)}</p><ol>${g.passos.map(([t], i) => `<li class="${feitos[i] ? "ok" : ""}">${esc(t)}</li>`).join("")}</ol>
+      <p><b>${feitos.filter(Boolean).length} de ${total}</b> passos conferidos.</p>
+      <button type="button" data-voltar>Outras atividades</button><button type="button" data-guia="${g.id}">Recomeçar o cenário</button></div>`;
   }
-  function festa() {
-    const palco = q(".rd-palco");
-    for (let i = 0; i < 60; i++) {
-      const c = document.createElement("i"); c.className = "rd-confete";
-      c.style.cssText = `left:${Math.random() * 100}%;background:hsl(${i * 47 % 360} 85% 55%);animation-delay:${Math.random() * .6}s`;
-      palco.appendChild(c);
-      const t = setTimeout(() => { c.remove(); timers.delete(t); }, 2600); timers.add(t);
-    }
-  }
-  function carregar(id) {
-    const nova = id ? missaoDe(id).montar() : M.novaRede();
-    rede.dev = nova.dev; rede.lig = nova.lig; rede.missao = id || "";
-    painelMissoes = false; sel = null; caboSel = null; origem = null; sessoes.clear(); cartao.classList.remove("recolhida");
+  function trocarRede(nova) {
+    rede.dev = nova.dev; rede.lig = nova.lig; rede.guia = nova.guia || "";
+    sel = null; caboSel = null; origem = null; sessoes.clear(); raiz.querySelector(".rd-desktop")?.remove();
     mudou(); abrirPainel();
   }
-  cartao.addEventListener("click", ev => {
+  // trocar a bancada apaga o que está montado: pede um segundo clique
+  const confirmarTroca = b => {
+    if (!rede.dev.length || b.dataset.certeza) return true;
+    b.dataset.certeza = "1"; (b.querySelector("small") || b).textContent = "Clique de novo: a bancada atual será trocada.";
+    return false;
+  };
+  guia.addEventListener("click", ev => {
     const b = ev.target.closest("button");
     if (!b) return;
-    if (b.hasAttribute("data-recolhe")) return cartao.classList.toggle("recolhida");
-    if (b.hasAttribute("data-fecha-missoes")) { painelMissoes = false; return missao(); }
-    if (b.hasAttribute("data-missoes")) { painelMissoes = true; return missao(); }
-    const id = b.dataset.missao;
-    if (id == null && !b.hasAttribute("data-livre")) return;
-    if (rede.dev.length && !b.dataset.certeza) { b.dataset.certeza = "1"; b.querySelector("small").textContent = "clique de novo: a bancada atual será trocada"; return; }
-    carregar(id);
+    if (b.hasAttribute("data-fecha")) { guias = false; return pintarGuia(); }
+    if (b.hasAttribute("data-voltar")) { rede.guia = ""; gravar(); return pintarGuia(); }
+    if (b.dataset.guia) { if (confirmarTroca(b)) trocarRede({ ...guiaDe(b.dataset.guia).cenario(), guia: b.dataset.guia }); return; }
+    if (b.hasAttribute("data-questao")) return gerarQuestao();
+    if (b.hasAttribute("data-testar")) {
+      const de = M.porNome(rede, guia.querySelector("[data-de]").value), para = M.porNome(rede, guia.querySelector("[data-para]").value), out = guia.querySelector("[data-resultado]");
+      if (!de || !para) return;
+      const ip = M.interfacesIp(para).find(i => !i.apipa)?.ip, r = ip ? M.ping(rede, de, ip) : { erro: `${para.nome} ainda não tem IP.` };
+      if (r.caminho?.length > 1) animar([{ caminho: r.caminho, ok: !!r.ok }]);
+      out.textContent = r.ok ? `● ${de.nome} fala com ${para.nome}.` : "● " + r.erro; out.className = "rd-estado " + (r.ok ? "ok" : "ruim");
+    }
   });
+
+  /* ---------- questão de prova a partir da rede montada ---------- */
+  function gerarQuestao() {
+    if (!rede.dev.length) return avisar("Monte primeiro a solução da questão na bancada.", "erro");
+    const lista = sugerir(rede), f = document.createElement("div");
+    f.className = "rd-desktop";
+    f.innerHTML = `<form class="rd-pc"><div class="rd-pc-topo"><b>Gerar questão de prova</b><span></span><button type="button" data-sair aria-label="Fechar">×</button></div><div class="rd-pc-corpo rd-form">
+      <p class="rd-nota">A bancada atual é a <b>solução</b>. Marque o que será cobrado; o arquivo gerado é importado em Bancos de questões.</p>
+      <label>Matéria<input name="materia" value="Redes de Computadores" required></label><label>Tema<input name="tema" value="Configuração de rede" required></label>
+      <label>Enunciado (o que o aluno deve fazer)<textarea name="enunciado" required placeholder="Ex.: Ligue os computadores ao switch e configure os endereços 192.168.0.1 a .3."></textarea></label>
+      <label>O aluno começa com<select name="inicio"><option value="aparelhos">os aparelhos, sem cabos nem configuração</option><option value="vazia">a bancada vazia</option><option value="cabos">os aparelhos e cabos, sem configuração</option></select></label>
+      <fieldset><legend>O que cobrar</legend>${lista.map((v, i) => `<label class="rd-marca"><input type="checkbox" value="${i}" ${v.t === "cabo" || v.t === "ping" ? "" : "checked"}> ${esc(textoVerificacao(v))}</label>`).join("") || "<p>Configure a rede para aparecerem opções.</p>"}</fieldset>
+      <button type="submit" class="rd-principal">Baixar a questão</button></div></form>`;
+    raiz.appendChild(f);
+    f.addEventListener("click", ev => { if (ev.target === f || ev.target.closest("[data-sair]")) f.remove(); });
+    f.querySelector("form").onsubmit = ev => {
+      ev.preventDefault();
+      const form = ev.target, verificacoes = [...form.querySelectorAll("input[type=checkbox]:checked")].map(x => lista[+x.value]);
+      if (!verificacoes.length) return avisar("Marque pelo menos um item para cobrar.", "erro");
+      const questao = { tipo: "diagrama", diagrama: "rede", tema: form.tema.value.trim(), peso: 1, enunciado: form.enunciado.value.trim(),
+        inicial: JSON.stringify(redeInicial(form.inicio.value)), gabarito: { verificacoes }, explicacao: "" };
+      const banco = { titulo: form.tema.value.trim() + " (rede)", materia: form.materia.value.trim(), questoes: [questao] };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(banco, null, 1)], { type: "application/json" }));
+      const a = Object.assign(document.createElement("a"), { href: url, download: "questao-rede.json" });
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+      f.remove(); avisar("Questão baixada. Importe em Painel › Bancos de questões.", "ok");
+    };
+  }
+  function redeInicial(modo) {
+    const r = M.novaRede(), novoId = {};
+    if (modo === "vazia") return r;
+    for (const d of rede.dev) {
+      const n = M.novoAparelho(r, d.tipo, d.x, d.y);
+      n.nome = d.nome; n.mods = [...d.mods]; novoId[d.id] = n.id;
+      if (d.tipo === "ap") n.cfg.ssid = d.cfg.ssid;
+    }
+    if (modo === "cabos") r.lig = rede.lig.map(l => ({ a: [novoId[l.a[0]], l.a[1]], b: [novoId[l.b[0]], l.b[1]], cabo: l.cabo }));
+    return r;
+  }
+
   q(".rd-barra").addEventListener("click", ev => {
     const b = ev.target.closest("button");
     if (!b) return;
-    if (b.dataset.novo) {
-      const n = rede.dev.length, d = M.novoAparelho(rede, b.dataset.novo, 110 + (n % 6) * 108, 90 + (Math.floor(n / 6) % 4) * 100);
-      painelMissoes = false; sel = d.id; caboSel = null; mudou(); abrirPainel();
+    if (b.dataset.cat != null) { categoria = +b.dataset.cat; el.querySelectorAll("[data-cat]").forEach(x => x.setAttribute("aria-selected", x === b)); pintarPecas(); }
+    else if (b.dataset.novo) {
+      const n = rede.dev.length, d = M.novoAparelho(rede, b.dataset.novo, 100 + (n % 6) * 118, 90 + (Math.floor(n / 6) % 4) * 112);
+      sel = d.id; caboSel = null; mudou(); abrirPainel();
     } else if (b.dataset.cabo) usarCabo(b.dataset.cabo);
-    else if (b.hasAttribute("data-missoes")) { painelMissoes = !painelMissoes; missao(); }
+    else if (b.hasAttribute("data-rotulos")) { rotulos = !rotulos; b.setAttribute("aria-pressed", rotulos); desenhar(); }
+    else if (b.hasAttribute("data-guias")) { guias = !guias; pintarGuia(); }
+    else if (b.hasAttribute("data-reiniciar")) {
+      if (b.dataset.certeza) { delete b.dataset.certeza; b.textContent = "Recomeçar"; trocarRede(M.lerRede(inicial)); }
+      else { b.dataset.certeza = "1"; b.textContent = "Clique de novo"; }
+    }
   });
   function tecla(ev) {
-    if (!el.isConnected || /INPUT|TEXTAREA|SELECT/.test(ev.target.tagName)) return;
-    if (ev.key === "Escape") { fecharFlutua(); if (ferramenta) usarCabo(ferramenta); }
-    if (ev.key === "Delete" && dev()) { M.removerAparelho(rede, sel); sel = null; mudou(); abrirPainel(); }
-    else if (ev.key === "Delete" && rede.lig[caboSel]) { M.desconectar(rede, caboSel); caboSel = null; mudou(); abrirPainel(); }
+    if (!el.isConnected || (!raiz.contains(ev.target) && ev.target !== document.body) || /INPUT|TEXTAREA|SELECT/.test(ev.target.tagName)) return;
+    if (ev.key === "Escape") { fecharFlutua(); raiz.querySelector(".rd-desktop")?.remove(); if (ferramenta) usarCabo(ferramenta); }
+    if (ev.key !== "Delete" || ro) return;
+    if (dev()) { M.removerAparelho(rede, sel); sel = null; mudou(); abrirPainel(); }
+    else if (rede.lig[caboSel]) { M.desconectar(rede, caboSel); caboSel = null; mudou(); abrirPainel(); }
   }
   document.addEventListener("keydown", tecla);
 
-  avisar(DICA_INICIAL); desenhar(); abrirPainel(); missao();
-  return { destruir() { document.removeEventListener("keydown", tecla); timers.forEach(clearTimeout); clearTimeout(avisoT); el.innerHTML = ""; } };
+  pintarPecas(); avisar(DICA_INICIAL); desenhar(); abrirPainel(); pintarGuia();
+  return {
+    valor: () => JSON.stringify(rede),
+    avaliar: lista => avaliar(rede, lista),
+    destruir() { document.removeEventListener("keydown", tecla); timers.forEach(clearTimeout); clearTimeout(avisoT); el.innerHTML = ""; }
+  };
 }

@@ -11,15 +11,15 @@ import { CATEGORIAS_SQL, categoriaSql, MODELOS_WEB, modeloWeb, TAGS_WEB, cobreTa
 import { listarPlanos } from "./admin-org.js";
 import { ic } from "./icones.js";
 import { REGRAS_NOTA, regraDoTipo, calcNotaFinal } from "./nota-final.js";
-import { NOMES_DIAGRAMA } from "../servidor/diagrama-correcao.js?v=20261126a";
+import { NOMES_DIAGRAMA } from "../servidor/diagrama-correcao.js?v=20261217r";
 import { outroDono, minhasMaterias, nomePessoa } from "./vinculos.js?v=20261216a";
 import { drawer, drawerForm, ligarFiltros, ajudasEmPopover, menuHTML, itemMenu, vazio, pl, seta } from "./ui.js";
 import { collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, query, where, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { eu, podeEditar, ehAdmin, podeNaProva, carregarVinculos, minimoTopico, contaNoMinimo, ehTurmaTeste, abrirAba } from "./admin-nucleo.js?v=20261217h";
-import { questoesCache, questoesDoBanco, contarPorTema, textoContagem, organizarMateriais, lerBanco, lerBancos } from "./admin-bancos.js?v=20261217h";
-import { turmasCache, listarTurmas, alunosDaTurma } from "./admin-turmas.js?v=20261217h";
-import { materiaisCache, listarMateriaisCache, enviarPdf, verMaterial } from "./admin-materiais.js?v=20261217h";
-import { hojeISO, dataHoraLocal, prepararResultados, carregarResultados } from "./admin-resultados.js?v=20261217h";
+import { eu, podeEditar, ehAdmin, podeNaProva, carregarVinculos, minimoTopico, contaNoMinimo, ehTurmaTeste, abrirAba } from "./admin-nucleo.js?v=20261217r";
+import { questoesCache, questoesDoBanco, contarPorTema, textoContagem, organizarMateriais, lerBanco, lerBancos } from "./admin-bancos.js?v=20261217r";
+import { turmasCache, listarTurmas, alunosDaTurma } from "./admin-turmas.js?v=20261217r";
+import { materiaisCache, listarMateriaisCache, enviarPdf, verMaterial } from "./admin-materiais.js?v=20261217r";
+import { hojeISO, dataHoraLocal, prepararResultados, carregarResultados } from "./admin-resultados.js?v=20261217r";
 
 // o que roda na carga da tela fica guardado e o admin.js executa depois que todos os arquivos existem
 const aoCarregar = [];
@@ -280,7 +280,7 @@ function controleProva(f) {
   const padraoPratica = tipo => montarFontes(tipo);
   // tipos práticos que a matéria tem (pelo plano de curso e pelos bancos dela)
   const DIAG_DA_UNIDADE = { bd: ["er-conceitual", "er-logico", "er-ambos"], req: ["casos-de-uso", "atividades", "rastreabilidade", "requisitos", "kanban", "historias", "empatia"] };
-  const DESC_DIAG = { "er-conceitual": "Entidades e relacionamentos", "er-logico": "Tabelas, PK e FK", "er-ambos": "Os dois na mesma questão", "casos-de-uso": "Atores, casos de uso, include/extend",
+  const DESC_DIAG = { rede: "Cabos, IP, VLAN, Wi-Fi e IoT", "er-conceitual": "Entidades e relacionamentos", "er-logico": "Tabelas, PK e FK", "er-ambos": "Os dois na mesma questão", "casos-de-uso": "Atores, casos de uso, include/extend",
     atividades: "Fluxo do processo levantado", rastreabilidade: "Requisitos × casos de uso, telas e testes", requisitos: "RF, RNF, regras de negócio e restrições", kanban: "Colunas, cartões e limite WIP",
     historias: "Como… quero… para… e critérios de aceitação", empatia: "Pensa, ouve, vê, fala, dores e ganhos" };
   function tiposDaMateria() {

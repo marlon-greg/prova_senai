@@ -3,6 +3,7 @@ import { TIPOS, portasDe, ehDados, iface, configIp, gatewayDe, dnsDe, interfaces
 
 const col = (t, n) => String(t).padEnd(n);
 export function promptDe(d, ses) {
+  if (ses.pede) return "Password:";
   if (ses.remoto) return promptDe(ses.remoto.d, ses.remoto.ses);
   if (!TIPOS[d.tipo].cli) return "C:\\>";
   const m = ses.modo || "user";
@@ -12,12 +13,13 @@ export function promptDe(d, ses) {
 export function executar(rede, d, ses, texto) {
   if (!d.ligado) return { linhas: ["(o aparelho está desligado)"] };
   const t = texto.trim();
+  if (ses.pede) { const p = ses.pede; delete ses.pede; return p(t); }
   if (!t) return { linhas: [] };
   if (TIPOS[d.tipo].cli) return cli(rede, d, ses, t);
   // cabo console: o computador vira o teclado do switch ou roteador
   if (ses.remoto) {
-    const { d: alvo, ses: sub } = ses.remoto, ainda = peloConsole(rede, d) === alvo;
-    if (!ainda || t.toLowerCase() === "quit") { delete ses.remoto; return { linhas: [ainda ? "Console encerrado." : "O cabo console foi desconectado."] }; }
+    const { d: alvo, ses: sub, telnet } = ses.remoto, ainda = telnet ? !!ping(rede, d, telnet, "tcp").ok : peloConsole(rede, d) === alvo;
+    if (!ainda || t.toLowerCase() === "quit") { delete ses.remoto; return { linhas: [ainda ? "Sessão encerrada." : "A conexão com o equipamento caiu."] }; }
     return executar(rede, alvo, sub, t);
   }
   if (t.toLowerCase() === "console") {
@@ -25,6 +27,19 @@ export function executar(rede, d, ses, texto) {
     if (!alvo) return { linhas: ["Ligue o cabo console da porta serial deste computador à porta console de um switch ou roteador."] };
     ses.remoto = { d: alvo, ses: {} };
     return { linhas: [`Conectado ao console de ${alvo.nome}. Digite ? para ver os comandos e "quit" para sair.`] };
+  }
+  const tn = /^telnet\s+(\S+)$/i.exec(t);
+  if (tn) {
+    const r = ping(rede, d, tn[1], "tcp"), animar = r.caminho?.length > 1 ? [{ caminho: r.caminho, ok: !!r.ok }] : [];
+    if (!r.ok) return { linhas: ["Não foi possível conectar.", "💡 " + r.erro], animar };
+    if (r.alvo.tipo !== "roteador") return { linhas: [`${r.alvo.nome} não aceita Telnet.`], animar };
+    if (!r.alvo.cfg.vty) return { linhas: ['Conexão recusada: no roteador, defina "line vty 0 4" e "password <senha>".'], animar };
+    ses.pede = senha => {
+      if (senha !== r.alvo.cfg.vty) return { linhas: ["% Senha incorreta."] };
+      ses.remoto = { d: r.alvo, ses: {}, telnet: tn[1] };
+      return { linhas: [...(r.alvo.cfg.banner ? [r.alvo.cfg.banner] : []), `Conectado a ${r.alvo.nome}. Digite "quit" para sair.`] };
+    };
+    return { linhas: [`Conectando em ${tn[1]}...`], animar, segredo: true };
   }
   return host(rede, d, t);
 }
@@ -42,7 +57,7 @@ function fazerPing(rede, d, destino) {
 }
 
 const AJUDA_HOST = ["ipconfig [/all] [/renew] [/release]   endereço deste aparelho", "ping <ip ou nome>        testa a comunicação", "tracert <ip ou nome>     mostra os saltos até o destino",
-  "arp -a                   quem está na sua rede", "nslookup <nome>          pergunta o IP ao DNS", "navegar <ip ou nome>     abre a página web", "console                  configura um switch/roteador pelo cabo console", "cls                      limpa a tela"];
+  "arp -a                   quem está na sua rede", "nslookup <nome>          pergunta o IP ao DNS", "navegar <ip ou nome>     abre a página web", "console                  configura um switch/roteador pelo cabo console", "telnet <ip>              acessa um roteador pela rede", "cls                      limpa a tela"];
 function host(rede, d, t) {
   const [cmd, ...a] = t.split(/\s+/), c = cmd.toLowerCase();
   const portas = portasDe(d).filter(ehDados);
@@ -105,7 +120,8 @@ function nomePorta(d, txt) {
 const AJUDA_CLI = {
   user: ["enable                     entra no modo privilegiado", "ping <ip>"],
   priv: ["configure terminal         entra na configuração", "show ip interface brief", "show running-config", "show ip route", "show vlan brief", "show mac address-table", "write memory", "ping <ip>", "disable"],
-  conf: ["hostname <nome>", "interface <porta>          ex.: int g0/0  ou  int f0/1", "ip route <rede> <máscara> <próximo salto>", "ip dhcp pool <nome>", "vlan <número>", "end"],
+  vty: ["password <senha>", "exit / end"],
+  conf: ["hostname <nome>", "enable secret <senha>", "line vty 0 4               acesso por Telnet", "banner motd <texto>", "interface <porta>          ex.: int g0/0  ou  int f0/1", "ip route <rede> <máscara> <próximo salto>", "ip dhcp pool <nome>", "vlan <número>", "end"],
   if: ["ip address <ip> <máscara>   (roteador)", "no shutdown / shutdown", "switchport mode access|trunk   (switch)", "switchport access vlan <n>     (switch)", "exit / end"],
   vlan: ["name <nome>", "exit / end"],
   dhcp: ["network <rede> <máscara>", "default-router <ip>", "dns-server <ip>", "exit / end"]
@@ -117,10 +133,14 @@ function cli(rede, d, ses, t) {
   const sw = d.tipo === "switch";
   if (t === "?" || w[0] === "help") return { linhas: AJUDA_CLI[m] };
   if (w[0] === "cls" || w[0] === "clear") return { linhas: [], limpar: true };
-  if (bate(w[0], "exit", 2)) { ses.modo = m === "conf" ? "priv" : ["if", "vlan", "dhcp"].includes(m) ? "conf" : "user"; return { linhas: [] }; }
+  if (bate(w[0], "exit", 2)) { ses.modo = m === "conf" ? "priv" : ["if", "vlan", "dhcp", "vty"].includes(m) ? "conf" : "user"; return { linhas: [] }; }
   if (w[0] === "end") { if (m !== "user") ses.modo = "priv"; return { linhas: [] }; }
   if (m === "user") {
-    if (bate(w[0], "enable", 2)) { ses.modo = "priv"; return { linhas: [] }; }
+    if (bate(w[0], "enable", 2)) {
+      if (!d.cfg.segredo) { ses.modo = "priv"; return { linhas: [] }; }
+      ses.pede = senha => { if (senha !== d.cfg.segredo) return { linhas: ["% Senha incorreta."] }; ses.modo = "priv"; return { linhas: [] }; };
+      return { linhas: [] };
+    }
     if (w[0] === "ping") return fazerPing(rede, d, a[1]);
     return erro();
   }
@@ -140,6 +160,10 @@ function cli(rede, d, ses, t) {
     if (rede.dev.some(x => x !== d && x.nome.toLowerCase() === n.toLowerCase())) return erro("% Já existe um aparelho com esse nome.");
     d.nome = n; return ok();
   }
+  if (bate(w[0], "enable", 2) && w[1] === "secret") { if (!a[2]) return erro("% Uso: enable secret <senha>"); d.cfg.segredo = a[2]; return ok(); }
+  if (w[0] === "banner" && w[1] === "motd") { d.cfg.banner = a.slice(2).join(" ").replace(/^[#"]+|[#"]+$/g, ""); return ok(); }
+  if (w[0] === "line" && w[1] === "vty" && !sw) { ses.modo = "vty"; return { linhas: [] }; }
+  if (m === "vty") { if (w[0] === "password") { if (!a[1]) return erro("% Uso: password <senha>"); d.cfg.vty = a[1]; return ok(); } if (w[0] === "login") return ok(); return erro(); }
   if (bate(w[0], "interface", 3)) {
     const p = nomePorta(d, a.slice(1).join(""));
     if (!p) return erro(`% Porta inexistente. Portas: ${portasDe(d).filter(ehDados).join(", ")}`);
@@ -170,6 +194,7 @@ function cli(rede, d, ses, t) {
   }
   if (m === "if") {
     const c = iface(d, ses.porta), no = w[0] === "no", r = no ? w.slice(1) : w;
+    if (bate(r[0] || "", "description", 4)) { c.descricao = no ? "" : a.slice(1).join(" "); return ok(); }
     if (bate(r[0] || "", "shutdown", 2)) { c.up = no; return ok({ linhas: [`Porta ${ses.porta} ${no ? "ativada" : "desativada"}.`] }); }
     if (!sw && r[0] === "ip" && bate(r[1] || "", "address", 3)) {
       if (no) { delete c.ip; delete c.mask; return ok(); }
@@ -204,12 +229,14 @@ function show(rede, d, w) {
     for (const p of portas) for (const s of segmentoDaPorta(rede, d, p)) L.push(col(iface(d, p).vlan, 6) + col(macDe(aparelho(rede, s[0]), s[1]), 22) + p);
     return { linhas: L };
   }
+  if (bate(w[0] || "", "version", 3)) return { linhas: [`${d.nome} · ${TIPOS[d.tipo].nome} do Laboratório de Redes`, `Portas: ${portas.join(", ")}`] };
   if (bate(w[0] || "", "running-config", 3)) {
     const L = ["!", `hostname ${d.nome}`, "!"];
     if (sw) for (const [n, nome] of Object.entries(d.cfg.vlans)) if (n !== "1") L.push(`vlan ${n}`, ` name ${nome}`);
-    for (const p of portas) { const c = iface(d, p); L.push(`interface ${p}`); if (sw) { L.push(` switchport mode ${c.modo}`); if (c.modo === "access" && c.vlan !== 1) L.push(` switchport access vlan ${c.vlan}`); } else L.push(c.ip ? ` ip address ${c.ip} ${c.mask}` : " no ip address"); if (c.up === false) L.push(" shutdown"); }
+    for (const p of portas) { const c = iface(d, p); L.push(`interface ${p}`); if (c.descricao) L.push(` description ${c.descricao}`); if (sw) { L.push(` switchport mode ${c.modo}`); if (c.modo === "access" && c.vlan !== 1) L.push(` switchport access vlan ${c.vlan}`); } else L.push(c.ip ? ` ip address ${c.ip} ${c.mask}` : " no ip address"); if (c.up === false) L.push(" shutdown"); }
     for (const [n, p] of Object.entries(d.cfg.pools || {})) L.push("!", `ip dhcp pool ${n}`, ` network ${p.rede || "?"} ${p.mask || ""}`, ...(p.gw ? [` default-router ${p.gw}`] : []), ...(p.dns ? [` dns-server ${p.dns}`] : []));
     for (const r of d.cfg.rotas || []) L.push(`ip route ${r.rede} ${r.mask} ${r.via}`);
+    if (d.cfg.vty) L.push("!", "line vty 0 4", ` password ${d.cfg.vty}`, " login");
     return { linhas: [...L, "end"] };
   }
   return { linhas: ["% Tente: show ip interface brief | running-config | " + (sw ? "vlan brief | mac address-table" : "ip route")] };

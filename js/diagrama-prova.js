@@ -2,7 +2,7 @@
 //   montarDiagramaProva(container, { questao, valor, onMudar(valorString), somenteLeitura })
 //     → { valor(): string, travar(), destruir() }   (o editor é baixado só quando a questão aparece)
 // Requisitos (casos de uso, matriz…): js/diagramas-req.js · Banco de Dados (brModelo): js/brmodelo.js
-import { ehER, modeloER } from "../servidor/diagrama-correcao.js?v=20261126a";
+import { ehER, modeloER } from "../servidor/diagrama-correcao.js?v=20261217r";
 
 export function montarDiagramaProva(container, { questao, valor = null, onMudar = null, somenteLeitura = false } = {}) {
   let api = null, atual = typeof valor === "string" ? valor : valor ? JSON.stringify(valor) : "", destruido = false, ro = somenteLeitura;
@@ -16,7 +16,13 @@ export function montarDiagramaProva(container, { questao, valor = null, onMudar 
     api?.destruir?.();
     host.replaceChildren();
     const mudou = v => { atual = v || ""; onMudar?.(atual); };
-    if (ehER(questao.diagrama)) {
+    if (questao.diagrama === "rede") {
+      const { montarRedes } = await import("./redes.js?v=2");
+      if (destruido) return;
+      host.classList.add("diag-prova-rede");
+      host.style.height = "640px";
+      api = montarRedes(host, { valor: atual, inicial: questao.inicial || "", prova: true, somenteLeitura: ro, onMudar: mudou });
+    } else if (ehER(questao.diagrama)) {
       const { montarBRModelo } = await import("./brmodelo.js?v=20261217a");
       if (destruido) return;
       api = montarBRModelo(host, { valor: atual || null, modelo: modeloER(questao.diagrama), onMudar: mudou, somenteLeitura: ro, ferramentas: false, conversao: questao.conversao !== false });

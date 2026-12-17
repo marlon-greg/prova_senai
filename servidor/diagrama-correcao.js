@@ -12,22 +12,29 @@
 // (ou o professor) dá a nota parcial, lendo os dois diagramas em texto, os critérios e o que a comparação encontrou.
 
 import { lerDiagrama, diagramaVazio, textoDiagrama, compararDiagramas, TIPOS as TIPOS_REQ } from "./diagramas-req.js";
+import { lerRede } from "../js/redes-motor.js";
+import { avaliar, textoRede, textoVerificacao } from "../js/redes-verificar.js";
 import { lerModelo, modeloVazio, textoModelo, compararModelos } from "./brmodelo-modelo.js";
 
 export const NOMES_DIAGRAMA = {
   "casos-de-uso": "Diagrama de casos de uso", "atividades": "Diagrama de atividades", "rastreabilidade": "Matriz de rastreabilidade",
   "requisitos": "Documento de requisitos", "kanban": "Quadro Kanban", "historias": "Histórias de usuário", "empatia": "Mapa de empatia",
+  "rede": "Rede de computadores (Laboratório de Redes)",
   "er-conceitual": "Modelo conceitual (brModelo)", "er-logico": "Modelo lógico (brModelo)", "er-ambos": "Modelo conceitual e lógico (brModelo)"
 };
+// "rede": a resposta é a bancada montada; o gabarito é a lista de verificações objetivas (não usa IA)
+const ehRede = q => q?.diagrama === "rede";
+const verificacoesDe = valor => { try { const o = typeof valor === "string" ? JSON.parse(valor) : valor; return Array.isArray(o?.verificacoes) ? o.verificacoes : []; } catch { return []; } };
 export const ehER = tipo => String(tipo || "").startsWith("er-");
 const modeloER = tipo => tipo === "er-logico" ? "logico" : tipo === "er-ambos" ? "ambos" : "conceitual";
 
 function ler(q, valor) {
   if (valor === null || valor === undefined || valor === "") return null;
-  try { return ehER(q?.diagrama) ? lerModelo(valor) : lerDiagrama(valor); } catch { return null; }
+  try { return ehRede(q) ? lerRede(valor) : ehER(q?.diagrama) ? lerModelo(valor) : lerDiagrama(valor); } catch { return null; }
 }
 function vazio(q, d) {
   if (!d) return true;
+  if (ehRede(q)) return !d.dev.length;
   try { return ehER(q?.diagrama) ? modeloVazio(d) : diagramaVazio(d); } catch { return true; }
 }
 const canonico = (q, valor) => { const d = ler(q, valor); return d ? JSON.stringify(d) : ""; };
@@ -40,6 +47,7 @@ export function respostaVaziaDiagrama(q, valor) {
 }
 
 export function compararDiagramaQ(q, gabValor, respValor) {
+  if (ehRede(q)) { const r = ler(q, respValor); return r ? avaliar(r, verificacoesDe(gabValor)) : { nota: 0, itens: [] }; }
   const g = ler(q, gabValor), r = ler(q, respValor);
   if (!g || !r) return { nota: 0, itens: [] };
   try { return ehER(q.diagrama) ? compararModelos(g, r) : compararDiagramas(g, r, q.inicial ? ler(q, q.inicial) : undefined); }
@@ -50,6 +58,7 @@ export function compararDiagramaQ(q, gabValor, respValor) {
 export function corrigirDiagrama(q, g, resposta, peso = Number(q?.peso || 1)) {
   if (respostaVaziaDiagrama(q, resposta)) return { pontos: 0, status: "em_branco" };
   const c = compararDiagramaQ(q, g?.diagrama, resposta);
+  if (ehRede(q)) return { pontos: Math.round(peso * c.nota * 100) / 100, status: c.nota >= 1 ? "certa" : c.nota > 0 ? "parcial" : "errada", nota: c.nota, itens: c.itens };
   if (c.nota >= 1) return { pontos: peso, status: "certa", nota: 1, itens: c.itens };
   return { pontos: 0, status: "revisar", nota: c.nota, itens: c.itens };
 }
@@ -57,9 +66,11 @@ export function corrigirDiagrama(q, g, resposta, peso = Number(q?.peso || 1)) {
 export function textoRespostaDiagrama(q, valor) {
   const d = ler(q, valor);
   if (vazio(q, d)) return "(em branco)";
+  if (ehRede(q)) return textoRede(d);
   try { return ehER(q.diagrama) ? textoModelo(d) : textoDiagrama(d); } catch { return "(diagrama ilegível)"; }
 }
 export function textoGabaritoDiagrama(q, g) {
+  if (ehRede(q)) return "O que é conferido:\n" + verificacoesDe(g?.diagrama).map(v => "• " + textoVerificacao(v)).join("\n");
   const t = g?.diagrama ? textoRespostaDiagrama(q, g.diagrama) : "—";
   return g?.criterios ? `${t}\n\nCritérios: ${g.criterios}` : t;
 }
@@ -68,6 +79,7 @@ export function textoGabaritoDiagrama(q, g) {
 export function validarQuestaoDiagrama(q) {
   if (!NOMES_DIAGRAMA[q.diagrama]) return `"diagrama" deve ser um destes: ${Object.keys(NOMES_DIAGRAMA).join(", ")}.`;
   if (!q.gabarito) return "falta o gabarito (o diagrama esperado).";
+  if (ehRede(q)) return verificacoesDe(q.gabarito).length ? "" : 'o gabarito da rede precisa de "verificacoes" (gere a questão pelo Laboratório de Redes).';
   const g = ler(q, q.gabarito);
   if (!g || vazio(q, g)) return "o gabarito não é um diagrama válido desse tipo.";
   if (!ehER(q.diagrama) && g.tipo && g.tipo !== q.diagrama) return `o gabarito é do tipo "${g.tipo}", mas a questão diz "${q.diagrama}".`;

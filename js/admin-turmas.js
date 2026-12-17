@@ -8,8 +8,8 @@ import { vinculosDaTurma, nomePessoa } from "./vinculos.js?v=20261216a";
 import { drawer, menuHTML, itemMenu, vazio, pl, seta } from "./ui.js";
 import { collection, doc, getDocs, addDoc, updateDoc, deleteDoc, query, where, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { lerStatusAlunos, chipStatus } from "./status-aluno.js";
-import { eu, podeEditar, ehAdmin, carregarVinculos, URL_AULAS, abrirAba } from "./admin-nucleo.js?v=20261217h";
-import { bancosCache, listarBancos, setFiltroTurmaPendente, semAcento } from "./admin-somativas.js?v=20261217h";
+import { eu, podeEditar, ehAdmin, carregarVinculos, URL_AULAS, abrirAba } from "./admin-nucleo.js?v=20261217r";
+import { bancosCache, listarBancos, setFiltroTurmaPendente, semAcento } from "./admin-somativas.js?v=20261217r";
 
 // o que roda na carga da tela fica guardado e o admin.js executa depois que todos os arquivos existem
 const aoCarregar = [];

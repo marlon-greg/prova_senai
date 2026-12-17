@@ -6,20 +6,20 @@ import { temFormato, textoResposta, textoChave, FORMATOS } from "./formatos-ui.j
 import { ic } from "./icones.js";
 import { textoRespostaSql, tarefasDe } from "../servidor/sql-correcao.js?v=20261127a";
 import { textoRespostaWeb } from "../servidor/web-correcao.js?v=20261125a";
-import { textoRespostaDiagrama, textoGabaritoDiagrama } from "../servidor/diagrama-correcao.js?v=20261126a";
+import { textoRespostaDiagrama, textoGabaritoDiagrama } from "../servidor/diagrama-correcao.js?v=20261217r";
 import { HUMOR } from "./diario-perguntas.js";
 import { abrirConferencia } from "./admin-conferir.js?v=20261208a";
 import { ocorrenciasAtivas, MOTIVOS, textoAjuste } from "./ocorrencias.js";
 import { enviarAviso, chipAviso, cancelarOcorrencia, ocorrenciasProfessorHTML } from "./admin-ocorrencias.js?v=20261211a";
 import { menuHTML, itemMenu, vazio, statTiles, pl } from "./ui.js";
 import { collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, onSnapshot, increment, deleteField, arrayUnion, arrayRemove, runTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { eu, podeEditar, ehAdmin, ehInclusao, podeCuidar, URL_AULAS } from "./admin-nucleo.js?v=20261217h";
-import { alunosDaTurma } from "./admin-turmas.js?v=20261217h";
-import { notaConvertida, textoConvertida, tipoRec } from "./admin-somativas.js?v=20261217h";
-import { baixar } from "./admin-bancos.js?v=20261217h";
-import { fmtTempo, RAPIDO, sinaisHTML, abasTexto, ROTULOS, limiteSaidas, resDados, cacheTent, setOuvinteDetalhe, ouvinteDetalhe, detalheId, setDetalheId, filtrarLinhas, SITUACOES, chipsSituacao, carregarResultados, atualizarCache, montarResultados, ligarRevisar, vidasDe, pausaHTML, coracoesHTML, acoesVidaHTML, acoesVidaItens, ligarAcoesVida, atualizarPaginas, perdidasDe, lotePerdidas, recarregarTentativa } from "./admin-resultados.js?v=20261217h";
-import { abrirImpressao, boletimHTML } from "./admin-pdf.js?v=20261217h";
-import { errosIA, pintarResumoIA } from "./admin-ia.js?v=20261217h";
+import { eu, podeEditar, ehAdmin, ehInclusao, podeCuidar, URL_AULAS } from "./admin-nucleo.js?v=20261217r";
+import { alunosDaTurma } from "./admin-turmas.js?v=20261217r";
+import { notaConvertida, textoConvertida, tipoRec } from "./admin-somativas.js?v=20261217r";
+import { baixar } from "./admin-bancos.js?v=20261217r";
+import { fmtTempo, RAPIDO, sinaisHTML, abasTexto, ROTULOS, limiteSaidas, resDados, cacheTent, setOuvinteDetalhe, ouvinteDetalhe, detalheId, setDetalheId, filtrarLinhas, SITUACOES, chipsSituacao, carregarResultados, atualizarCache, montarResultados, ligarRevisar, vidasDe, pausaHTML, coracoesHTML, acoesVidaHTML, acoesVidaItens, ligarAcoesVida, atualizarPaginas, perdidasDe, lotePerdidas, recarregarTentativa } from "./admin-resultados.js?v=20261217r";
+import { abrirImpressao, boletimHTML } from "./admin-pdf.js?v=20261217r";
+import { errosIA, pintarResumoIA } from "./admin-ia.js?v=20261217r";
 
 // o que roda na carga da tela fica guardado e o admin.js executa depois que todos os arquivos existem
 const aoCarregar = [];
@@ -422,7 +422,7 @@ function verAluno(id, rolar = true) {
     const dicaTag = l.t.dicas?.[x.qid] ? ` <span class="tag aviso" title="${esc(l.t.dicas[x.qid].texto || "")}">💡 pediu dica</span>` : "";
     const fmt = temFormato(x.q), bloco = t => `<span class="resp-formato">${esc(t).replace(/\n/g, "<br>")}</span>`;
     const sua = x.perdida ? "<i>perdida por sair da prova</i>" : x.r === undefined ? "<i>não respondida</i>" : x.q.tipo === "sql" ? bloco(textoRespostaSql(x.q, x.r)) : x.q.tipo === "web" ? bloco(textoRespostaWeb(x.q, x.r)) : x.q.tipo === "diagrama" ? bloco(textoRespostaDiagrama(x.q, x.r)) + ` <button type="button" class="leve mini" data-verdiag="${x.qid}">📐 Ver diagrama</button>` : fmt ? bloco(textoResposta(x.q, x.r)) : x.q.tipo === "alternativa" ? esc(x.q.alternativas?.[x.r] ?? x.r) : `<span class="mono">${esc(x.r)}</span>`;
-    const certa = x.q.tipo === "diagrama" ? bloco(textoGabaritoDiagrama(x.q, x.g)) + ` <button type="button" class="leve mini" data-verdiag="${x.qid}" data-gab="1">📐 Ver gabarito</button>` : x.q.tipo === "sql" ? bloco(tarefasDe(x.q, x.r).map((t, k) => `Tarefa ${k + 1}: ${x.g.tarefas?.[t.id]?.sql || "—"}`).join("\n")) : fmt ? (x.g.chave ? bloco(textoChave(x.q, x.g)) + ` <span class="tag nota">${FORMATOS[x.q.formato].icone} ${esc(FORMATOS[x.q.formato].nome)}</span>` : "—") : x.q.tipo === "alternativa" ? esc(x.q.alternativas?.[x.g.correta] ?? "—") : esc((x.g.respostasAceitas || [])[0] || (x.g.palavrasChave || []).join(" + "));
+    const certa = x.q.tipo === "diagrama" ? bloco(textoGabaritoDiagrama(x.q, x.g)) + (x.q.diagrama === "rede" ? "" : ` <button type="button" class="leve mini" data-verdiag="${x.qid}" data-gab="1">📐 Ver gabarito</button>`) : x.q.tipo === "sql" ? bloco(tarefasDe(x.q, x.r).map((t, k) => `Tarefa ${k + 1}: ${x.g.tarefas?.[t.id]?.sql || "—"}`).join("\n")) : fmt ? (x.g.chave ? bloco(textoChave(x.q, x.g)) + ` <span class="tag nota">${FORMATOS[x.q.formato].icone} ${esc(FORMATOS[x.q.formato].nome)}</span>` : "—") : x.q.tipo === "alternativa" ? esc(x.q.alternativas?.[x.g.correta] ?? "—") : esc((x.g.respostasAceitas || [])[0] || (x.g.palavrasChave || []).join(" + "));
     const manual = podeEditar() && ["dissertativa", "sql", "web", "diagrama"].includes(x.q.tipo) && !x.perdida ? `<div class="linha" style="margin-top:6px"><div style="flex:0 0 120px"><label>Pontos (0–${x.peso})</label><input type="number" min="0" max="${x.peso}" step="0.25" value="${x.pontos}" id="pt_${x.qid}"></div><div><label>Comentário para o aluno</label><input type="text" id="cm_${x.qid}" value="${esc(x.comentario)}"></div><div style="flex:0 0 120px;align-self:flex-end"><button class="mini" data-corr="${x.qid}">Salvar</button></div></div>` : "";
     const rot = ROTULOS[x.status] || ROTULOS.revisar;
     return `<div class="feedback bloco ${x.status === "certa" ? "certa" : ["errada", "perdida", "em_branco"].includes(x.status) ? "errada" : "revisar"}"><div class="linha acoes"><b>Q${x.n}</b> <span class="tag ${rot[0]}">${rot[1]} · ${x.pontos}/${x.peso}${x.manual ? " · manual" : ""}</span>${x.ia ? `<span class="tag nota" title="Corrigida pela IA — confira e ajuste se precisar">🤖 IA</span>` : ""}${errosIA.has(l.t.id + "/" + x.qid) ? `<span class="tag erro ia-erro">⚠ IA: ${esc(errosIA.get(l.t.id + "/" + x.qid))}</span>` : ""}${tempo}</div>
@@ -436,7 +436,7 @@ function verAluno(id, rolar = true) {
   // diagrama (casos de uso, brModelo…): abre o desenho do aluno ou o gabarito só para ver
   box.querySelectorAll("[data-verdiag]").forEach(b => b.onclick = async () => {
     const x = l.itens.find(i => i.qid === b.dataset.verdiag); if (!x) return;
-    const { montarDiagramaProva } = await import("./diagrama-prova.js?v=20261126a");
+    const { montarDiagramaProva } = await import("./diagrama-prova.js?v=20261217r");
     let api = null;
     await modal({ titulo: b.dataset.gab ? `Gabarito — Q${x.n}` : `Diagrama do aluno — Q${x.n}`, conteudo: '<div class="diag-modal-host"></div>', largo: true, ok: "Fechar",
       aoAbrir: c => { api = montarDiagramaProva(c.querySelector(".diag-modal-host"), { questao: x.q, valor: b.dataset.gab ? x.g.diagrama : x.r, somenteLeitura: true }); } });

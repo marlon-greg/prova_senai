@@ -33,8 +33,8 @@ import { textoRespostaSql, questaoDaTentativa } from "../servidor/sql-correcao.j
 import { montarBancada } from "./workbench.js?v=20261127b";
 import { montarBancadaWeb } from "./bancada-web.js?v=20261125a";
 import { textoRespostaWeb, respostaEmBranco } from "../servidor/web-correcao.js?v=20261125a";
-import { textoRespostaDiagrama, textoGabaritoDiagrama, respostaVaziaDiagrama, NOMES_DIAGRAMA } from "../servidor/diagrama-correcao.js?v=20261126a";
-import { montarDiagramaProva } from "./diagrama-prova.js?v=20261126a";
+import { textoRespostaDiagrama, textoGabaritoDiagrama, respostaVaziaDiagrama, NOMES_DIAGRAMA } from "../servidor/diagrama-correcao.js?v=20261217r";
+import { montarDiagramaProva } from "./diagrama-prova.js?v=20261217r";
 import { conferirExtensoes, textoExtensoes, vigiarExtensoes, extensoesIA } from "./extensoes.js?v=20261125a";
 import { definirEstilos } from "./mascotes.js";
 import { usarItensCustom } from "./avatar.js";

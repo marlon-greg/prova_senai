@@ -13,6 +13,12 @@ export const TIPOS = {
   ap: { nome: "Roteador Wi-Fi (AP)", prefixo: "AP", portas: ["eth0", "radio"], slots: 0, l2: true, mdi: "mdix" },
   internet: { nome: "Internet", prefixo: "Internet", portas: ["wan"], slots: 0, mdi: "mdix" }
 };
+// aparelhos IoT: atuadores ligam e desligam; sensores medem
+Object.assign(TIPOS, Object.fromEntries([
+  ["lampada", "Lâmpada", "Lamp", "atuador"], ["ventilador", "Ventilador", "Vent", "atuador"], ["porta", "Fechadura", "Porta", "atuador"],
+  ["sirene", "Sirene", "Sirene", "atuador"], ["irrigador", "Irrigador", "Irrig", "atuador"],
+  ["sensor_temp", "Sensor de temperatura", "Temp", "sensor"], ["sensor_mov", "Sensor de presença", "Mov", "sensor"], ["sensor_fumaca", "Sensor de fumaça", "Fumaca", "sensor"]
+].map(([k, nome, prefixo, iot]) => [k, { nome, prefixo, portas: ["eth0", "wifi0"], slots: 0, host: true, mdi: "mdi", iot }])));
 export const MODULOS = {
   nic: { nome: "Placa de rede Gigabit", porta: "eth", serve: ["pc", "notebook", "servidor"], texto: "Mais uma porta de cabo de rede." },
   wifi: { nome: "Placa Wi-Fi", porta: "wifi", serve: ["pc", "servidor"], texto: "Permite entrar numa rede sem fio." },
@@ -25,7 +31,10 @@ export const CABOS = {
   fibra: { nome: "Fibra óptica", dica: "Só entre duas portas SFP (instale o módulo de fibra)." },
   console: { nome: "Cabo console", dica: "Da porta serial do computador à porta console do switch ou roteador, para configurar." }
 };
-export const ALCANCE_WIFI = 320;
+export const BANDAS = { "2.4": { nome: "2,4 GHz (vai mais longe)", fator: 1 }, "5": { nome: "5 GHz (mais rápida, alcance menor)", fator: .65 } };
+export const alcanceDe = ap => Math.round((Number(ap.cfg.alcance) || 240) * (BANDAS[ap.cfg.banda]?.fator || 1));
+// força do sinal de 0 a 4 barras
+export const barras = (d, ap) => { const x = Math.hypot(d.x - ap.x, d.y - ap.y) / alcanceDe(ap); return x > 1 ? 0 : x > .8 ? 1 : x > .6 ? 2 : x > .35 ? 3 : 4; };
 
 export function novaRede() { return { v: 1, dev: [], lig: [] }; }
 export function lerRede(valor) {
@@ -52,8 +61,9 @@ export function novoAparelho(rede, tipo, x = 100, y = 100) {
   do { nome = tipo === "internet" ? (n === 1 ? "Internet" : "Internet" + n) : T.prefixo + n; n++; } while (rede.dev.some(d => d.nome === nome));
   let i = 1; while (rede.dev.some(d => d.id === "d" + i)) i++;
   const d = { id: "d" + i, tipo, nome, x: Math.round(x), y: Math.round(y), ligado: true, mods: Array(T.slots).fill(""), cfg: { if: {} } };
-  if (tipo === "ap") Object.assign(d.cfg, { ssid: "SENAI-" + n, senha: "" });
-  if (tipo === "servidor") Object.assign(d.cfg, { dhcp: { ativo: false, inicio: "192.168.1.100", fim: "192.168.1.200", mask: "255.255.255.0", gw: "", dns: "" }, dns: { ativo: false, registros: [] }, web: { ativo: true, texto: "Página do servidor " + nome } });
+  if (tipo === "ap") Object.assign(d.cfg, { ssid: "SENAI-" + (n - 1), senha: "", canal: 6, banda: "2.4", alcance: 240 });
+  if (T.iot) { d.cfg.iot = { servidor: "", usuario: "admin", senha: "admin" }; if (T.iot === "atuador") d.on = false; else d.valor = tipo === "sensor_temp" ? 22 : 0; }
+  if (tipo === "servidor") Object.assign(d.cfg, { dhcp: { ativo: false, inicio: "192.168.1.100", fim: "192.168.1.200", mask: "255.255.255.0", gw: "", dns: "" }, dns: { ativo: false, registros: [] }, web: { ativo: true, texto: "Página do servidor " + nome }, iot: { ativo: false, usuario: "admin", senha: "admin", regras: [] } });
   if (d.cfg && TIPOS[tipo].cli) Object.assign(d.cfg, { rotas: [], vlans: tipo === "switch" ? { 1: "default" } : undefined, pools: {} });
   rede.dev.push(d);
   return d;
@@ -103,7 +113,7 @@ const distancia = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export function apDoCliente(rede, d, porta) {
   const c = iface(d, porta);
   if (!d.ligado || !c.ssid) return null;
-  return rede.dev.filter(a => a.tipo === "ap" && a.ligado && a.cfg.ssid === c.ssid && (a.cfg.senha || "") === (c.senha || "") && distancia(a, d) <= ALCANCE_WIFI)
+  return rede.dev.filter(a => a.tipo === "ap" && a.ligado && a.cfg.ssid === c.ssid && (a.cfg.senha || "") === (c.senha || "") && distancia(a, d) <= alcanceDe(a))
     .sort((x, y) => distancia(x, d) - distancia(y, d))[0] || null;
 }
 // vizinhos diretos de uma porta: pelo cabo ou pelo ar
@@ -245,13 +255,15 @@ export function resolver(rede, d, nome) {
   const r = ida.alvo.cfg.dns.registros.find(x => x.nome.toLowerCase() === alvo);
   return r ? { ip: r.ip, caminho: ida.caminho } : { erro: `O DNS não conhece "${nome}".` };
 }
-export function ping(rede, d, destino) {
+// servico "icmp" é o ping; "tcp" é página, IoT, telnet (o firewall que bloqueia ping deixa passar)
+export function ping(rede, d, destino, servico = "icmp") {
   if (!d.ligado) return { erro: `${d.nome} está desligado.` };
   const r = resolver(rede, d, destino);
   if (r.erro) return { erro: r.erro, caminho: [d.id], saltos: [] };
   const ida = entregar(rede, d, r.ip);
   if (!ida.ok) return { ...ida, ip: r.ip };
   const meu = interfacesIp(d)[0]?.ip;
+  if (ida.alvo.id !== d.id && servico === "icmp" && ida.alvo.cfg.bloqueiaPing) return { erro: `${ida.alvo.nome} recebeu o pedido, mas o firewall dele bloqueia ping.`, ip: r.ip, caminho: ida.caminho, saltos: ida.saltos };
   if (ida.alvo.id !== d.id) {
     // a volta sai para o endereço pelo qual o pacote deixou a origem
     const s = rota(rede, d, r.ip), origemIp = interfacesIp(d).find(i => i.porta === s.porta)?.ip || meu;
