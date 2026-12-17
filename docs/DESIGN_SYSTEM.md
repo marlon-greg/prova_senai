@@ -92,6 +92,12 @@ Nome longo em `select` mostra o texto inteiro na dica. Menu do painel até 900px
 5. Só ícone: `aria-label`, `title`, alvo 32px (44 no toque).
 6. Cartão ou linha clicável tem um botão que faz o mesmo (é o que o teclado usa).
 
+## Item de lista clicável
+`<button|a class="item-acao">` (nunca `div` com clique) > `.item-texto` (`.item-titulo` 600, até 2 linhas; `.item-meta` 400 `--suave`) · badge opcional (não interativo) · chevron `ic("chevr")` à direita, **único** indicador de ação. Lista em `.item-lista`.
+Estados: hover (fundo, borda `--acao`, sombra), foco padrão, `aria-current="true"` (borda 2px e fundo marinho claro), alvo ≥44px. Linha que não clica não leva chevron nem hover.
+Cartão com várias ações continua `.cartao` com rodapé. Lista vazia: texto + ação "+ Nova …".
+No calendário, "hoje" é anel no número; o dia selecionado é anel na célula.
+
 ## Texto
 | Ação | Verbo | Nunca |
 |---|---|---|

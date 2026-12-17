@@ -1,6 +1,6 @@
 /* Prova online — SENAI. Ordem: tokens → componentes → base → telas → temas → print → responsivo. */
-@import url("design-tokens.css?v=20261217d");
-@import url("componentes.css?v=20261217d");
+@import url("design-tokens.css?v=20261217e");
+@import url("componentes.css?v=20261217e");
 
 /* =====================================================================
    2. Reset e base
@@ -679,14 +679,12 @@ button.tag.tag-botao:hover { background:var(--info-claro); color:var(--info); }
 .cal-dia:disabled { opacity:.45; background:#fafafa; }
 .cal-dia.fds { background:#f1f2f4; }
 .cal-dia.tem { background:var(--cartao); border-color:#93c5fd; }
-.cal-dia.hoje { border:2px solid var(--acao); }
+.cal-dia.hoje { border:0; }
 .cal-dia.aberto { box-shadow:0 0 0 3px rgba(37,99,235,.35); }
 .cal-n { font-size:.72em; color:var(--suave); line-height:1; }
 .cal-emoji { font-size:1.25em; line-height:1.1; }
 .cal-com { position:absolute; top:1px; right:2px; font-size:.6em; }
 .cal-leg { margin:8px 0 0; }
-.ult-reg { display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:center; width:100%; text-align:left; background:var(--cartao); color:var(--texto); border:1px solid var(--borda); border-radius:var(--raio-m); padding:10px 12px; margin-bottom:8px; font-weight:400; }
-.ult-reg:hover { background:#f8fafc; }
 .ult-emoji { font-size:1.8em; }
 .ult-txt { display:block; }
 .ult-estrelas { color:#f59e0b; letter-spacing:1px; }
@@ -2077,14 +2075,13 @@ td.td-acoes .menu-wrap { vertical-align:middle; }
 .cal-emoji { font-size:var(--fs-xs); line-height:1; }
 .cal-dia.tem, .cal-dia.tem:hover:not(:disabled) { background:var(--ok-claro); color:var(--ok-texto); }
 .cal-dia.falta, .cal-dia.falta:hover:not(:disabled), .cal-dia.falta:disabled { background:var(--ambar-claro); color:var(--ambar-texto); }
-.cal-dia.hoje { box-shadow:inset 0 0 0 2px var(--marinho-2); border:0; }
+.cal-dia.hoje .cal-n { display:grid; place-items:center; width:26px; height:26px; border-radius:999px; border:2px solid var(--marinho-2); font-weight:700; }
 .cal-dia.aberto { box-shadow:0 0 0 2px var(--marinho-2); }
 .cal-leg { margin:var(--sp-3) 0 0; max-width:none; font-size:var(--fs-xs); }
 .card .diario-h3 { margin:0 0 var(--sp-4); font-family:var(--fonte-texto); font-size:var(--fs-lg); font-weight:600; color:var(--marinho); }
 .ult-lista { display:flex; flex-direction:column; }
-.ult-reg, .ult-reg:hover { display:flex; align-items:flex-start; gap:var(--sp-3); width:100%; padding:var(--sp-3) 0; background:transparent; border:0; border-bottom:1px solid var(--borda); border-radius:0; color:var(--texto); text-align:left; white-space:normal; height:auto; font-weight:400; box-shadow:none; }
-.ult-lista .ult-reg:last-child { border-bottom:0; }
-.ult-reg:hover .ult-cab b { color:var(--marinho-2); }
+.ult-reg { align-items:flex-start; }
+.ult-reg > svg:last-child { align-self:center; }
 .ult-emoji { flex:none; font-size:var(--fs-3xl); line-height:1.2; }
 .ult-corpo { display:flex; flex-direction:column; gap:4px; min-width:0; }
 .ult-cab b { font-size:var(--fs-md); font-weight:600; color:var(--marinho); }
@@ -2838,7 +2835,7 @@ button.sp-rec:hover { background:#fdefc8; color:#7a5200; transform:none; box-sha
 .pj-lista input { width:18px; height:18px; min-height:0; }
 .pj-tabela { display:flex; flex-direction:column; margin-top:12px; }
 .pj-linha { display:grid; grid-template-columns:110px 110px minmax(0,1fr); gap:12px; align-items:center; text-align:left; background:none; color:var(--texto); border:0; border-top:1px solid var(--borda); border-radius:0; padding:10px 6px; min-height:44px; }
-.pj-linha:hover { background:var(--marinho-claro); }
+.pj-resumo { cursor:default; }
 .pj-linha .chip { justify-self:start; }
 .pj-resp { padding:12px 0; border-bottom:1px solid var(--borda); display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; }
 .pj-resp p { flex:1 1 100%; margin:4px 0 0; }

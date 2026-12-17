@@ -59,7 +59,7 @@ function htmlDaily(p, equipe, membro) {
   if (!datas.length) return `<p class="pequeno">Ainda não há daily marcada (${esc(textoDias(p))}).</p>`;
   const primeira = datas.find(d => !e.resp.some(x => x.id === idDaily(d.data, membro.k) || x.data === d.data))?.data;
   return `<div class="pj-tabela">${datas.map(d => { const r = e.resp.find(x => x.id === idDaily(d.data, membro.k) || x.data === d.data);
-    return `<div class="pj-linha pj-linha-aluno"><b>${dataBr(d.data)}/${d.data.slice(0, 4)}</b><span class="pequeno">${SEMANA[new Date(d.data + "T00:00:00Z").getUTCDay()]}</span>
+    return `<div class="pj-linha pj-linha-aluno"><b>${dataBr(d.data)}</b><span class="pequeno">${SEMANA[new Date(d.data + "T00:00:00Z").getUTCDay()]}</span>
       <span class="linha">${r ? '<span class="chip ok">Respondida</span>' : '<span class="chip aviso">Pendente</span>'}<button type="button" class="${d.data === primeira ? "primario" : "leve"}" data-responder="${d.data}">${r ? "Editar" : "Responder"}</button></span></div>`; }).join("")}</div>`;
 }
 function responder(p, equipe, membro, data, eu, depois) {

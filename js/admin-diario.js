@@ -185,11 +185,11 @@ function ligarCalendario() {
 function ultimosHTML() {
   const rs = registros.slice(0, 6);
   const chipsMat = r => (r.respostas?.materias || []).flatMap(m => [m.materia, ...(m.topicos || []).map(t => `${m.materia} · ${t}`)]).slice(0, 4).map(x => `<span class="chip off">${esc(x)}</span>`).join("");
-  return `<h3 class="diario-h3">Últimos registros</h3>` + (rs.length ? `<div class="ult-lista">${rs.map(r => `<button type="button" class="ult-reg" data-dia-reg="${r.data}">
+  return `<h3 class="diario-h3">Últimos registros</h3>` + (rs.length ? `<div class="item-lista">${rs.map(r => `<button type="button" class="item-acao ult-reg" data-dia-reg="${r.data}">
     <span class="ult-emoji e" aria-hidden="true">${r.tipo === "justificativa" ? (MOTIVOS[r.motivo] || MOTIVOS.outro)[0] : humorEmoji(r.respostas?.humorSaida || r.respostas?.humorChegada) || "📝"}</span>
-    <span class="ult-corpo"><span class="ult-cab"><b>${dataLonga(r.data)}</b><span class="ult-quem"> · ${esc(r.autorNome || r.autor)}${r.nComentarios ? ` · 💬 ${r.nComentarios}` : ""}${r.respostas?.estrelas ? ` · <span class="e" aria-hidden="true">${"⭐".repeat(Number(r.respostas.estrelas))}</span>` : ""}</span></span>
+    <span class="item-texto"><span class="ult-cab"><b>${dataLonga(r.data)}</b><span class="ult-quem"> · ${esc(r.autorNome || r.autor)}${r.nComentarios ? ` · 💬 ${r.nComentarios}` : ""}${r.respostas?.estrelas ? ` · <span class="e" aria-hidden="true">${"⭐".repeat(Number(r.respostas.estrelas))}</span>` : ""}</span></span>
     <span class="ult-txt">${r.tipo === "justificativa" ? esc((MOTIVOS[r.motivo] || MOTIVOS.outro)[1] + (r.texto ? ": " + r.texto : "")).slice(0, 140) : esc(String(r.respostas?.atividades || r.respostas?.conquista || "").slice(0, 160))}</span>
-    ${chipsMat(r) ? `<span class="ult-chips">${chipsMat(r)}</span>` : ""}</span></button>`).join("")}</div>`
+    ${chipsMat(r) ? `<span class="ult-chips">${chipsMat(r)}</span>` : ""}</span>${ic("chevr", { size: 18 })}</button>`).join("")}</div>`
     : vazio({ e: "📔", texto: `Nenhum registro ainda.${podeRegistrar() ? " Comece pelo dia de hoje: leva uns 3 minutos." : ""}` }));
 }
 function ligarUltimos() { document.querySelectorAll("[data-dia-reg]").forEach(b => b.onclick = () => { aberto = b.dataset.diaReg; desenharPainel(); }); }

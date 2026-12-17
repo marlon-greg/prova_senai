@@ -154,9 +154,9 @@ function telaDailies(c) {
   const resp = d => e.membros.filter(m => det.resp.some(r => r.id === idDaily(d.data, m.k)));
   c.innerHTML = `<div class="card"><div class="linha entre"><div><h3 style="margin:0">Dailies da equipe ${e.n}</h3><span class="pequeno">${p.dailyAuto === false ? "Você cria as datas." : "Datas automáticas: " + esc(textoDias(p)) + "."}</span></div>
       ${pode() ? `<span class="linha"><button type="button" class="leve" data-gerar>Gerar datas</button><button type="button" class="leve" data-nova-daily>+ Nova daily</button></span>` : ""}</div>
-    ${lista.length ? `<div class="pj-tabela">${lista.map(d => { const r = resp(d).length, tot = e.membros.length, futura = d.data > hoje;
-      return `<button type="button" class="pj-linha" data-dia="${d.data}"><b>${dataBr(d.data)}/${d.data.slice(0, 4)}</b><span class="pequeno">${SEMANA[new Date(d.data + "T00:00:00Z").getUTCDay()]}</span>
-        ${futura ? '<span class="chip off">ainda não chegou</span>' : `<span class="chip ${r === tot ? "ok" : r ? "aviso" : "err"}">${r} de ${tot} responderam</span>`}</button>`; }).join("")}</div>`
+    ${lista.length ? `<div class="item-lista">${lista.map(d => { const r = resp(d).length, tot = e.membros.length, futura = d.data > hoje;
+      return `<button type="button" class="item-acao" data-dia="${d.data}"><span class="item-texto"><span class="item-titulo">${dataBr(d.data)}</span><span class="item-meta">${SEMANA[new Date(d.data + "T00:00:00Z").getUTCDay()]}</span></span>
+        ${futura ? '<span class="chip off">ainda não chegou</span>' : `<span class="chip ${r === tot ? "ok" : r ? "aviso" : "err"}">${r} de ${tot} responderam</span>`}${ic("chevr", { size: 18 })}</button>`; }).join("")}</div>`
       : vazio({ e: "📅", texto: "Nenhuma daily marcada para esta equipe.", acao: pode() ? `<button type="button" class="primario" data-gerar>Gerar datas</button>` : "" })}</div>`;
   c.querySelectorAll("[data-gerar]").forEach(b => b.onclick = gerarDailies);
   c.querySelector("[data-nova-daily]")?.addEventListener("click", novaDaily);

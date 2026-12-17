@@ -85,3 +85,14 @@ Não mudou: ícones da barra do editor de código (imitam um IDE); clique na lin
 O card "Professores" do exemplo é do sistema de aulas, corrigido lá pela outra sessão.
 
 Não verificado: telas sem dados no teste (prova em andamento, resultados preenchidos, bancadas com exercício real) e Enter/Espaço botão a botão (são `<button>` e `<a>` nativos).
+
+## Itens de lista clicáveis
+| Elemento | Clicável? | Antes | Depois |
+|---|---|---|---|
+| Diário: "Últimos registros" | sim | texto corrido com linha divisória | `.item-acao` com chevron |
+| Projetos: lista de dailies | sim | linha de tabela | `.item-acao` com chevron |
+| Diário: "hoje" no calendário | sim | anel quase igual ao de selecionado | anel no número |
+| Lista de dailies (professor e aluno) | — | ano repetido na data (erro da 1ª rodada) | dd/mm/aaaa |
+| Notas: excluir avaliação | sim | botão sem efeito (erro da 1ª rodada) | funciona |
+
+Mantidos: cartões de aluno, abas e itens do mascote, cartões de nota, retrospectiva e linhas de conquista.
