@@ -7,7 +7,7 @@ Sistema de prova prática: o aluno entra com a conta Google do SENAI, recebe **1
 | Arquivo | O que é |
 |---|---|
 | `index.html` + `js/aluno.js` | página do aluno |
-| `admin.html` + `js/admin.js` | painel do professor |
+| `admin.html` + `js/admin.js` | painel do professor: `admin.js` só faz login e menu; cada tela está em `js/admin-*.js` (estado comum em `admin-nucleo.js`; o que roda na carga vai em `naCarga`) |
 | `js/common.js` | login, correção automática, utilidades |
 | `js/firebase-config.js` | **onde você cola a configuração do seu Firebase** |
 | `firestore.rules` | regras de segurança (cole no Firebase) |
