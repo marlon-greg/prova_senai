@@ -374,7 +374,7 @@ function editarAvaliacoes() {
         <input type="date" data-c="data" value="${esc(a.data || "")}" aria-label="Data prevista">
         <select data-c="substitui" aria-label="Substitutiva"><option value="">Tem peso próprio</option><option value="menor"${a.substitui === "menor" ? " selected" : ""}>Substitui a menor, se for maior</option>${rascunho.avaliacoes.filter(x => x.id !== a.id && !x.substitui).map(x => `<option value="${esc(x.id)}"${a.substitui === x.id ? " selected" : ""}>Substitui ${esc(x.sigla)}, se for maior</option>`).join("")}</select>
         <span class="nt-peso"${a.substitui ? " hidden" : ""}><button type="button" class="leve mini" data-peso="-5" aria-label="Menos peso">−</button><b>${a.peso}</b><button type="button" class="leve mini" data-peso="5" aria-label="Mais peso">＋</button></span>
-        <span class="nt-ordem"><button type="button" class="leve mini" data-mover="-1" aria-label="Subir">↑</button><button type="button" class="leve mini" data-mover="1" aria-label="Descer">↓</button><button type="button" class="leve mini" data-apagar aria-label="Excluir">🗑</button></span></div>`).join("")}
+        <span class="nt-ordem"><button type="button" class="leve mini" data-mover="-1" aria-label="Subir">↑</button><button type="button" class="leve mini" data-mover="1" aria-label="Descer">↓</button><button type="button" class="leve mini" data-excluir aria-label="Excluir">🗑</button></span></div>`).join("")}
       <button type="button" class="leve mini" data-nova>＋ Nova avaliação</button>
       <h3>Simulador</h3>
       <div class="nt-sim">${rascunho.avaliacoes.map(a => `<label>${esc(a.sigla)}<input inputmode="decimal" data-sim="${esc(a.id)}" value="${C.ehNota(simulado[a.id]) ? C.br(simulado[a.id]) : ""}"></label>`).join("")}</div>
