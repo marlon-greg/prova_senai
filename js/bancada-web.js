@@ -671,7 +671,7 @@ export function montarBancadaWeb(container, opcoes = {}) {
 
   // ---------- estado ----------
   const st = {
-    etapa: 0, visao: "etapas", ladoAberto: true, painel: modo === "blocos" ? "comandos" : "problemas", painelAberto: true,
+    etapa: 0, visao: pe.length ? "etapas" : "explorador", ladoAberto: true, painel: modo === "blocos" ? "comandos" : "problemas", painelAberto: true,
     direita: "previa", abas: [], aba: null, slotSel: null, filtroCat: "todas", filtroTxt: "",
     slots: {}, arquivos: {}, pastas: new Set(daQuestao.pastas), abertas: new Set(), selExpl: null, criando: null, renomeando: null, excluindo: null, erroNome: "",
     vistas: new Set(), previaCaminho: entrada, largura: "ajustar", saida: [], term: [], termHist: [], termPos: -1, versao: 0
@@ -793,7 +793,7 @@ export function montarBancadaWeb(container, opcoes = {}) {
     </div>
     <div class="bweb-corpo">
       <nav class="bweb-atv" aria-label="Visões">
-        <button type="button" data-visao="etapas" title="Etapas da prova" aria-label="Etapas">📋</button>
+        ${pe.length ? '<button type="button" data-visao="etapas" title="Etapas da prova" aria-label="Etapas">📋</button>' : ""}
         <button type="button" data-visao="explorador" title="Explorador de arquivos" aria-label="Explorador">📁</button>
         ${comGit ? `<button type="button" data-visao="git" title="Controle de código-fonte (git)" aria-label="Controle de código-fonte"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="8" r="2.2"/><path d="M6 7.2v9.6M18 10.2c0 4-6 3.2-11 6.6"/></svg><span class="badge" data-r="badge" hidden></span></button>` : ""}
       </nav>

@@ -7,58 +7,35 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261217e">
+  <link rel="stylesheet" href="css/style.css?v=20261217f">
   <link rel="stylesheet" href="css/brmodelo.css" data-brm-css="1">
-  <style>
-    html, body { height: 100%; margin: 0; }
-    body { display: flex; flex-direction: column; background: var(--fundo); }
-    .bm-topo { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 14px; background: #fff; border-bottom: 1px solid var(--borda); }
-    .bm-topo h1 { margin: 0; font: 600 17px var(--fonte-titulo); color: var(--marinho); }
-    .bm-topo h1 small { font: 400 12.5px var(--fonte-texto); color: var(--suave); margin-left: 6px; }
-    .bm-topo .esp { flex: 1; }
-    .bm-topo label { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; color: var(--suave); }
-    .bm-topo select { height: 32px; padding: 0 8px; border: 1px solid var(--borda-campo); border-radius: 8px; font: inherit; background: #fff; }
-    .bm-salvo { font-size: 12px; color: var(--apoio); min-width: 110px; text-align: right; }
-    .bm-palco { flex: 1; min-height: 0; padding: 10px 14px 14px; }
-    #editor { height: 100%; }
-  </style>
+  <link rel="stylesheet" href="css/ferramentas.css?v=20261217a">
 </head>
-<body>
-  <header class="bm-topo">
-    <h1>brModelo <small>MER, DER, modelo lógico e script SQL</small></h1>
+<body class="ft">
+  <header class="ft-topo">
+    <a class="btn leve mini" href="ferramentas.html">← Ferramentas</a>
+    <h1>brModelo</h1>
     <span class="esp"></span>
-    <label>Exemplos
-      <select id="exemplos">
-        <option value="">Escolha…</option>
-        <option value="escola">Escola: Aluno, Matrícula, Curso (N:N)</option>
-        <option value="loja">Loja: Cliente 1:N Pedido N:N Produto</option>
-        <option value="funcionario">Empresa: especialização de Funcionário</option>
-        <option value="biblioteca">Biblioteca: atributos composto e multivalorado</option>
-      </select>
-    </label>
-    <span class="bm-salvo" id="salvo" aria-live="polite"></span>
+    <span class="ft-salvo" id="salvo" aria-live="polite"></span>
+    <select id="exemplos" aria-label="Abrir um exemplo" style="width:auto">
+      <option value="">Exemplos…</option>
+      <option value="escola">Escola: Aluno, Matrícula, Curso (N:N)</option>
+      <option value="loja">Loja: Cliente, Pedido, Produto</option>
+      <option value="funcionario">Empresa: especialização</option>
+      <option value="biblioteca">Biblioteca: composto e multivalorado</option>
+    </select>
+    <button type="button" class="leve mini" id="btnAbrir">Abrir arquivo</button>
+    <button type="button" class="ok mini" id="btnSalvar" title="Baixar o arquivo (Ctrl+S)">Salvar</button>
+    <input type="file" id="arquivo" accept=".json,application/json" hidden>
   </header>
-  <div class="bm-palco"><div id="editor"></div></div>
-
-  <!-- janelinha própria para confirmar a troca por um exemplo (sem confirm()) -->
-  <div id="confirma" style="position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(20,33,61,.35)">
-    <div style="background:#fff;border-radius:12px;padding:16px 18px;max-width:420px;box-shadow:var(--sombra-flutuante)">
-      <p style="margin:0 0 12px">Abrir o exemplo no lugar do diagrama atual? O que está na tela será substituído.</p>
-      <div style="display:flex;gap:8px;justify-content:flex-end">
-        <button type="button" class="leve" id="confNao">Cancelar</button>
-        <button type="button" id="confSim">Abrir exemplo</button>
-      </div>
-    </div>
-  </div>
-
+  <p class="ft-dica">Modelo conceitual, lógico e script SQL. Para mudar o tamanho de um objeto, selecione e arraste o quadradinho do canto (ou use + e −).</p>
+  <nav class="ft-abas" id="abas" role="tablist" aria-label="Trabalhos abertos"></nav>
+  <main class="ft-palco" id="palco"></main>
   <script type="module">
-    import { montarBRModelo } from "./js/brmodelo.js";
-    import { montarExemplo, gerarLogico, modeloVazio, lerModelo } from "./servidor/brmodelo-modelo.js";
+    import { montarBRModelo } from "./js/brmodelo.js?v=20261217a";
+    import { montarExemplo, gerarLogico, lerModelo } from "./servidor/brmodelo-modelo.js";
+    import { montarFerramenta } from "./js/ferramenta-abas.js";
 
-    const CHAVE = "brmodelo:diagrama";
-    const $ = (s) => document.querySelector(s);
-
-    // exemplos montados a partir de uma descrição curta ("*" = identificador; "(1,n)" = multivalorado)
     const EXEMPLOS = {
       escola: {
         entidades: [
@@ -97,44 +74,20 @@
       }
     };
 
-    let salvo = null;
-    try { salvo = localStorage.getItem(CHAVE); } catch { /* sem localStorage */ }
-    let api = null, tempo = 0;
-    function montar(valor) {
-      api?.destruir();
-      api = montarBRModelo($("#editor"), {
-        valor, modelo: "ambos", ferramentas: true,
-        onMudar(v) {
-          clearTimeout(tempo);
-          $("#salvo").textContent = "salvando…";
-          tempo = setTimeout(() => {
-            try { if (v) localStorage.setItem(CHAVE, v); else localStorage.removeItem(CHAVE); $("#salvo").textContent = "salvo neste navegador"; }
-            catch { $("#salvo").textContent = "não deu para salvar"; }
-          }, 400);
-        }
-      });
-      window.__brm = api;
-    }
-    montar(salvo || "");
-    if (salvo) $("#salvo").textContent = "diagrama recuperado";
 
-    let pendente = "";
-    function abrirExemplo(nome) {
-      const conceitual = montarExemplo(EXEMPLOS[nome]);
-      const v = JSON.stringify({ v: 1, conceitual, logico: gerarLogico(conceitual) });
-      montar(v);
-      try { localStorage.setItem(CHAVE, v); } catch { /* ok */ }
-      $("#salvo").textContent = "exemplo aberto";
-    }
-    $("#exemplos").addEventListener("change", (ev) => {
-      const nome = ev.target.value;
-      ev.target.value = "";
-      if (!nome) return;
-      if (lerModelo(api.valor()) && !modeloVazio(lerModelo(api.valor()))) { pendente = nome; $("#confirma").style.display = "flex"; $("#confSim").focus(); }
-      else abrirExemplo(nome);
+    const f = montarFerramenta({
+      chave: "ferramenta:brmodelo", tipos: [{ id: "er", nome: "Diagrama" }],
+      inicial: () => localStorage.getItem("brmodelo:diagrama"),   // o que foi feito na versão sem abas
+      montar: (el, aba, onMudar) => montarBRModelo(el, { valor: aba.valor, modelo: "ambos", ferramentas: true, semArquivo: true, onMudar }),
+      exportar: (a) => JSON.stringify(JSON.parse(a.valor), null, 1),
+      importar: (t) => { const m = lerModelo(t); return m ? { valor: JSON.stringify(m) } : null; }
     });
-    $("#confNao").addEventListener("click", () => { $("#confirma").style.display = "none"; });
-    $("#confSim").addEventListener("click", () => { $("#confirma").style.display = "none"; abrirExemplo(pendente); });
+    document.querySelector("#exemplos").addEventListener("change", (ev) => {
+      const nome = ev.target.value; ev.target.value = "";
+      if (!nome) return;
+      const conceitual = montarExemplo(EXEMPLOS[nome]);
+      f.adicionar("er", JSON.stringify({ v: 1, conceitual, logico: gerarLogico(conceitual) }), "Exemplo: " + nome);
+    });
   </script>
 </body>
 </html>

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Editor HTML e CSS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=20261217f">
+  <link rel="stylesheet" href="css/ferramentas.css?v=20261217a">
+</head>
+<body class="ft">
+  <header class="ft-topo">
+    <a class="btn leve mini" href="ferramentas.html">← Ferramentas</a>
+    <h1>Editor HTML e CSS</h1>
+    <span class="esp"></span>
+    <span class="ft-salvo" id="salvo" aria-live="polite"></span>
+    <button type="button" class="leve mini" id="btnAbrir">Abrir arquivo</button>
+    <button type="button" class="ok mini" id="btnSalvar" title="Baixar o arquivo (Ctrl+S)">Salvar</button>
+    <input type="file" id="arquivo" accept=".json,application/json" hidden>
+  </header>
+  <p class="ft-dica">Crie arquivos e pastas, veja a prévia ao lado e treine os comandos do Git. Cada aba é um projeto.</p>
+  <nav class="ft-abas" id="abas" role="tablist" aria-label="Trabalhos abertos"></nav>
+  <main class="ft-palco" id="palco"></main>
+  <script type="module">
+    import { montarBancadaWeb } from "./js/bancada-web.js";
+    import { montarFerramenta, exportarPadrao, importarPadrao } from "./js/ferramenta-abas.js";
+
+    const tipos = [{ id: "web", nome: "Projeto" }];
+    const questao = { modo: "livre", arquivos: [
+      { caminho: "index.html", conteudo: "<!DOCTYPE html>\n<html lang=\"pt-BR\">\n<head>\n  <meta charset=\"UTF-8\">\n  <title>Minha página</title>\n  <link rel=\"stylesheet\" href=\"style.css\">\n</head>\n<body>\n  <h1>Olá!</h1>\n</body>\n</html>\n" },
+      { caminho: "style.css", conteudo: "body {\n  font-family: Arial, sans-serif;\n}\n" }] };
+    montarFerramenta({
+      chave: "ferramenta:web", tipos,
+      montar(el, aba, onMudar) {
+        let tempo = 0, mexeu = false;
+        const api = montarBancadaWeb(el, { questao, valor: aba.valor ? JSON.parse(aba.valor) : null, onMudar: () => {
+          mexeu = true; clearTimeout(tempo);
+          tempo = setTimeout(async () => onMudar(JSON.stringify(await api.valor())), 500);
+        } });
+        return { destruir() { clearTimeout(tempo); api.destruir(); }, valorAtual: async () => mexeu ? JSON.stringify(await api.valor()) : aba.valor };
+      },
+      exportar: exportarPadrao("web"), importar: importarPadrao("web", tipos)
+    });
+  </script>
+</body>
+</html>

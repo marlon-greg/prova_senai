@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bancada SQL</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=20261217f">
+  <link rel="stylesheet" href="css/ferramentas.css?v=20261217a">
+</head>
+<body class="ft">
+  <header class="ft-topo">
+    <a class="btn leve mini" href="ferramentas.html">← Ferramentas</a>
+    <h1>Bancada SQL</h1>
+    <span class="esp"></span>
+    <span class="ft-salvo" id="salvo" aria-live="polite"></span>
+    <button type="button" class="leve mini" id="btnAbrir">Abrir arquivo</button>
+    <button type="button" class="ok mini" id="btnSalvar" title="Baixar o arquivo (Ctrl+S)">Salvar</button>
+    <input type="file" id="arquivo" accept=".json,application/json" hidden>
+  </header>
+  <p class="ft-dica">Rode comandos num banco de verdade, só seu. O script fica guardado; o banco recomeça do zero quando a aba é reaberta (use Executar tudo).</p>
+  <nav class="ft-abas" id="abas" role="tablist" aria-label="Trabalhos abertos"></nav>
+  <main class="ft-palco" id="palco"></main>
+  <script type="module">
+    import { montarBancada } from "./js/workbench.js";
+    import { montarFerramenta, exportarPadrao, importarPadrao } from "./js/ferramenta-abas.js";
+
+    const misto = await (await fetch("bancos/banco_sql_misto.json")).json();
+    const bases = new Map();
+    for (const q of misto.questoes) if (q.banco?.nome && q.banco.setup && !bases.has(q.banco.nome)) bases.set(q.banco.nome, q.banco);
+    bases.set("meu_banco", { nome: "meu_banco", setup: "" });
+    const tipos = [...bases.keys()].map((id) => ({ id, nome: id === "meu_banco" ? "Banco vazio" : "Base " + id }));
+    montarFerramenta({
+      chave: "ferramenta:sql", tipos,
+      montar(el, aba, onMudar) {
+        const questao = { livre: true, banco: bases.get(aba.tipo) || bases.get("meu_banco"), tarefas: [{ id: "t1", tipo: "consulta", texto: "Área livre: escreva e execute os comandos que quiser." }] };
+        const ler = () => el.querySelector("textarea[data-campo-resposta]")?.value || "";
+        const embalar = () => ler() ? JSON.stringify({ tarefas: { t1: { sql: ler() } } }) : "";
+        const api = montarBancada(el, { questao, valor: aba.valor ? JSON.parse(aba.valor) : null });
+        const ouvir = () => onMudar(embalar());
+        el.addEventListener("input", ouvir); el.addEventListener("click", () => setTimeout(() => { if (embalar() !== aba.valor) ouvir(); }, 0));
+        return { destruir() { api.destruir(); }, valorAtual: async () => embalar() };
+      },
+      exportar: exportarPadrao("sql"), importar: importarPadrao("sql", tipos)
+    });
+  </script>
+</body>
+</html>

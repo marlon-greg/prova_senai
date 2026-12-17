@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diagramas de requisitos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=20261217f">
+  <link rel="stylesheet" href="css/ferramentas.css?v=20261217a">
+</head>
+<body class="ft">
+  <header class="ft-topo">
+    <a class="btn leve mini" href="ferramentas.html">← Ferramentas</a>
+    <h1>Diagramas de requisitos</h1>
+    <span class="esp"></span>
+    <span class="ft-salvo" id="salvo" aria-live="polite"></span>
+    <button type="button" class="leve mini" id="btnAbrir">Abrir arquivo</button>
+    <button type="button" class="ok mini" id="btnSalvar" title="Baixar o arquivo (Ctrl+S)">Salvar</button>
+    <input type="file" id="arquivo" accept=".json,application/json" hidden>
+  </header>
+  <p class="ft-dica">Casos de uso, atividades, matriz, histórias de usuário e outros. O botão + abre um novo diagrama em outra aba.</p>
+  <nav class="ft-abas" id="abas" role="tablist" aria-label="Trabalhos abertos"></nav>
+  <main class="ft-palco" id="palco"></main>
+  <script type="module">
+    import { montarDiagramaReq } from "./js/diagramas-req.js";
+    import { TIPOS } from "./servidor/diagramas-req.js";
+    import { montarFerramenta, exportarPadrao, importarPadrao } from "./js/ferramenta-abas.js";
+
+    const tipos = Object.entries(TIPOS).map(([id, t]) => ({ id, nome: t.nome }));
+    montarFerramenta({
+      chave: "ferramenta:requisitos", tipos,
+      montar: (el, aba, onMudar) => montarDiagramaReq(el, { tipo: aba.tipo, valor: aba.valor, onMudar }),
+      exportar: exportarPadrao("requisitos"), importar: importarPadrao("requisitos", tipos)
+    });
+  </script>
+</body>
+</html>

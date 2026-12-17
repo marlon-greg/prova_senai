@@ -121,6 +121,8 @@ function normDiagrama(d, tipo) {
     ids.add(id);
     const n = { id, t: e.t, nome: txt(e.nome, e.t === "texto" ? 600 : 80), x: num(e.x), y: num(e.y) };
     if (e.t === "texto") n.nome = String(e.nome ?? "").slice(0, 600);
+    // tamanho escolhido pelo usuário (sem w/h o tamanho é automático, pelo texto)
+    for (const k of ["w", "h"]) if (e.t !== "atributo" && Number(e[k]) > 0) n[k] = Math.min(900, Math.max(20, Math.round(Number(e[k]))));
     if (e.t === "atributo") {
       n.dono = txt(e.dono, 40);
       if (e.chave) n.chave = true;
@@ -211,6 +213,11 @@ export function geo(el, diag) {
     }
     default: w = 40; h = 20;
   }
+  // tamanho escolhido: nunca menor que o necessário para o texto caber
+  const nl = largTexto(nome, 7);
+  const [mw, mh] = ({ entidade: [Math.max(50, nl + 12), 28], associativa: [Math.max(90, nl + 50), 44], relacionamento: [Math.max(60, nl + 28), 34], especializacao: [30, 26] })[el.t] || [w, h];
+  if (el.w) w = Math.max(mw, el.w);
+  if (el.h) h = Math.max(mh, el.h);
   const forma = el.t === "relacionamento" ? "losango" : el.t === "especializacao" ? "tri" : "ret";
   return { x: el.x, y: el.y, w, h, cx: el.x + w / 2, cy: el.y + h / 2, forma };
 }

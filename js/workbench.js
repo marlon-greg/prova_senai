@@ -2553,6 +2553,7 @@ export function montarBancada(container, opcoes = {}) {
   function mostrarTarefa() {
     const t = tarefas[atual];
     if (!t) { caixaTarefa.innerHTML = `<span class="dica">Esta questão não tem tarefas.</span>`; return; }
+    if (questao.livre) { caixaTarefa.innerHTML = `<span class="txt">${escHtml(t.texto || "")}</span>`; return; }
     const alt = t.tipo === "alteracao";
     caixaTarefa.innerHTML = `<span class="rot">Tarefa ${atual + 1}</span><span class="tipo${alt ? " alt" : ""}">${alt ? "alteração" : "consulta"}</span><span class="txt">${escHtml(t.texto || "")}</span>`
       + `<span class="contexto">📦 O banco <b>${escHtml(nomeBanco)}</b> já está criado e em uso, com as tabelas e os dados prontos (veja no Navegador, à esquerda). ${alt ? "Faça só o que a tarefa pede em cima dessa base: não precisa criar o banco de novo." : "Aqui é só fazer a consulta: não precisa criar banco nem tabela, nem inserir dados."}</span>`

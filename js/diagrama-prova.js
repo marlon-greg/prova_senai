@@ -17,7 +17,7 @@ export function montarDiagramaProva(container, { questao, valor = null, onMudar 
     host.replaceChildren();
     const mudou = v => { atual = v || ""; onMudar?.(atual); };
     if (ehER(questao.diagrama)) {
-      const { montarBRModelo } = await import("./brmodelo.js?v=20261126a");
+      const { montarBRModelo } = await import("./brmodelo.js?v=20261217a");
       if (destruido) return;
       api = montarBRModelo(host, { valor: atual || null, modelo: modeloER(questao.diagrama), onMudar: mudou, somenteLeitura: ro, ferramentas: false, conversao: questao.conversao !== false });
     } else {

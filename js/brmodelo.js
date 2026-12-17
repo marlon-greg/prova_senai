@@ -232,6 +232,11 @@ function desenhar(d, tipo, ed) {
       marcas.push(`<rect x="${r1(b.x - 5)}" y="${r1(b.y - 5)}" width="${r1(b.w + 10)}" height="${r1(b.h + 10)}" fill="none" stroke="#12805c" stroke-width="2" pointer-events="none"/>`);
     }
     if (sel.size === 1 && !ed.somenteLeitura) {
+      const t = ids.get([...sel][0]);
+      if (t && t.t !== "atributo") {
+        const g = G.get(t.id);
+        marcas.push(`<g data-tam="${t.id}" style="cursor:nwse-resize"><title>Arraste para aumentar ou diminuir</title><rect x="${r1(g.x + g.w - 2)}" y="${r1(g.y + g.h - 2)}" width="18" height="18" fill="#fff" fill-opacity="0.01"/><rect x="${r1(g.x + g.w + 1)}" y="${r1(g.y + g.h + 1)}" width="10" height="10" fill="#fff" stroke="${AZUL}" stroke-width="2"/></g>`);
+      }
       const e = ids.get([...sel][0]);
       if (e && e.t !== "texto") {
         const b = caixa(e, d, ids), hx = b.x + b.w + 9, hy = b.y - 9;
@@ -347,7 +352,7 @@ export function montarBRModelo(container, opts = {}) {
       <span class="brm-sep"></span>
       ${modo === "ambos" && !ro && opts.conversao !== false ? botao("gerarLogico", "logico", "Gerar lógico", "Converter o modelo conceitual em modelo lógico (como no brModelo)") : ""}
       ${modo !== "conceitual" && opts.conversao !== false ? botao("sql", "sql", "Script SQL", "Ver o esquema físico (script SQL para o MySQL)") : ""}
-      ${comArquivos ? '<span class="brm-sep"></span>' + botao("abrir", "abrir", "Abrir", "Abrir um arquivo .json") + botao("salvar", "salvar", "Salvar", "Baixar o diagrama em .json") + botao("png", "png", "PNG", "Exportar imagem PNG") + botao("svg", "svgi", "SVG", "Exportar imagem SVG") : ""}
+      ${comArquivos ? '<span class="brm-sep"></span>' + (opts.semArquivo ? "" : botao("abrir", "abrir", "Abrir", "Abrir um arquivo .json") + botao("salvar", "salvar", "Salvar", "Baixar o diagrama em .json")) + botao("png", "png", "PNG", "Exportar imagem PNG") + botao("svg", "svgi", "SVG", "Exportar imagem SVG") : ""}
       <span class="brm-esp"></span>
       ${ro ? "" : botao("insp", "insp", "Inspetor", "Mostrar/esconder o Inspetor", ' aria-pressed="true"')}
     </div>
@@ -467,6 +472,41 @@ export function montarBRModelo(container, opts = {}) {
     area.scrollLeft += dx * st.zoom; area.scrollTop += dy * st.zoom;
   }
   function render() { ajustarOrigem(); renderSvg(); renderFerr(); renderTopo(); renderInsp(); dica(); }
+
+  // ----- tamanho -----
+  // guarda o tamanho e onde estavam os atributos, para eles acompanharem a borda
+  function fotoTam(e) {
+    const d = D(), filhos = new Set([e.id]);
+    let mudou = true;
+    while (mudou) { mudou = false; for (const a of d.el) if (a.t === "atributo" && filhos.has(a.dono) && !filhos.has(a.id)) { filhos.add(a.id); mudou = true; } }
+    filhos.delete(e.id);
+    return { id: e.id, g: M.geo(e, d), ats: [...filhos].map((id) => { const a = porId(id); return { id, x: a.x, y: a.y }; }) };
+  }
+  function redimensionar(f, w, h) {
+    const e = porId(f.id);
+    if (!e) return;
+    e.w = Math.max(20, enc(w)); e.h = Math.max(20, enc(h));
+    const g = M.geo(e, D());
+    e.w = Math.round(g.w); e.h = Math.round(g.h);
+    for (const o of f.ats) {
+      const a = porId(o.id);
+      a.x = o.x > f.g.x + f.g.w ? o.x + Math.round(g.w - f.g.w) : o.x;
+      a.y = o.y > f.g.y + f.g.h ? o.y + Math.round(g.h - f.g.h) : o.y;
+    }
+  }
+  // fator: 1.15 aumenta, 1/1.15 diminui, 0 volta ao automático
+  function escalar(fator) {
+    const els = [...st.sel].map(porId).filter((e) => e && e.t !== "atributo");
+    if (ro || !els.length) return;
+    antes();
+    for (const e of els) {
+      const f = fotoTam(e);
+      if (fator) { const passo = st.grade; st.grade = false; redimensionar(f, f.g.w * fator, f.g.h * fator); st.grade = passo; }
+      else { const auto = M.geo({ ...e, w: 0, h: 0 }, D()); redimensionar(f, auto.w, auto.h); delete e.w; delete e.h; }
+    }
+    render(); avisar();
+  }
+  const BOTOES_TAM = '<div class="brm-sub">Tamanho</div><div class="brm-ibts"><button type="button" class="brm-ibt" data-acao-i="tam:menor">− Menor</button><button type="button" class="brm-ibt" data-acao-i="tam:maior">+ Maior</button><button type="button" class="brm-ibt" data-acao-i="tam:auto">Automático</button></div>';
 
   // ----- criar elementos -----
   let seqId = 0; // contador da sessão: dois ids pedidos antes do push não repetem
@@ -910,8 +950,9 @@ export function montarBRModelo(container, opts = {}) {
   // ----- mouse / toque no desenho -----
   function capturar(ev) { try { svg.setPointerCapture(ev.pointerId); } catch { /* ponteiro já solto */ } }
   function alvoDe(ev) {
-    const t = ev.target.closest?.("[data-handle],[data-card],[data-col],[data-id],[data-li]");
+    const t = ev.target.closest?.("[data-tam],[data-handle],[data-card],[data-col],[data-id],[data-li]");
     if (!t || !svg.contains(t)) return {};
+    if (t.dataset.tam) return { tam: t.dataset.tam };
     if (t.dataset.handle) return { handle: t.dataset.handle };
     if (t.dataset.card) return { card: t.dataset.card, lado: t.dataset.lado };
     const g = t.closest("[data-id]");
@@ -944,6 +985,7 @@ export function montarBRModelo(container, opts = {}) {
       renderFerr(); renderSvg(); dica();
       return;
     }
+    if (alvo.tam) { ev.preventDefault(); st.arrasto = { tipo: "tam", id: alvo.tam, x0: p.x, y0: p.y, ...fotoTam(porId(alvo.tam)), moveu: false }; capturar(ev); return; }
     if (alvo.handle) { ev.preventDefault(); st.arrasto = { tipo: "ligar", de: alvo.handle, x: p.x, y: p.y }; capturar(ev); return; }
     if (alvo.card) { ev.preventDefault(); st.sel = new Set([alvo.card]); render(); menuCard(alvo.card, alvo.lado, p); return; }
     if (alvo.id) {
@@ -976,6 +1018,12 @@ export function montarBRModelo(container, opts = {}) {
     if (!a) return;
     const p = ponto(ev);
     if (a.tipo === "pan") { area.scrollLeft = a.sl - (ev.clientX - a.cx); area.scrollTop = a.stp - (ev.clientY - a.cy); return; }
+    if (a.tipo === "tam") {
+      if (!a.moveu) { antes(); a.moveu = true; }
+      redimensionar(a, a.g.w + p.x - a.x0, a.g.h + p.y - a.y0);
+      renderSvg(); autoRolar(ev);
+      return;
+    }
     if (a.tipo === "mover") {
       if (!a.moveu && Math.hypot(ev.clientX - a.cx, ev.clientY - a.cy) < 3) return;
       if (!a.moveu) { antes(); a.moveu = true; st.clique = null; }
@@ -1003,7 +1051,7 @@ export function montarBRModelo(container, opts = {}) {
     if (!a) return;
     st.arrasto = null;
     try { svg.releasePointerCapture(ev.pointerId); } catch { /* já solto */ }
-    if (a.tipo === "mover") { render(); if (a.moveu) avisar(); return; }
+    if (a.tipo === "mover" || a.tipo === "tam") { render(); if (a.moveu) avisar(); return; }
     if (a.tipo === "ligar") {
       const el = document.elementFromPoint(ev.clientX, ev.clientY);
       const g = el?.closest?.("[data-id]");
@@ -1041,6 +1089,8 @@ export function montarBRModelo(container, opts = {}) {
     if (ctrl && k === "z" && !ev.shiftKey) { ev.preventDefault(); return desfazer(); }
     if (ctrl && (k === "y" || (k === "z" && ev.shiftKey))) { ev.preventDefault(); return refazer(); }
     if (ctrl && k === "a") { ev.preventDefault(); st.sel = new Set(D().el.map((e) => e.id)); return render(); }
+    if (!ctrl && (ev.key === "+" || ev.key === "=")) { ev.preventDefault(); return escalar(1.15); }
+    if (!ctrl && ev.key === "-") { ev.preventDefault(); return escalar(1 / 1.15); }
     if (ev.key === "Delete" || ev.key === "Backspace") { if (st.sel.size) { ev.preventDefault(); excluir(); } return; }
     if (ev.key === "Escape") { st.ferr = "sel"; st.origem = null; st.sel.clear(); fecharMenu(); return render(); }
     if (ev.key === "F2" && st.sel.size === 1) { ev.preventDefault(); return editarNome([...st.sel][0]); }
@@ -1071,13 +1121,13 @@ export function montarBRModelo(container, opts = {}) {
            <p class="brm-pequeno">Selecione uma tabela para editar os campos: tipo, <b>PK</b> (chave primária), <b>FK</b> (estrangeira) e NOT NULL. A ferramenta <b>Relação</b> cria a FK sozinha.</p>
            ${!M.modeloVazio(d) ? '<button type="button" class="brm-ibt" data-acao-i="sql">Ver script SQL</button>' : ""}`
         : `<div class="brm-insp-tipo">Modelo conceitual</div><p class="brm-pequeno">${n("entidade")} entidade(s), ${n("relacionamento")} relacionamento(s), ${n("atributo")} atributo(s).</p>
-           <ul class="brm-ajuda"><li>Escolha um elemento na barra da esquerda e clique no desenho.</li><li>Atributos: clique na entidade com a ferramenta de atributo.</li><li>Ligar: arraste a bolinha azul do objeto selecionado até outro.</li><li>Clique na cardinalidade, ex. <b>(0,n)</b>, para trocar.</li><li>Duplo clique renomeia. Del exclui. Ctrl+Z desfaz.</li></ul>
+           <ul class="brm-ajuda"><li>Escolha um elemento na barra da esquerda e clique no desenho.</li><li>Atributos: clique na entidade com a ferramenta de atributo.</li><li>Ligar: arraste a bolinha azul do objeto selecionado até outro.</li><li>Clique na cardinalidade, ex. <b>(0,n)</b>, para trocar.</li><li>Tamanho: arraste o quadradinho do canto, ou use as teclas + e −.</li><li>Duplo clique renomeia. Del exclui. Ctrl+Z desfaz.</li></ul>
            ${modo !== "conceitual" && !M.modeloVazio(d) ? '<button type="button" class="brm-ibt" data-acao-i="gerarLogico">Gerar modelo lógico</button>' : ""}`;
     } else if (itens.length > 1) {
       h = `<div class="brm-insp-tipo">${itens.length} objetos selecionados</div>
         <div class="brm-ibts"><button type="button" class="brm-ibt" data-acao-i="al:esq">Alinhar à esquerda</button><button type="button" class="brm-ibt" data-acao-i="al:topo">Alinhar pelo topo</button>
         <button type="button" class="brm-ibt" data-acao-i="al:ch">Mesma coluna</button><button type="button" class="brm-ibt" data-acao-i="al:cv">Mesma linha</button>
-        <button type="button" class="brm-ibt brm-perigo" data-acao-i="excluir">Excluir</button></div>`;
+        <button type="button" class="brm-ibt brm-perigo" data-acao-i="excluir">Excluir</button></div>` + BOTOES_TAM;
     } else {
       const id = itens[0], e = porId(id), l = ligPorId(id);
       if (l) {
@@ -1137,6 +1187,7 @@ export function montarBRModelo(container, opts = {}) {
               <button type="button" class="brm-mini" data-acao-i="sobe:${i}" title="Subir"${i ? "" : " disabled"}>↑</button><button type="button" class="brm-mini brm-perigo" data-acao-i="tira:${i}" title="Excluir campo">✕</button></div></div>`).join("") +
             '<div class="brm-ibts"><button type="button" class="brm-ibt" data-acao-i="addCol">+ Campo</button></div>';
         }
+        if (e.t !== "atributo") h += BOTOES_TAM;
         h += '<div class="brm-ibts"><button type="button" class="brm-ibt brm-perigo" data-acao-i="excluir">Excluir</button></div>';
       }
     }
@@ -1220,6 +1271,7 @@ export function montarBRModelo(container, opts = {}) {
       if (acao === "gerarLogico") return gerarLogico();
       if (acao === "excluir") return excluir();
       if (acao === "al") return alinhar(arg);
+      if (acao === "tam") return escalar(arg === "maior" ? 1.15 : arg === "menor" ? 1 / 1.15 : 0);
       if (acao === "ir") { st.sel = new Set([arg]); return render(); }
       if (acao === "irDono" && e) { st.sel = new Set([e.dono]); return render(); }
       if (!e) return;
