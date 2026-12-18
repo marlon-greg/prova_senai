@@ -443,12 +443,21 @@ service cloud.firestore {
     // AUTOAVALIAÇÃO (integração): a prova pode exigir que o aluno tenha respondido a autoavaliação das capacidades que cobre.
     // prova.integ = { exigeAutoavaliacao: true, chavesCap: ['BD-TECNICA-7', ...] }; status = integ_autoavaliacaoStatus/{email}.respondidas
     // (mapa chave -> hora da resposta; só as RESPONDIDAS entram). Libera quem tiver o registro provas/{id}/liberacoesAuto/{email}.
+    // Sem o documento do aluno, só barra quando dá para confiar: sincronização ok E catálogo da UC existente. Durante a troca de siglas
+    // (status apagado e refeito) ou com a sincronização falha, é "sem dado" e NÃO barra.
+    function autoConfiavel(uc) {
+      return uc != '' && exists(/databases/$(db)/documents/integ_sync/ultimo)
+        && get(/databases/$(db)/documents/integ_sync/ultimo).data.get('ok', false) == true
+        && exists(/databases/$(db)/documents/integ_catalogoDaniel/$(uc));
+    }
     function autoOk(pid) {
       let integ = prova(pid).get('integ', {});
+      let st = /databases/$(db)/documents/integ_autoavaliacaoStatus/$(email().lower());
       return integ.get('exigeAutoavaliacao', false) != true
         || exists(/databases/$(db)/documents/provas/$(pid)/liberacoesAuto/$(email().lower()))
-        || (exists(/databases/$(db)/documents/integ_autoavaliacaoStatus/$(email().lower()))
-            && get(/databases/$(db)/documents/integ_autoavaliacaoStatus/$(email().lower())).data.get('respondidas', {}).keys().hasAll(integ.get('chavesCap', [])));
+        || (exists(st)
+            ? get(st).data.get('respondidas', {}).keys().hasAll(integ.get('chavesCap', []))
+            : !autoConfiavel(integ.get('ucSigla', '')));
     }
     match /tentativas/{t} {
       // aluno: a própria. "resource == null" = ainda não começou (a lista de provas confere se já existe);
@@ -730,9 +739,10 @@ service cloud.firestore {
     match /integ_ucs/{id}             { allow read: if equipe(); allow write: if false; }
     match /integ_turmaUcs/{id}        { allow read: if equipe(); allow write: if false; }
     match /integ_planos/{id}          { allow read: if equipe(); allow write: if false; }
-    match /integ_catalogoDaniel/{id}  { allow read: if equipe(); allow write: if false; }
+    match /integ_catalogoDaniel/{id}  { allow read: if logado(); allow write: if false; }
     match /integ_aplicacoes/{id}      { allow read: if equipe(); allow write: if false; }
-    match /integ_sync/{id}            { allow read: if equipe(); allow write: if false; }
+    // sync e catálogo: qualquer pessoa logada lê (a tela do aluno precisa saber se há dado confiável; não tem dado pessoal)
+    match /integ_sync/{id}            { allow read: if logado(); allow write: if false; }
     // status da autoavaliação: id = e-mail do aluno em minúsculas; o aluno lê SÓ o dele (para ver o aviso na tela)
     match /integ_autoavaliacaoStatus/{em} {
       allow read: if equipeGeral() || eu(em);

@@ -12,14 +12,17 @@ async function escrever(token, caminho, dados, serverTs = []) {   // commit: per
   return r.status;
 }
 const ler = async (token, caminho) => (await fetch(`${B}/${caminho}`, { headers: { Authorization: "Bearer " + token } })).status;
-const OWNER = "owner", PROF = jwt("prof@docente.senai.br"), ANA = jwt("ana@aluno.senai.br"), BRUNO = jwt("bruno@aluno.senai.br");
+const JOAO = jwt("joao@aluno.senai.br"), OWNER = "owner", PROF = jwt("prof@docente.senai.br"), ANA = jwt("ana@aluno.senai.br"), BRUNO = jwt("bruno@aluno.senai.br");
 let falhas = 0; const ok = (nome, cond) => { console.log((cond ? "ok   " : "FALHA") + "  " + nome); if (!cond) falhas++; };
 const novaTent = (uid, email, p) => ({ uid, email, nome: "x", provaId: p, bancoId: "b1", questoesIds: ["q1"], finalizadaEm: null, indiceAtual: 0 });
 (async () => {
   await escrever(OWNER, "config/geral", { dominiosAlunos: ["aluno.senai.br"] });
   await escrever(OWNER, "equipe/prof@docente.senai.br", { papel: "professor" });
-  await escrever(OWNER, "turmas/t1", { nome: "T1", emails: ["ana@aluno.senai.br", "bruno@aluno.senai.br"] });
-  await escrever(OWNER, "provas/p1", { liberada: true, turmaId: "t1", bancoId: "b1", nQuestoes: 1, integ: { exigeAutoavaliacao: true, chavesCap: ["BD-TECNICA-7"] } });
+  await escrever(OWNER, "turmas/t1", { nome: "T1", emails: ["ana@aluno.senai.br", "bruno@aluno.senai.br", "joao@aluno.senai.br"] });
+  await escrever(OWNER, "provas/p1", { liberada: true, turmaId: "t1", bancoId: "b1", nQuestoes: 1, integ: { exigeAutoavaliacao: true, ucSigla: "BD", chavesCap: ["BD-TECNICA-7"] } });
+  await escrever(OWNER, "provas/p2", { liberada: true, turmaId: "t1", bancoId: "b1", nQuestoes: 1, integ: { exigeAutoavaliacao: true, ucSigla: "ANTIGA", chavesCap: ["ANTIGA-TECNICA-7"] } });
+  await escrever(OWNER, "integ_sync/ultimo", { ok: true });
+  await escrever(OWNER, "integ_catalogoDaniel/BD", { ucSigla: "BD" });
   await escrever(OWNER, "provas/p0", { liberada: true, turmaId: "t1", bancoId: "b1", nQuestoes: 1 });
   await escrever(OWNER, "integ_autoavaliacaoStatus/ana@aluno.senai.br", { email: "ana@aluno.senai.br", respondidas: { "BD-TECNICA-7": "2026-12-01T10:00:00Z" } });
   await escrever(OWNER, "integ_planos/pl1", { ucSigla: "BD" });
@@ -27,6 +30,11 @@ const novaTent = (uid, email, p) => ({ uid, email, nome: "x", provaId: p, bancoI
   ok("aluno que respondeu a autoavaliação começa a prova", await tent(ANA, "ana", "ana@aluno.senai.br", "p1") === 200);
   ok("aluno SEM autoavaliação é barrado pelas regras", await tent(BRUNO, "bruno", "bruno@aluno.senai.br", "p1") === 403);
   ok("prova sem exigência continua abrindo para quem não tem autoavaliação", await tent(BRUNO, "bruno", "bruno@aluno.senai.br", "p0") === 200);
+  ok("sigla que sumiu do catálogo (troca de siglas) = sem dado, NÃO barra", await tent(BRUNO, "bruno", "bruno@aluno.senai.br", "p2") === 200);
+  await escrever(OWNER, "integ_sync/ultimo", { ok: false });
+  ok("sincronização com falha = sem dado, NÃO barra", await tent(JOAO, "joao", "joao@aluno.senai.br", "p1") === 200);
+  await escrever(OWNER, "integ_sync/ultimo", { ok: true });
+  ok("aluno logado lê integ_sync e o catálogo", await ler(BRUNO, "integ_sync/ultimo") === 200 && await ler(BRUNO, "integ_catalogoDaniel/BD") === 200);
   const lib = (tok, em, d) => escrever(tok, `provas/p1/liberacoesAuto/${em}`, d, ["em"]);
   ok("aluno não consegue se liberar sozinho", await lib(BRUNO, "bruno@aluno.senai.br", { email: "bruno@aluno.senai.br", motivo: "quero fazer", por: "bruno@aluno.senai.br" }) === 403);
   ok("professor: motivo curto é recusado", await lib(PROF, "bruno@aluno.senai.br", { email: "bruno@aluno.senai.br", motivo: "ab", por: "prof@docente.senai.br" }) === 403);

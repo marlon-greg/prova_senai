@@ -3,8 +3,8 @@
 import { db, esc, $, toast, traduzirErro } from "./common.js?v=20261209a";
 import { ic } from "./icones.js";
 import { drawer } from "./ui.js";
-import { eu, podeEditar } from "./admin-nucleo.js?v=20261218e";
-import * as I from "./integracao.js?v=20261218e";
+import { eu, podeEditar } from "./admin-nucleo.js?v=20261218f";
+import * as I from "./integracao.js?v=20261218f";
 
 let abrirNova = null, pendente = null, integ = null;
 export const iniciarIntegracao = ({ abrirNovaProva }) => { abrirNova = abrirNovaProva; };
@@ -124,11 +124,13 @@ export async function aposCriarProva(provaId, turmaLocalId, capturado = pendente
 // ---------- alerta de autoavaliação (painel) ----------
 export const temAuto = p => I.exigeAutoavaliacao(p);
 export const botaoAuto = p => temAuto(p) ? `<button class="leve" data-autoaval="${esc(p.id)}" title="Quem fez (ou não) a autoavaliação das capacidades desta prova">${ic("alert", { size: 16 })}Autoavaliação</button>` : "";
-const ROT = { ok: ["ok", "fez"], falta: ["perigo", "NÃO fez: não deve fazer a prova"], liberado: ["warn", "liberado pelo professor"] };
+const ROT = { ok: ["ok", "fez"], falta: ["perigo", "NÃO fez: não deve fazer a prova"], liberado: ["warn", "liberado pelo professor"], semdado: ["off", "sem dado da autoavaliação (aguardando a sincronização)"] };
 export async function abrirAutoavaliacao(p, turma, alunos) {
+  integ = integ || await I.carregar();
   const emails = alunos.map(a => a.email).filter(Boolean);
   const [status, libs] = await Promise.all([I.statusDosAlunos(emails), I.liberacoesDaProva(p.id)]);
-  const sit = I.situacaoDaTurma({ prova: p, emails, statusPorEmail: status, liberacoesPorEmail: libs });
+  const confiavel = I.sincConfiavel(integ?.sync, integ?.catalogo, p.integ.ucSigla);   // sem isso, aluno sem status = "sem dado", não "não fez"
+  const sit = I.situacaoDaTurma({ prova: p, emails, statusPorEmail: status, liberacoesPorEmail: libs, confiavel });
   const nome = e => alunos.find(a => I.emailChave(a.email) === e)?.nome || "";
   const faltam = sit.filter(s => s.estado === "falta").length;
   const d = drawer({ titulo: `Autoavaliação: ${p.titulo}`, largo: true, corpoHTML: `

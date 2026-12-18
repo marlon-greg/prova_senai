@@ -5,11 +5,11 @@
 // nunca trata autoavaliação como nota.
 import { db } from "./common.js?v=20261209a";
 import { collection, doc, getDoc, getDocs, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { dadosDemo } from "./integracao-demo.js?v=20261218e";
+import { dadosDemo } from "./integracao-demo.js?v=20261218f";
 import { PLANO_CURSO } from "./plano-curso.js?v=20261113a";
-import { buscarPlano, meusPlanos } from "./planejamento-api.js?v=20261218e";
-import { preCadastrosDaResposta, decidirPreCadastro, emailChave, turmaChave, ucBase } from "./integracao-calculo.js?v=20261218e";
-export * from "./integracao-calculo.js?v=20261218e";
+import { buscarPlano, meusPlanos } from "./planejamento-api.js?v=20261218f";
+import { preCadastrosDaResposta, decidirPreCadastro, emailChave, turmaChave, ucBase, sincConfiavel } from "./integracao-calculo.js?v=20261218f";
+export * from "./integracao-calculo.js?v=20261218f";
 
 export const modoDemo = () => { try { return new URLSearchParams(location.search).get("integdemo") === "1" || localStorage.getItem("integdemo") === "1"; } catch { return false; } };
 let cache = null;
@@ -105,4 +105,12 @@ export async function liberarSemAutoavaliacao(provaId, email, motivo, por) {
   const m = String(motivo || "").trim();
   if (m.length < 5) throw new Error("Escreva o motivo da liberação (pelo menos 5 letras).");
   await setDoc(doc(db, "provas", provaId, "liberacoesAuto", emailChave(email)), { email: emailChave(email), motivo: m, por: emailChave(por), em: serverTimestamp() });
+}
+// O aluno só lê o catálogo da UC da prova e o estado da sincronização (para saber se há dado confiável)
+export async function dadoConfiavel(ucSigla) {
+  if (modoDemo()) { const d = dadosDemo(); return sincConfiavel(d.sync, d.catalogo, ucSigla); }
+  try {
+    const [s, c] = await Promise.all([getDoc(doc(db, "integ_sync", "ultimo")), getDoc(doc(db, "integ_catalogoDaniel", ucBase(ucSigla)))]);
+    return s.exists() && s.data().ok === true && c.exists();
+  } catch { return false; }
 }

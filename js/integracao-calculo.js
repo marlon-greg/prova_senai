@@ -118,7 +118,10 @@ export function criteriosMudaram(catalogo, uc, foto) {
 //   { email, respondidas: { "BD-TECNICA-7": "2026-12-01T10:00:00Z", ... }, naoConsigo: { "BD-TECNICA-8": 2 }, atualizadoEm }
 //   (só entram em "respondidas" as capacidades RESPONDIDAS; naoConsigo = quantas vezes marcou "não consigo")
 // Resultado por aluno: ok | falta | liberado, com a lista do que falta e de onde ele disse NAO_CONSIGO (atenção, sem nota).
-export function situacaoDoAluno({ prova, status, liberacao }) {
+// confiavel = sincronização ok E catálogo da UC presente. Sem o doc do aluno e sem isso é "semdado" (troca de siglas, sync falha): nunca vira alerta.
+export const sincConfiavel = (sync, catalogo, uc) => sync?.ok === true && !!uc && capacidadesDaUC(catalogo, ucBase(uc)).length > 0;
+export function situacaoDoAluno({ prova, status, liberacao, confiavel = true }) {
+  if (!status && !confiavel) return { estado: "semdado", faltam: [], tarde: [], pendente: [], naoConsigo: [], liberacao: liberacao || null };
   const uc = prova?.integ?.ucSigla, caps = prova?.integ?.capacidades || [];
   const chaves = prova?.integ?.chavesCap || caps.map(c => chaveCap(uc, c));
   const resp = status?.respondidas || {};
@@ -134,10 +137,10 @@ export function situacaoDoAluno({ prova, status, liberacao }) {
   const estado = !pendente.length ? "ok" : liberacao ? "liberado" : "falta";
   return { estado, faltam, tarde, pendente, naoConsigo, liberacao: liberacao || null };
 }
-export function situacaoDaTurma({ prova, emails, statusPorEmail, liberacoesPorEmail }) {
+export function situacaoDaTurma({ prova, emails, statusPorEmail, liberacoesPorEmail, confiavel = true }) {
   return (emails || []).map(emailRaw => {
     const email = emailChave(emailRaw);
-    return { email, ...situacaoDoAluno({ prova, status: statusPorEmail?.[email], liberacao: liberacoesPorEmail?.[email] }) };
+    return { email, ...situacaoDoAluno({ prova, status: statusPorEmail?.[email], liberacao: liberacoesPorEmail?.[email], confiavel }) };
   });
 }
 // a autoavaliação do Daniel só cobre capacidades TÉCNICAS: as socioemocionais não entram na exigência

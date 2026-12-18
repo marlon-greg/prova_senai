@@ -4,7 +4,7 @@ import { db, esc, $, toast, apagarTentativaTeste, confirmar, traduzirErro } from
 import { tarefa } from "./ui.js";
 import { collection, doc, getDoc, getDocs, setDoc, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { criarAmbiente, apagarAmbiente, existeAmbiente, SIM, ALUNOS_ACESS_SIM } from "./admin-sandbox.js";
-import { eu, podeEditar, ehAdmin } from "./admin-nucleo.js?v=20261218e";
+import { eu, podeEditar, ehAdmin } from "./admin-nucleo.js?v=20261218f";
 
 // ============================================================ SIMULAÇÃO (tudo para testar e demonstrar num lugar só)
 async function estadoAmbiente() {
