@@ -5,11 +5,11 @@
 // nunca trata autoavaliação como nota.
 import { db } from "./common.js?v=20261209a";
 import { collection, doc, getDoc, getDocs, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { dadosDemo } from "./integracao-demo.js?v=20261218d";
+import { dadosDemo } from "./integracao-demo.js?v=20261218e";
 import { PLANO_CURSO } from "./plano-curso.js?v=20261113a";
-import { buscarPlano, meusPlanos } from "./planejamento-api.js?v=20261218d";
-import { preCadastrosDaResposta, decidirPreCadastro, emailChave, turmaChave, ucBase } from "./integracao-calculo.js?v=20261218d";
-export * from "./integracao-calculo.js?v=20261218d";
+import { buscarPlano, meusPlanos } from "./planejamento-api.js?v=20261218e";
+import { preCadastrosDaResposta, decidirPreCadastro, emailChave, turmaChave, ucBase } from "./integracao-calculo.js?v=20261218e";
+export * from "./integracao-calculo.js?v=20261218e";
 
 export const modoDemo = () => { try { return new URLSearchParams(location.search).get("integdemo") === "1" || localStorage.getItem("integdemo") === "1"; } catch { return false; } };
 let cache = null;
@@ -34,8 +34,8 @@ export function normalizarCatalogo(docs) {
     const uc = String(d.uc || d.ucSigla || d.sigla || (d.kind ? "" : d.id) || "").toUpperCase();
     if (d.kind === "capacidade") capacidades.push({ uc, tipo: tipo(d.tipo), numero: Number(d.numero), nome: d.descricao || d.nome || "", ativo: d.ativo !== false });
     else if (d.kind === "criterio") criterios.push({ uc, capacidade: { tipo: tipo(d.tipo || d.capacidade?.tipo), numero: Number(d.capacidade?.numero ?? d.capacidade) }, numero: Number(d.numero), texto: d.texto || "", explicacao: d.explicacao || "", ativo: d.ativo !== false });
-    else {
-      for (const c of d.capacidades || []) capacidades.push({ uc, ...c, nome: c.nome || c.descricao || "" });
+    else {   // formato atual: um documento por UC (integ_catalogoDaniel/{SIGLA}); o texto da capacidade é a descricao
+      for (const c of d.capacidades || []) capacidades.push({ uc, ...c, tipo: tipo(c.tipo), nome: c.descricao || c.nome || "", ativo: c.ativo !== false });
       for (const c of d.criterios || []) criterios.push({ uc, ...c });
     }
   }

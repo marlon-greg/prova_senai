@@ -6,12 +6,12 @@ import { PLANO_CURSO, unidadeDaMateria } from "./plano-curso.js?v=20261113a";
 import { proporCapacidades, capsDoTema } from "./temas-capacidades.js?v=20261126a";
 import { listarPlanos, listarCursos, materiasSugeridas, editarTopicosBanco, editarCriteriosBanco, topicosDaMateria } from "./admin-org.js";
 import { ic } from "./icones.js";
-import { validarQuestaoDiagrama } from "../servidor/diagrama-correcao.js?v=20261218d";
+import { validarQuestaoDiagrama } from "../servidor/diagrama-correcao.js?v=20261218e";
 import { drawer, atualizarFiltros, menuHTML, itemMenu, vazio, pl, seta } from "./ui.js";
 import { collection, doc, getDoc, getDocs, updateDoc, query, where, writeBatch, serverTimestamp, increment, deleteField } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { eu, podeEditar, ehAdmin, minimoTopico, contaNoMinimo, abrirImportarBanco } from "./admin-nucleo.js?v=20261218d";
-import { materiaisCache, listarMateriaisCache } from "./admin-materiais.js?v=20261218d";
-import { bancosCache, bancosDuplicados, listarBancos, ordemNatural, provasCache, setProvasCache, carregarProvas, semAcento } from "./admin-somativas.js?v=20261218d";
+import { eu, podeEditar, ehAdmin, minimoTopico, contaNoMinimo, abrirImportarBanco } from "./admin-nucleo.js?v=20261218e";
+import { materiaisCache, listarMateriaisCache } from "./admin-materiais.js?v=20261218e";
+import { bancosCache, bancosDuplicados, listarBancos, ordemNatural, provasCache, setProvasCache, carregarProvas, semAcento } from "./admin-somativas.js?v=20261218e";
 
 // o que roda na carga da tela fica guardado e o admin.js executa depois que todos os arquivos existem
 const aoCarregar = [];

@@ -19,17 +19,17 @@ import { collection, doc, getDoc, getDocs } from "https://www.gstatic.com/fireba
 import { iniciarMeuMascote, carregarMeuMascote, carregarEstilosMascotes } from "./admin-mascote.js";
 import { iniciarItens, carregarAbaItens, carregarItensCustom } from "./admin-itens.js";
 import { iniciarProjetos, carregarProjetos } from "./admin-projetos.js";
-import { setEu, eu, podeEditar, ehAdmin, ehInclusao, podeCuidar, urlCorretorCfg, setUrlCorretorCfg, horarioCfg, setHorarioCfg, setMinimoTopico, ABAS_INCLUSAO, souDono, acoes } from "./admin-nucleo.js?v=20261218d";
-import { carregarSimulacao, garantirConfig } from "./admin-simulacao.js?v=20261218d";
-import { questoesCache, questoesDoBanco, setMateriaDaImportacao, corrigirMateriaWeb, desenharBancosProntos, carregarBancos, montarTelaBancos } from "./admin-bancos.js?v=20261218d";
-import { turmasCache, listarTurmas, alunosDaTurma, carregarTurmas, montarTelaTurmas } from "./admin-turmas.js?v=20261218d";
-import { carregarMateriais, montarTelaMateriais } from "./admin-materiais.js?v=20261218d";
-import { listarBancos, recAbertas, carregarProvas, gerarRecuperacao, abrirNovaProva, montarTelaSomativas } from "./admin-somativas.js?v=20261218d";
-import { prepararResultados, pararAoVivo, carregarResultados, montarTelaResultados } from "./admin-resultados.js?v=20261218d";
-import { montarTelaEntrada } from "./admin-entrada.js?v=20261218d";
-import { carregarEquipe, carregarConfig, montarTelaEquipe } from "./admin-equipe.js?v=20261218d";
-import { montarTelaPdf } from "./admin-pdf.js?v=20261218d";
-import { iaCfg, carregarIA, montarTelaIa } from "./admin-ia.js?v=20261218d";
+import { setEu, eu, podeEditar, ehAdmin, ehInclusao, podeCuidar, urlCorretorCfg, setUrlCorretorCfg, horarioCfg, setHorarioCfg, setMinimoTopico, ABAS_INCLUSAO, souDono, acoes } from "./admin-nucleo.js?v=20261218e";
+import { carregarSimulacao, garantirConfig } from "./admin-simulacao.js?v=20261218e";
+import { questoesCache, questoesDoBanco, setMateriaDaImportacao, corrigirMateriaWeb, desenharBancosProntos, carregarBancos, montarTelaBancos } from "./admin-bancos.js?v=20261218e";
+import { turmasCache, listarTurmas, alunosDaTurma, carregarTurmas, montarTelaTurmas } from "./admin-turmas.js?v=20261218e";
+import { carregarMateriais, montarTelaMateriais } from "./admin-materiais.js?v=20261218e";
+import { listarBancos, recAbertas, carregarProvas, gerarRecuperacao, abrirNovaProva, montarTelaSomativas } from "./admin-somativas.js?v=20261218e";
+import { prepararResultados, pararAoVivo, carregarResultados, montarTelaResultados } from "./admin-resultados.js?v=20261218e";
+import { montarTelaEntrada } from "./admin-entrada.js?v=20261218e";
+import { carregarEquipe, carregarConfig, montarTelaEquipe } from "./admin-equipe.js?v=20261218e";
+import { montarTelaPdf } from "./admin-pdf.js?v=20261218e";
+import { iaCfg, carregarIA, montarTelaIa } from "./admin-ia.js?v=20261218e";
 
 Object.assign(acoes, { abrirAba, abrirImportarBanco });
 // ---------- login ----------

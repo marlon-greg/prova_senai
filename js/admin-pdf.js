@@ -3,10 +3,10 @@ import { esc, $, toast, dataBR } from "./common.js?v=20261209a";
 import { temFormato, textoResposta, textoChave } from "./formatos-ui.js";
 import { textoRespostaSql } from "../servidor/sql-correcao.js?v=20261127a";
 import { textoRespostaWeb } from "../servidor/web-correcao.js?v=20261125a";
-import { textoRespostaDiagrama, textoGabaritoDiagrama } from "../servidor/diagrama-correcao.js?v=20261218d";
+import { textoRespostaDiagrama, textoGabaritoDiagrama } from "../servidor/diagrama-correcao.js?v=20261218e";
 import { ocorrenciasAtivas, MOTIVOS, textoAjuste, quando } from "./ocorrencias.js";
-import { textoConvertida, tipoRec } from "./admin-somativas.js?v=20261218d";
-import { fmtTempo, RAPIDO, abasTexto, sinaisTexto, resDados } from "./admin-resultados.js?v=20261218d";
+import { textoConvertida, tipoRec } from "./admin-somativas.js?v=20261218e";
+import { fmtTempo, RAPIDO, abasTexto, sinaisTexto, resDados } from "./admin-resultados.js?v=20261218e";
 
 // o que roda na carga da tela fica guardado e o admin.js executa depois que todos os arquivos existem
 const aoCarregar = [];

@@ -3,8 +3,8 @@
 import { db, esc, $, toast, traduzirErro } from "./common.js?v=20261209a";
 import { ic } from "./icones.js";
 import { drawer } from "./ui.js";
-import { eu, podeEditar } from "./admin-nucleo.js?v=20261218d";
-import * as I from "./integracao.js?v=20261218d";
+import { eu, podeEditar } from "./admin-nucleo.js?v=20261218e";
+import * as I from "./integracao.js?v=20261218e";
 
 let abrirNova = null, pendente = null, integ = null;
 export const iniciarIntegracao = ({ abrirNovaProva }) => { abrirNova = abrirNovaProva; };
