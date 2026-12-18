@@ -6,8 +6,7 @@ import { GOOGLE_CLIENT_ID } from "./firebase-config.js";
 
 export const BASE_PLANEJAMENTO = "https://gestao-horario-escolar.vercel.app";
 
-// código da turma pode diferir só no hífen ("DETS-I-1A-26CT-S" daqui × "DETS-I-1B-27CTS" no Celso): tenta as duas escritas
-export const variantesTurma = c => { const x = String(c || "").trim(); return [...new Set([x, x.replace(/-([A-Za-z])$/, "$1"), x.replace(/-/g, "")])]; };
+// o Celso ignora maiúsculas, hífens e espaços em "turma" ("DETS-I-1A-26CT-S" daqui = "DETS-I-1A-26CTS" lá)
 
 const expira = jwt => { try { return JSON.parse(atob(jwt.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).exp * 1000; } catch { return 0; } };
 let guardado = { token: "", exp: 0 };
@@ -23,20 +22,29 @@ export function idTokenGoogle() {
   });
 }
 
-// → { plano } ou { vazio: true, motivo } (404: sem plano ou sem acesso) ; lança Error nos demais casos
-export async function buscarPlano({ turma, uc, semestre = "" }) {
-  const token = await idTokenGoogle();
-  let ultimo = null;
-  for (const t of variantesTurma(turma)) {
-    const q = new URLSearchParams({ turma: t, uc: String(uc).toUpperCase(), ...(semestre ? { semestre } : {}) });
+// GET autenticado; token vencido → pede outro e tenta mais uma vez. Devolve { status, corpo }.
+async function pedir(caminho, params) {
+  for (let tentativa = 0; ; tentativa++) {
+    const token = await idTokenGoogle();
     let r;
-    try { r = await fetch(`${BASE_PLANEJAMENTO}/api/planos?${q}`, { headers: { Authorization: `Bearer ${token}` } }); }
-    catch { throw new Error("Não consegui falar com o sistema de Planejamento (rede ou CORS: o Celso precisa liberar este endereço)."); }
-    if (r.ok) return { plano: await r.json() };
-    const msg = (await r.json().catch(() => ({}))).erro || `HTTP ${r.status}`;
-    if (r.status === 404) { ultimo = msg; continue; }
-    if (r.status === 401) { guardado = { token: "", exp: 0 }; throw new Error(`Planejamento recusou o login (${msg}). O Celso precisa liberar o Client ID deste sistema.`); }
-    throw new Error(`Planejamento: ${msg}`);
+    try { r = await fetch(`${BASE_PLANEJAMENTO}${caminho}?${new URLSearchParams(params)}`, { headers: { Authorization: `Bearer ${token}` } }); }
+    catch { throw new Error("Não consegui falar com o sistema de Planejamento (rede)."); }
+    const corpo = await r.json().catch(() => ({}));
+    if (r.status === 401 && corpo.codigo === "token_vencido" && !tentativa) { guardado = { token: "", exp: 0 }; continue; }
+    if (r.status === 401) { guardado = { token: "", exp: 0 }; throw new Error(`Planejamento recusou o login (${corpo.erro || corpo.codigo || "401"}).`); }
+    return { status: r.status, corpo };
   }
-  return { vazio: true, motivo: ultimo || "Plano não existe ou você não tem acesso." };
+}
+// → { plano } ou { vazio: true, motivo } (404: sem plano OU sem acesso) ; lança Error nos demais casos
+export async function buscarPlano({ turma, uc, semestre = "" }) {
+  const { status, corpo } = await pedir("/api/planos", { turma, uc: String(uc).toUpperCase(), ...(semestre ? { semestre } : {}) });
+  if (status === 200) return { plano: corpo };
+  if (status === 404) return { vazio: true, motivo: corpo.erro || "Plano não existe ou você não tem acesso." };
+  throw new Error(`Planejamento: ${corpo.erro || status}`);
+}
+// os planos que a pessoa vê: [{ turma, turma_id, uc, uc_nome, semestre, plano_id, papel: principal|auxiliar|coordenacao|criador, atualizado_em }]
+export async function meusPlanos(semestre = "") {
+  const { status, corpo } = await pedir("/api/planos/meus", semestre ? { semestre } : {});
+  if (status !== 200) throw new Error(`Planejamento: ${corpo.erro || status}`);
+  return corpo.itens || [];
 }

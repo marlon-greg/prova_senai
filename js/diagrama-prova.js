@@ -2,7 +2,7 @@
 //   montarDiagramaProva(container, { questao, valor, onMudar(valorString), somenteLeitura })
 //     → { valor(): string, travar(), destruir() }   (o editor é baixado só quando a questão aparece)
 // Requisitos (casos de uso, matriz…): js/diagramas-req.js · Banco de Dados (brModelo): js/brmodelo.js
-import { ehER, modeloER } from "../servidor/diagrama-correcao.js?v=20261218b";
+import { ehER, modeloER } from "../servidor/diagrama-correcao.js?v=20261218c";
 
 export function montarDiagramaProva(container, { questao, valor = null, onMudar = null, somenteLeitura = false } = {}) {
   let api = null, atual = typeof valor === "string" ? valor : valor ? JSON.stringify(valor) : "", destruido = false, ro = somenteLeitura;

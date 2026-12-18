@@ -7,15 +7,19 @@ export function dadosDemo() {
     contexto: { unidade_curricular: "Banco de Dados", semestre: "2º/2026", total_de_encontros: 3 },
     plano: { sa_formativa: "", sa_somativa: "" },
     encontros: [
-      { ordem: 1, data: dia(-20), aulas: "1-7", capacidades: "7. Criar o modelo físico do banco", conhecimentos: "2.1 Modelo físico" },
+      { ordem: 1, data: dia(-20), aulas: "1-7", capacidades: "7. Criar o modelo físico do banco", status: "realizada", conhecimentos: "2.1 Modelo físico" },
       { ordem: 2, data: dia(-13), aulas: "8-14", capacidades: "7. Criar o modelo físico do banco\n8. Manipular dados com SQL", conhecimentos: "2.8 SQL" },
       { ordem: 3, data: dia(-6), aulas: "15-21", capacidades: "9. Capacidade que não está no catálogo", conhecimentos: "3.1 Consultas" }
     ],
     avaliacoes: [
-      { nome: "MS1: DDL e DML", tipo: "somativa", aulas_relacionadas: "1-14", data_aplicacao: dia(3), observacoes: "" },
-      { nome: "Formativa: consultas", tipo: "formativa", aulas_relacionadas: "15 a 21", data_aplicacao: dia(10), observacoes: "" }
+      { id: "av-bd-1", nome: "MS1: DDL e DML", tipo: "somativa", aulas_relacionadas: "1-14", data_aplicacao: dia(3), observacoes: "" },
+      { id: "av-bd-2", nome: "Formativa: consultas", tipo: "formativa", aulas_relacionadas: "15 a 21", data_aplicacao: dia(10), observacoes: "" }
     ]
   });
+  const meusCelso = () => [
+    { turma: "DETS-2A", turma_id: "t-celso-1", uc: "BD", uc_nome: "Banco de Dados", semestre: "2º/2026", plano_id: "p1", papel: "principal", atualizado_em: new Date().toISOString() },
+    { turma: "DETS-I-9Z-26CTS", turma_id: "t-celso-9", uc: "BD", uc_nome: "Banco de Dados", semestre: "2º/2026", plano_id: "p2", papel: "auxiliar", atualizado_em: new Date().toISOString() }
+  ];
   const catalogo = {
     capacidades: [
       { uc: "BD", tipo: "TECNICA", numero: 7, nome: "Criar o modelo físico do banco", ativo: true },
@@ -35,5 +39,5 @@ export function dadosDemo() {
     "bruno@aluno.senai.br": { email: "bruno@aluno.senai.br", respondidas: { "BD-TECNICA-7": iso(5) }, naoConsigo: {} },
     "carla@aluno.senai.br": { email: "carla@aluno.senai.br", respondidas: {}, naoConsigo: {} }
   };
-  return { respostaCelso, catalogo, status, sync: { ok: true, em: new Date().toISOString(), demo: true } };
+  return { respostaCelso, meusCelso, catalogo, status, sync: { ok: true, em: new Date().toISOString(), demo: true } };
 }

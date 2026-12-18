@@ -3,8 +3,8 @@
 import { db, esc, $, toast, traduzirErro } from "./common.js?v=20261209a";
 import { ic } from "./icones.js";
 import { drawer } from "./ui.js";
-import { eu, podeEditar } from "./admin-nucleo.js?v=20261218b";
-import * as I from "./integracao.js?v=20261218b";
+import { eu, podeEditar } from "./admin-nucleo.js?v=20261218c";
+import * as I from "./integracao.js?v=20261218c";
 
 let abrirNova = null, pendente = null, integ = null;
 export const iniciarIntegracao = ({ abrirNovaProva }) => { abrirNova = abrirNovaProva; };
@@ -13,25 +13,23 @@ export const limparIntegPendente = () => { pendente = null; };
 const dataBR = d => String(d || "").split("-").reverse().join("/");
 
 // ---------- buscar no Planejamento (Celso) ----------
-const LS = "integ:buscaPlanejamento";
-function buscarNoPlanejamento(turmasCache) {
-  let salvo = {}; try { salvo = JSON.parse(localStorage.getItem(LS) || "{}"); } catch { /* sem preferência */ }
-  const siglas = I.siglasDeUC(integ), tAnt = new Set(salvo.turmas || []), uAnt = new Set(salvo.ucs || []);
+async function buscarNoPlanejamento(turmasCache) {
+  toast("Consultando o Planejamento…", "ok");
+  let meus;
+  try { meus = await I.meusPlanejamentos(turmasCache); } catch (e) { toast(e.message || traduzirErro(e), "erro"); return; }
+  const ROTULO = { principal: "principal", auxiliar: "auxiliar", coordenacao: "coordenação", criador: "criador" };
+  const linha = (m, i) => `<label class="check"><input type="checkbox" data-bi="${i}" ${m.turma ? "checked" : "disabled"}> <span><b>${esc(m.ucSigla)}</b> ${esc(m.ucNome)} · ${esc(m.turma?.nome || m.turmaCelso)} <span class="pequeno">(${esc(m.semestre)}${m.papel ? `, ${esc(ROTULO[m.papel] || m.papel)}` : ""})</span>${m.turma ? "" : ` <span class="chip off" title="Nenhuma turma daqui tem este nome">turma não cadastrada aqui</span>`}</span></label>`;
   const d = drawer({ titulo: "Buscar provas do Planejamento", largo: true, corpoHTML: `
-    <p class="pequeno" style="margin-top:0">Escolha as turmas e as matérias <b>que são suas</b>. O Planejamento responde só o que você vê lá (sem plano ou sem acesso = "não achei"). O Google pode pedir para você confirmar o login.</p>
-    <fieldset class="temas-box"><legend>Turmas</legend>${turmasCache.map(t => `<label class="check"><input type="checkbox" data-bt="${esc(t.id)}" ${tAnt.has(t.id) ? "checked" : ""}> <span>${esc(t.nome)}</span></label>`).join("") || "<p class='pequeno'>Nenhuma turma cadastrada.</p>"}</fieldset>
-    <fieldset class="temas-box"><legend>Matérias (sigla do Planejamento)</legend>${siglas.map(s => `<label class="check"><input type="checkbox" data-bu="${esc(s)}" ${uAnt.has(s) ? "checked" : ""}> <span><b>${esc(s)}</b> ${esc(I.nomeUC(integ, s))}</span></label>`).join("")}</fieldset>
+    <p class="pequeno" style="margin-top:0">São as turmas e matérias que você vê no Planejamento. A ligação com as turmas daqui é pelo nome (sem contar maiúsculas, hífens e espaços).</p>
+    ${meus.length ? meus.map(linha).join("") : "<p class='pequeno'>Nenhum plano seu encontrado no Planejamento.</p>"}
     <div id="btMsg" class="pequeno" role="status"></div>`,
-    acoes: [{ t: "Buscar", onClick: async () => {
-      const ts = [...d.corpo.querySelectorAll("[data-bt]:checked")].map(i => i.dataset.bt), us = [...d.corpo.querySelectorAll("[data-bu]:checked")].map(i => i.dataset.bu);
-      if (!ts.length || !us.length) { toast("Marque ao menos uma turma e uma matéria.", "erro"); return false; }
-      try { localStorage.setItem(LS, JSON.stringify({ turmas: ts, ucs: us })); } catch { /* ok */ }
-      const pares = ts.flatMap(id => us.map(ucSigla => ({ turma: turmasCache.find(t => t.id === id), ucSigla })));
+    acoes: [{ t: "Buscar avaliações", onClick: async () => {
+      const pares = [...d.corpo.querySelectorAll("[data-bi]:checked")].map(i => meus[+i.dataset.bi]);
+      if (!pares.length) { toast("Marque ao menos um plano.", "erro"); return false; }
       const msg = d.corpo.querySelector("#btMsg");
       try {
         const r = await I.buscarPlanejamento(integ, pares, (n, t, tn, uc) => { msg.textContent = `Buscando ${n} de ${t}: ${tn} · ${uc}…`; });
         toast(`${r.criadas} avaliação(ões) nova(s), ${r.atualizadas} atualizada(s)${r.semPlano.length ? `; ${r.semPlano.length} sem plano ou sem acesso` : ""}.`, "ok");
-        if (r.semPlano.length) console.info("Sem plano ou sem acesso:", r.semPlano);
       } catch (e) { msg.innerHTML = `<b>Não deu:</b> ${esc(e.message || traduzirErro(e))}`; return false; }
       desenharPrevistas(turmasCache);
     } }, { t: "Cancelar", classe: "leve" }] });

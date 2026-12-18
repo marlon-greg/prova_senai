@@ -5,11 +5,11 @@
 // nunca trata autoavaliação como nota.
 import { db } from "./common.js?v=20261209a";
 import { collection, doc, getDoc, getDocs, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { dadosDemo } from "./integracao-demo.js?v=20261218b";
+import { dadosDemo } from "./integracao-demo.js?v=20261218c";
 import { PLANO_CURSO } from "./plano-curso.js?v=20261113a";
-import { buscarPlano } from "./planejamento-api.js?v=20261218b";
-import { preCadastrosDaResposta, decidirPreCadastro, emailChave } from "./integracao-calculo.js?v=20261218b";
-export * from "./integracao-calculo.js?v=20261218b";
+import { buscarPlano, meusPlanos } from "./planejamento-api.js?v=20261218c";
+import { preCadastrosDaResposta, decidirPreCadastro, emailChave, turmaChave } from "./integracao-calculo.js?v=20261218c";
+export * from "./integracao-calculo.js?v=20261218c";
 
 export const modoDemo = () => { try { return new URLSearchParams(location.search).get("integdemo") === "1" || localStorage.getItem("integdemo") === "1"; } catch { return false; } };
 let cache = null;
@@ -41,6 +41,12 @@ export function normalizarCatalogo(docs) {
   }
   return { capacidades, criterios };
 }
+// Turmas x UCs do professor no Planejamento (uma chamada), ligadas às turmas daqui pelo nome (sem maiúsculas, hífens e espaços).
+// → [{ turma (daqui)|null, turmaCelso, ucSigla, ucNome, semestre, papel }]
+export async function meusPlanejamentos(turmasLocais) {
+  const itens = modoDemo() ? dadosDemo().meusCelso() : await meusPlanos();
+  return itens.map(i => ({ turma: turmasLocais.find(t => turmaChave(t.nome) === turmaChave(i.turma)) || null, turmaCelso: i.turma, ucSigla: String(i.uc).toUpperCase(), ucNome: i.uc_nome || "", semestre: i.semestre || "", papel: i.papel || "" }));
+}
 // UCs conhecidas (siglas) = as do catálogo do Daniel + as do plano de curso daqui
 export const siglasDeUC = integ => [...new Set([...(integ.catalogo.capacidades || []).map(c => c.uc), ...PLANO_CURSO.unidades.map(u => u.id.toUpperCase())])].filter(Boolean).sort();
 export const nomeUC = (integ, sigla) => PLANO_CURSO.unidades.find(u => u.id.toUpperCase() === String(sigla).toUpperCase())?.nome || sigla;
@@ -52,11 +58,11 @@ export async function buscarPlanejamento(integ, pares, aoAndar = () => {}) {
   const r = { criadas: 0, atualizadas: 0, semPlano: [], total: pares.length };
   const atuais = new Map((await listarPre()).map(p => [p.id, p]));
   let n = 0;
-  for (const { turma, ucSigla } of pares) {
+  for (const { turma, ucSigla, semestre } of pares) {
     aoAndar(++n, pares.length, turma.nome, ucSigla);
     let resp;
     if (modoDemo()) resp = dadosDemo().respostaCelso(ucSigla);
-    else { const x = await buscarPlano({ turma: turma.nome, uc: ucSigla }); if (x.vazio) { r.semPlano.push(`${turma.nome} · ${ucSigla}`); continue; } resp = x.plano; }
+    else { const x = await buscarPlano({ turma: turma.nome, uc: ucSigla, semestre: semestre || "" }); if (x.vazio) { r.semPlano.push(`${turma.nome} · ${ucSigla}`); continue; } resp = x.plano; }
     if (!resp) { r.semPlano.push(`${turma.nome} · ${ucSigla}`); continue; }
     for (const nova of preCadastrosDaResposta(resp, { turma, ucSigla, catalogo: integ.catalogo })) {
       const a = atuais.get(nova.avaliacaoId), d = decidirPreCadastro(nova, a);

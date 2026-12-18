@@ -9,9 +9,9 @@ Contas puras (testáveis no Node): `js/integracao-calculo.js`. Nunca chama Celso
 ## Mudança de 18/12 (API do Celso)
 O Celso NÃO grava `integ_planos/turmas/ucs/turmaUcs` (essas coleções não serão preenchidas). A API dele é por professor logado:
 `GET https://gestao-horario-escolar.vercel.app/api/planos?turma=<código>&uc=<SIGLA>` com o **ID token do Google** da pessoa (`js/planejamento-api.js`, copiado do aulas_senai). Um plano por turma+UC; 404 = sem plano ou sem acesso. Pendência: o Celso liberar CORS para o endereço de provas.
-- Botão **"Buscar provas do Planejamento"** (Somativas → Previstas no planejamento): o professor marca turmas (as daqui) e matérias (siglas) e o sistema busca cada par.
-- Cada avaliação vira `provasPre/{turmaId__UC__semestre__data__nome}` (a API não dá id; essa é a chave estável). Mudou nome ou data no Celso = é outro pré-cadastro.
-- Capacidades da prova = união das capacidades dos encontros cujo `aulas` cruza com `aulas_relacionadas` (lê "1-7", "15 a 21", "1, 3 e 5"). Só TECNICA, e só as que existem no catálogo do Daniel. Se não der para ligar, o professor marca à mão ao confirmar.
+- Botão **"Buscar provas do Planejamento"**: uma chamada a `GET /api/planos/meus` lista as turmas x UCs do professor (ligadas às turmas daqui pelo nome, sem contar maiúsculas, hífens e espaços); ele marca e o sistema busca `/api/planos?turma=&uc=&semestre=` de cada uma. A rota já está no ar com CORS liberado para o endereço do provas (testado pelo sistema de aulas); o ID token do Google ainda não foi testado em navegador real.
+- Cada avaliação vira `provasPre/celso_<id da avaliação>` (`avaliacoes[].id` do Celso). Mudou nome ou data no Celso: atualiza, se o professor não editou.
+- Capacidades da prova = união das capacidades dos encontros (não cancelados) cujo `aulas` cruza com `aulas_relacionadas` (lê "1-7", "15 a 21", "1, 3 e 5"). O texto é livre e a numeração não é garantida: só vira capacidade se o número existir no catálogo do Daniel **e** o nome da linha bater. Só TECNICA. Se não der para ligar, o professor marca à mão ao confirmar.
 - Turmas são as do provas (`turmas`); a UC vem do catálogo do Daniel + plano de curso.
 
 ## Formato lido de `integ_*` (confirmado com o sistema de aulas)
