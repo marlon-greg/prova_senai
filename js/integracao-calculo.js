@@ -24,6 +24,11 @@ export function numerosDeAulas(texto) {
   return r;
 }
 // A UC vem do Celso com sufixo ("PBE-2"): o catálogo usa a sigla base ("PBE").
+// O Daniel tem UMA sigla por matéria; o sufixo (PBE-1, PBE-2) é o ANO e só existe no Celso. Quem valida é a turma:
+// "DETS-I-2A-27CTS" é 2º ano, então só aceita -2. Sem sufixo ou sem ano na turma não há o que validar.
+export const anoDaTurma = nome => +((String(nome || "").toUpperCase().match(/(?:^|[^0-9A-Z])(\d)[A-Z](?=[^0-9A-Z]|$)/) || [])[1] || 0) || 0;
+export const sufixoUc = c => +((String(c || "").match(/-(\d+)$/) || [])[1] || 0) || 0;
+export const ucCombinaComTurma = (codigo, turmaNome) => { const x = sufixoUc(codigo), a = anoDaTurma(turmaNome); return !x || !a || x === a; };
 export const ucBase = s => String(s || "").toUpperCase().replace(/-\d+$/, "");
 // Texto livre do Celso: "11. Estabelecer envio…; \n\n2. Demonstrar Pensamento Analítico.", ou sem número e várias na mesma linha.
 // Os números se repetem entre técnicas e socioemocionais ("4." é as duas), então o NOME manda: a capacidade do catálogo do Daniel

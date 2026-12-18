@@ -29,6 +29,7 @@ export function dadosDemo() {
   const meusCelso = () => [
     { turma: "DETS-2A", turma_id: "t-celso-1", uc: "BD", uc_nome: "Banco de Dados", semestre: "2º/2026", plano_id: "p1", papel: "principal", atualizado_em: new Date().toISOString() },
     { turma: "DETS-2A", turma_id: "t-celso-1", uc: "PBE-2", uc_nome: "Programação Back-End 2", semestre: "1º/2027", plano_id: "p3", papel: "principal", atualizado_em: new Date().toISOString() },
+    { turma: "DETS-2A", turma_id: "t-celso-1", uc: "PSOF-1", uc_nome: "Programação de Sistemas", semestre: "1º/2027", plano_id: "p4", papel: "principal", atualizado_em: new Date().toISOString() },
     { turma: "DETS-I-9Z-26CTS", turma_id: "t-celso-9", uc: "BD", uc_nome: "Banco de Dados", semestre: "2º/2026", plano_id: "p2", papel: "auxiliar", atualizado_em: new Date().toISOString() }
   ];
   const catalogo = {

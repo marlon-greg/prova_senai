@@ -5,11 +5,11 @@
 // nunca trata autoavaliação como nota.
 import { db } from "./common.js?v=20261209a";
 import { collection, doc, getDoc, getDocs, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { dadosDemo } from "./integracao-demo.js?v=20261218f";
+import { dadosDemo } from "./integracao-demo.js?v=20261218i";
 import { PLANO_CURSO } from "./plano-curso.js?v=20261113a";
-import { buscarPlano, meusPlanos } from "./planejamento-api.js?v=20261218f";
-import { preCadastrosDaResposta, decidirPreCadastro, emailChave, turmaChave, ucBase, sincConfiavel } from "./integracao-calculo.js?v=20261218f";
-export * from "./integracao-calculo.js?v=20261218f";
+import { buscarPlano, meusPlanos } from "./planejamento-api.js?v=20261218i";
+import { preCadastrosDaResposta, decidirPreCadastro, emailChave, turmaChave, ucBase, sincConfiavel, ucCombinaComTurma } from "./integracao-calculo.js?v=20261218i";
+export * from "./integracao-calculo.js?v=20261218i";
 
 export const modoDemo = () => { try { return new URLSearchParams(location.search).get("integdemo") === "1" || localStorage.getItem("integdemo") === "1"; } catch { return false; } };
 let cache = null;
@@ -45,7 +45,7 @@ export function normalizarCatalogo(docs) {
 // → [{ turma (daqui)|null, turmaCelso, ucSigla, ucNome, semestre, papel }]
 export async function meusPlanejamentos(turmasLocais) {
   const itens = modoDemo() ? dadosDemo().meusCelso() : await meusPlanos();
-  return itens.map(i => ({ turma: turmasLocais.find(t => turmaChave(t.nome) === turmaChave(i.turma)) || null, turmaCelso: i.turma, ucSigla: String(i.uc).toUpperCase(), ucNome: i.uc_nome || "", semestre: i.semestre || "", papel: i.papel || "" }));
+  return itens.map(i => ({ turma: turmasLocais.find(t => turmaChave(t.nome) === turmaChave(i.turma)) || null, turmaCelso: i.turma, ucSigla: String(i.uc).toUpperCase(), ucNome: i.uc_nome || "", semestre: i.semestre || "", papel: i.papel || "", incompativel: !ucCombinaComTurma(i.uc, i.turma) }));
 }
 // UCs conhecidas (siglas) = as do catálogo do Daniel + as do plano de curso daqui
 export const siglasDeUC = integ => [...new Set([...(integ.catalogo.capacidades || []).map(c => c.uc), ...PLANO_CURSO.unidades.map(u => u.id.toUpperCase())])].filter(Boolean).sort();
@@ -64,6 +64,7 @@ export async function buscarPlanejamento(integ, pares, aoAndar = () => {}) {
   const atuais = new Map((await listarPre()).map(p => [p.id, p]));
   let n = 0;
   for (const { turma, ucSigla, ucNome, semestre } of pares) {
+    if (!ucCombinaComTurma(ucSigla, turma.nome)) { r.semPlano.push(`${turma.nome} · ${ucSigla} (ano da matéria ≠ ano da turma)`); continue; }
     aoAndar(++n, pares.length, turma.nome, ucSigla);
     let resp;
     if (modoDemo()) resp = dadosDemo().respostaCelso(ucSigla);

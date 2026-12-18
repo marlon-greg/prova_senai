@@ -3,8 +3,8 @@
 import { db, esc, $, toast, traduzirErro } from "./common.js?v=20261209a";
 import { ic } from "./icones.js";
 import { drawer } from "./ui.js";
-import { eu, podeEditar } from "./admin-nucleo.js?v=20261218f";
-import * as I from "./integracao.js?v=20261218f";
+import { eu, podeEditar } from "./admin-nucleo.js?v=20261218i";
+import * as I from "./integracao.js?v=20261218i";
 
 let abrirNova = null, pendente = null, integ = null;
 export const iniciarIntegracao = ({ abrirNovaProva }) => { abrirNova = abrirNovaProva; };
@@ -18,7 +18,7 @@ async function buscarNoPlanejamento(turmasCache) {
   let meus;
   try { meus = await I.meusPlanejamentos(turmasCache); } catch (e) { toast(e.message || traduzirErro(e), "erro"); return; }
   const ROTULO = { principal: "principal", auxiliar: "auxiliar", coordenacao: "coordenação", criador: "criador" };
-  const linha = (m, i) => `<label class="check"><input type="checkbox" data-bi="${i}" ${m.turma ? "checked" : "disabled"}> <span><b>${esc(m.ucSigla)}</b> ${esc(m.ucNome)} · ${esc(m.turma?.nome || m.turmaCelso)} <span class="pequeno">(${esc(m.semestre)}${m.papel ? `, ${esc(ROTULO[m.papel] || m.papel)}` : ""})</span>${m.turma ? "" : ` <span class="chip off" title="Nenhuma turma daqui tem este nome">turma não cadastrada aqui</span>`}</span></label>`;
+  const linha = (m, i) => `<label class="check"><input type="checkbox" data-bi="${i}" ${m.turma && !m.incompativel ? "checked" : "disabled"}> <span><b>${esc(m.ucSigla)}</b> ${esc(m.ucNome)} · ${esc(m.turma?.nome || m.turmaCelso)} <span class="pequeno">(${esc(m.semestre)}${m.papel ? `, ${esc(ROTULO[m.papel] || m.papel)}` : ""})</span>${m.turma ? "" : ` <span class="chip off" title="Nenhuma turma daqui tem este nome">turma não cadastrada aqui</span>`}${m.turma && m.incompativel ? ` <span class="chip warn" title="O sufixo da matéria é o ano (PBE-2 = 2º ano) e a turma é de outro ano: este plano é ignorado">ano da matéria ≠ ano da turma</span>` : ""}</span></label>`;
   const d = drawer({ titulo: "Buscar provas do Planejamento", largo: true, corpoHTML: `
     <p class="pequeno" style="margin-top:0">São as turmas e matérias que você vê no Planejamento. A ligação com as turmas daqui é pelo nome (sem contar maiúsculas, hífens e espaços).</p>
     ${meus.length ? meus.map(linha).join("") : "<p class='pequeno'>Nenhum plano seu encontrado no Planejamento.</p>"}

@@ -10,17 +10,17 @@ import { proporCapacidades, capsDoTema } from "./temas-capacidades.js?v=20261126
 import { CATEGORIAS_SQL, categoriaSql, MODELOS_WEB, modeloWeb, TAGS_WEB, cobreTags, TIPOS_TAREFA, tarefasPorTipo, cenarioAtende, textoPedido } from "./praticas-categorias.js?v=20261127a";
 import { listarPlanos } from "./admin-org.js";
 import { ic } from "./icones.js";
-import { iniciarIntegracao, desenharPrevistas, integPendente, limparIntegPendente, aposCriarProva, botaoAuto, abrirAutoavaliacao } from "./admin-integracao.js?v=20261218f";
+import { iniciarIntegracao, desenharPrevistas, integPendente, limparIntegPendente, aposCriarProva, botaoAuto, abrirAutoavaliacao } from "./admin-integracao.js?v=20261218i";
 import { REGRAS_NOTA, regraDoTipo, calcNotaFinal } from "./nota-final.js";
-import { NOMES_DIAGRAMA } from "../servidor/diagrama-correcao.js?v=20261218f";
+import { NOMES_DIAGRAMA } from "../servidor/diagrama-correcao.js?v=20261218i";
 import { outroDono, minhasMaterias, nomePessoa } from "./vinculos.js?v=20261216a";
 import { drawer, drawerForm, ligarFiltros, ajudasEmPopover, menuHTML, itemMenu, vazio, pl, seta } from "./ui.js";
 import { collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, query, where, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { eu, podeEditar, ehAdmin, podeNaProva, carregarVinculos, minimoTopico, contaNoMinimo, ehTurmaTeste, abrirAba } from "./admin-nucleo.js?v=20261218f";
-import { questoesCache, questoesDoBanco, contarPorTema, textoContagem, organizarMateriais, lerBanco, lerBancos } from "./admin-bancos.js?v=20261218f";
-import { turmasCache, listarTurmas, alunosDaTurma } from "./admin-turmas.js?v=20261218f";
-import { materiaisCache, listarMateriaisCache, enviarPdf, verMaterial } from "./admin-materiais.js?v=20261218f";
-import { hojeISO, dataHoraLocal, prepararResultados, carregarResultados } from "./admin-resultados.js?v=20261218f";
+import { eu, podeEditar, ehAdmin, podeNaProva, carregarVinculos, minimoTopico, contaNoMinimo, ehTurmaTeste, abrirAba } from "./admin-nucleo.js?v=20261218i";
+import { questoesCache, questoesDoBanco, contarPorTema, textoContagem, organizarMateriais, lerBanco, lerBancos } from "./admin-bancos.js?v=20261218i";
+import { turmasCache, listarTurmas, alunosDaTurma } from "./admin-turmas.js?v=20261218i";
+import { materiaisCache, listarMateriaisCache, enviarPdf, verMaterial } from "./admin-materiais.js?v=20261218i";
+import { hojeISO, dataHoraLocal, prepararResultados, carregarResultados } from "./admin-resultados.js?v=20261218i";
 
 // o que roda na carga da tela fica guardado e o admin.js executa depois que todos os arquivos existem
 const aoCarregar = [];

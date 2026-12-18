@@ -3,8 +3,8 @@ import { db, esc, $, toast, SUPER_ADMIN, confirmar, traduzirErro, HORARIO_PADRAO
 import { iniciarBackup } from "./admin-backup.js?v=20261210b";
 import { drawer } from "./ui.js";
 import { collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { eu, ehAdmin, setHorarioCfg, setMinimoTopico } from "./admin-nucleo.js?v=20261218f";
-import { semAcento } from "./admin-somativas.js?v=20261218f";
+import { eu, ehAdmin, setHorarioCfg, setMinimoTopico } from "./admin-nucleo.js?v=20261218i";
+import { semAcento } from "./admin-somativas.js?v=20261218i";
 
 // o que roda na carga da tela fica guardado e o admin.js executa depois que todos os arquivos existem
 const aoCarregar = [];
