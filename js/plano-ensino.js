@@ -22,12 +22,26 @@ export const COLECAO_CRITERIOS = "criteriosOficiais";
 // Comportamento DESTE sistema ligado a alguns critérios (não é conteúdo do critério):
 //   grupo = só faz sentido em trabalho em grupo (não entra sozinho nas provas individuais);
 //   sinal = a participação no sistema de aulas gera evidência deste critério (sinaisDaParticipacao em evidencias.js).
-// Se a numeração das socioemocionais mudar na autoavaliação, ajustar aqui.
+// Valem só para documentos SEM "ref" (numeração antiga, global por matéria). No catálogo do Daniel (criterios[].ref) o número é posição
+// montada pela sincronização e pode mudar na virada de semestre: aí os marcadores saem do TEXTO do critério (extrasPeloTexto), nunca do número.
 const EXTRAS = {
   "bd.cr40": { sinal: "prazo" }, "bd.cr41": { grupo: true }, "bd.cr42": { sinal: "tempo" },
   "bd.cr47": { grupo: true, sinal: "coopera" }, "bd.cr49": { sinal: "busca" }, "bd.cr50": { sinal: "iniciativa" }
 };
 
+// Marcadores de um critério SOCIOEMOCIONAL lidos do texto (não dependem de numeração). Reproduz os marcadores antigos
+// (bd.cr40 prazo, cr41 grupo, cr42 tempo, cr47 grupo+coopera, cr49 busca, cr50 iniciativa) quando o texto é parecido.
+export function extrasPeloTexto(texto) {
+  const x = semAcento(texto), e = {};
+  const grupo = /\b(grupo|equipe|dupla)\b/.test(x);
+  if (/\bprazo\b/.test(x)) e.sinal = "prazo";
+  else if (/\btempo (disponivel|combinado|previsto)\b/.test(x)) e.sinal = "tempo";
+  else if (/\b(grupo|equipe|dupla|colegas?)\b/.test(x) && /(trabalhou junto|ajudou|coopera|colabor)/.test(x)) e.sinal = "coopera";
+  else if (/(alem do conteudo|sem ser pedido|iniciativa|proativ)/.test(x)) e.sinal = "iniciativa";
+  else if (/(por conta propria|documentacao ou exemplos)/.test(x)) e.sinal = "busca";
+  if (grupo && !/(consult|documentacao)/.test(x)) e.grupo = true;
+  return e;
+}
 // uid -> [[id, capacidade, texto, explicação, extras]] — preenchido por usarCriteriosOficiais
 export const CRITERIOS = {};
 export const idCriterio = (uid, numero) => `${uid}.cr${String(numero).padStart(2, "0")}`;
@@ -48,7 +62,8 @@ export function usarCriteriosOficiais(docs) {
       for (const c of cap.criterios || []) {
         if (c.ativo === false || !(Number(c.numero) > 0) || !c.texto) continue;
         const id = idCriterio(u.id, c.numero);
-        lista.push([id, capId, c.texto, c.explicacao || c.texto, { ...EXTRAS[id], ...(c.manual ? { manual: true } : {}) }]);
+        const extras = c.ref ? (cap.tipo === "SOCIOEMOCIONAL" ? extrasPeloTexto(c.texto) : {}) : EXTRAS[id];
+        lista.push([id, capId, c.texto, c.explicacao || c.texto, { ...extras, ...(c.manual ? { manual: true } : {}) }]);
       }
     }
     CRITERIOS[u.id] = lista.sort((a, b) => a[0].localeCompare(b[0], "pt-BR", { numeric: true }));

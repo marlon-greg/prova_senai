@@ -3,7 +3,7 @@ import { lerArea, emTeste } from "./area.js";
 import { db, auth, corrigir, esc, $, toast, apagarTentativaTeste, confirmar, modal, traduzirErro, temaDe, ordenarTemas, idsConsulta, bancosDaProva, temasDoBanco, rotuloDias, nomeTurma, semestreDe, rotuloSemestre, semestreVizinho, semestreDaProva, materiaDaProva, materiaCorrigida, temasDoAlunoNaRec, bancoDaQuestao, bancosTeoricos, chaveTexto, dataCurta, semestreCursoAtual, cotaDaProva } from "./common.js?v=20261209a";
 import { tamanhoTexto, MAX_MB } from "./material.js";
 import { htmlEditorTopicos, editorTopicos } from "./plano-curso-ui.js?v=20261126c";
-import { criteriosDaUnidade, codigoCriterio } from "./plano-ensino.js?v=20261116a";
+import { criteriosDaUnidade, codigoCriterio } from "./plano-ensino.js?v=20261218g";
 import { PLANO_CURSO, unidadeDaMateria, unidadesDoSemestre } from "./plano-curso.js?v=20261113a";
 import { abrirAula, resumoDaAula } from "./aula-embutida.js?v=20261210e";
 import { proporCapacidades, capsDoTema } from "./temas-capacidades.js?v=20261126a";

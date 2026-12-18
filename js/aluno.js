@@ -25,7 +25,7 @@ import { montarFormato, temFormato, FORMATOS, rotuloFormato, textoParaFalar, tex
 const controles = {};   // qid -> controle do formato adaptado (valor, preencher, travar)
 import { abrirLeitorPdf } from "./leitor-pdf.js";
 import { topicosDaProva, htmlConhecimentos, rotuloTec, nivelK } from "./plano-curso.js?v=20261112d";
-import { criteriosDaProva, NIVEIS_RUBRICA, carregarCriteriosOficiais } from "./plano-ensino.js?v=20261116a";
+import { criteriosDaProva, NIVEIS_RUBRICA, carregarCriteriosOficiais } from "./plano-ensino.js?v=20261218g";
 import { toolbar, collapsible, vazio, statTiles, chips } from "./ui.js";
 import { completar, aplicarVisual, mesclarQuestao } from "./acessibilidade.js";
 import { desenharNotasAluno } from "./aluno-notas.js?v=20261210a";
