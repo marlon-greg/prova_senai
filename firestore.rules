@@ -389,6 +389,23 @@ service cloud.firestore {
                   // a prova que o aluno já fez (título e matéria para as conquistas dele)
                   || (aluno() && exists(/databases/$(db)/documents/tentativas/$(uid() + '_' + p)));
       allow write: if professor();
+      // liberação de aluno SEM autoavaliação (integração): auditável, só nasce com motivo, quem liberou e a hora do servidor.
+      // Não se edita nem se apaga (só o admin, para corrigir engano). O aluno lê a própria para a tela saber.
+      match /liberacoesAuto/{em} {
+        allow read: if equipe() || eu(em);
+        allow create: if professor() && request.resource.data.keys().hasOnly(['email', 'motivo', 'por', 'em'])
+                      && request.resource.data.email == em
+                      && request.resource.data.motivo is string && request.resource.data.motivo.trim().size() >= 5
+                      && request.resource.data.por == email().lower() && request.resource.data.em == request.time;
+        allow update: if false;
+        allow delete: if admin();
+      }
+    }
+    // provas previstas no planejamento do Celso (id = id da avaliação dele). Nascem "pre-cadastrada"; o professor
+    // confirma (vira prova), edita ou descarta. Nunca viram prova sozinhas.
+    match /provasPre/{id} {
+      allow read: if equipe();
+      allow write: if professor();
     }
 
     // ---------- tentativas ----------
@@ -423,6 +440,16 @@ service cloud.firestore {
            && vidasDepois - vidasAntes >= cobDepois - cobAntes
            && (depois != null || n <= 0 || cobDepois >= math.floor((request.time - antes).seconds() / n) - 1));
     }
+    // AUTOAVALIAÇÃO (integração): a prova pode exigir que o aluno tenha respondido a autoavaliação das capacidades que cobre.
+    // prova.integ = { exigeAutoavaliacao: true, chavesCap: ['BD-TECNICA-7', ...] }; status = integ_autoavaliacaoStatus/{email}.respondidas
+    // (mapa chave -> hora da resposta; só as RESPONDIDAS entram). Libera quem tiver o registro provas/{id}/liberacoesAuto/{email}.
+    function autoOk(pid) {
+      let integ = prova(pid).get('integ', {});
+      return integ.get('exigeAutoavaliacao', false) != true
+        || exists(/databases/$(db)/documents/provas/$(pid)/liberacoesAuto/$(email().lower()))
+        || (exists(/databases/$(db)/documents/integ_autoavaliacaoStatus/$(email().lower()))
+            && get(/databases/$(db)/documents/integ_autoavaliacaoStatus/$(email().lower())).data.get('respondidas', {}).keys().hasAll(integ.get('chavesCap', [])));
+    }
     match /tentativas/{t} {
       // aluno: a própria. "resource == null" = ainda não começou (a lista de provas confere se já existe);
       // só vale para o id dele (uid_prova), para não descobrir quem começou
@@ -443,6 +470,8 @@ service cloud.firestore {
         && prova(request.resource.data.provaId).liberada == true
         // barrado pelo professor não começa; com a entrada fechada (na hora ou pelo horário), só quem ele deixou entrar
         && !(email().lower() in prova(request.resource.data.provaId).get('bloqueados', []))
+        // autoavaliação feita (ou liberada com motivo pelo professor): a regra vale também fora da tela
+        && autoOk(request.resource.data.provaId)
         && ((prova(request.resource.data.provaId).get('entradaFechada', false) != true
              && (prova(request.resource.data.provaId).get('entradaAte', null) == null || request.time < prova(request.resource.data.provaId).entradaAte))
             || email().lower() in prova(request.resource.data.provaId).get('liberadosEntrada', []))
@@ -693,7 +722,23 @@ service cloud.firestore {
     match /aulasMapas/{id} {
       allow read, write: if professor();
     }
-    // <<< AULAS <<<
+        // ---- INTEGRAÇÃO (Celso = planejamento, Daniel = autoavaliação): espelho SÓ DE LEITURA ----
+    // Quem grava é a função agendada do sistema de aulas, com a conta de serviço (admin SDK ignora as regras).
+    // Aqui ninguém escreve: nem professor, nem aluno. Coleções: integ_turmas, integ_ucs, integ_turmaUcs, integ_planos,
+    // integ_catalogoDaniel, integ_aplicacoes, integ_autoavaliacaoStatus, integ_sync.
+    match /integ_turmas/{id}          { allow read: if equipe(); allow write: if false; }
+    match /integ_ucs/{id}             { allow read: if equipe(); allow write: if false; }
+    match /integ_turmaUcs/{id}        { allow read: if equipe(); allow write: if false; }
+    match /integ_planos/{id}          { allow read: if equipe(); allow write: if false; }
+    match /integ_catalogoDaniel/{id}  { allow read: if equipe(); allow write: if false; }
+    match /integ_aplicacoes/{id}      { allow read: if equipe(); allow write: if false; }
+    match /integ_sync/{id}            { allow read: if equipe(); allow write: if false; }
+    // status da autoavaliação: id = e-mail do aluno em minúsculas; o aluno lê SÓ o dele (para ver o aviso na tela)
+    match /integ_autoavaliacaoStatus/{em} {
+      allow read: if equipeGeral() || eu(em);
+      allow write: if false;
+    }
+// <<< AULAS <<<
 
   }
 }
