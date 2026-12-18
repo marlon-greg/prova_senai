@@ -2,23 +2,20 @@
 // Só é usado com ?integdemo=1 no painel (ou no aluno de demonstração). Nada daqui é gravado em integ_*.
 const hoje = new Date(), dia = n => { const d = new Date(hoje); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 export function dadosDemo() {
-  const turmas = [
-    { id: "t-celso-1", codigo: "DETS-I-1A-26CT-S", nome: "Desenvolvimento de Sistemas 1A", unidade: "Itu", serie: 1, grupo: "A", anoLetivo: 2026, ativo: true, turmaAnteriorId: null },
-    { id: "t-celso-0", codigo: "DETS-I-1A-25CT-S", nome: "Desenvolvimento de Sistemas 1A (2025)", unidade: "Itu", serie: 1, grupo: "A", anoLetivo: 2025, ativo: false, turmaAnteriorId: null }
-  ];
-  const ucs = [{ id: "uc-bd", sigla: "BD", nome: "Banco de Dados", cargaHoraria: 120 }];
-  const planos = [{
-    id: "plano-bd-1a", turmaId: "t-celso-1", ucSigla: "BD", semestre: "2026-2", atualizadoEm: new Date().toISOString(), ativo: true,
+  // resposta FICTÍCIA da API do Celso (um plano por turma+UC), no formato do api-planos.md
+  const respostaCelso = uc => String(uc).toUpperCase() !== "BD" ? null : ({
+    contexto: { unidade_curricular: "Banco de Dados", semestre: "2º/2026", total_de_encontros: 3 },
+    plano: { sa_formativa: "", sa_somativa: "" },
     encontros: [
-      { ordem: 1, data: dia(-20), capacidades: [{ tipo: "TECNICA", numero: 7 }] },
-      { ordem: 2, data: dia(-13), capacidades: [{ tipo: "TECNICA", numero: 7 }, { tipo: "TECNICA", numero: 8 }] },
-      { ordem: 3, data: dia(-6), capacidades: [{ tipo: "SOCIOEMOCIONAL", numero: 1 }] }
+      { ordem: 1, data: dia(-20), aulas: "1-7", capacidades: "7. Criar o modelo físico do banco", conhecimentos: "2.1 Modelo físico" },
+      { ordem: 2, data: dia(-13), aulas: "8-14", capacidades: "7. Criar o modelo físico do banco\n8. Manipular dados com SQL", conhecimentos: "2.8 SQL" },
+      { ordem: 3, data: dia(-6), aulas: "15-21", capacidades: "9. Capacidade que não está no catálogo", conhecimentos: "3.1 Consultas" }
     ],
     avaliacoes: [
-      { id: "av-bd-1", nome: "MS1: DDL e DML", tipo: "somativa", dataAplicacao: dia(3), aulasRelacionadas: [1, 2], linkAutoavaliacao: "" },
-      { id: "av-bd-2", nome: "Formativa: consultas", tipo: "formativa", dataAplicacao: dia(10), aulasRelacionadas: [3] }
+      { nome: "MS1: DDL e DML", tipo: "somativa", aulas_relacionadas: "1-14", data_aplicacao: dia(3), observacoes: "" },
+      { nome: "Formativa: consultas", tipo: "formativa", aulas_relacionadas: "15 a 21", data_aplicacao: dia(10), observacoes: "" }
     ]
-  }];
+  });
   const catalogo = {
     capacidades: [
       { uc: "BD", tipo: "TECNICA", numero: 7, nome: "Criar o modelo físico do banco", ativo: true },
@@ -38,5 +35,5 @@ export function dadosDemo() {
     "bruno@aluno.senai.br": { email: "bruno@aluno.senai.br", respondidas: { "BD-TECNICA-7": iso(5) }, naoConsigo: {} },
     "carla@aluno.senai.br": { email: "carla@aluno.senai.br", respondidas: {}, naoConsigo: {} }
   };
-  return { turmas, ucs, planos, catalogo, status, sync: { ok: true, em: new Date().toISOString(), demo: true }, emailsTurma: Object.keys(status).concat("davi@aluno.senai.br") };
+  return { respostaCelso, catalogo, status, sync: { ok: true, em: new Date().toISOString(), demo: true } };
 }

@@ -5,56 +5,71 @@
 // nunca trata autoavaliação como nota.
 import { db } from "./common.js?v=20261209a";
 import { collection, doc, getDoc, getDocs, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { dadosDemo } from "./integracao-demo.js?v=20261218a";
-import { preCadastrosDosPlanos, decidirPreCadastro, emailChave } from "./integracao-calculo.js?v=20261218a";
-export * from "./integracao-calculo.js?v=20261218a";
+import { dadosDemo } from "./integracao-demo.js?v=20261218b";
+import { PLANO_CURSO } from "./plano-curso.js?v=20261113a";
+import { buscarPlano } from "./planejamento-api.js?v=20261218b";
+import { preCadastrosDaResposta, decidirPreCadastro, emailChave } from "./integracao-calculo.js?v=20261218b";
+export * from "./integracao-calculo.js?v=20261218b";
 
 export const modoDemo = () => { try { return new URLSearchParams(location.search).get("integdemo") === "1" || localStorage.getItem("integdemo") === "1"; } catch { return false; } };
 let cache = null;
 
-// { fonte: "firestore"|"demo"|"vazio", turmas, ucs, turmaUcs, planos, catalogo:{capacidades,criterios}, sync, erro }
+// Só o catálogo do Daniel e o estado da sincronização vêm do Firestore (integ_catalogoDaniel, integ_sync).
+// Planos/avaliações NÃO: o Celso responde por professor logado (ver buscarPlanejamento).
+// { fonte: "firestore"|"demo"|"vazio", catalogo:{capacidades,criterios}, sync, erro }
 export async function carregar(forcar = false) {
   if (cache && !forcar) return cache;
-  if (modoDemo()) { const d = dadosDemo(); return (cache = { fonte: "demo", ...d, turmaUcs: [] }); }
+  if (modoDemo()) { const d = dadosDemo(); return (cache = { fonte: "demo", catalogo: d.catalogo, sync: d.sync }); }
   try {
-    const ler = async n => (await getDocs(collection(db, n))).docs.map(d => ({ id: d.id, ...d.data() }));
-    const [turmas, ucs, turmaUcs, planos, cat, sync] = await Promise.all([ler("integ_turmas"), ler("integ_ucs"), ler("integ_turmaUcs"), ler("integ_planos"), ler("integ_catalogoDaniel"), getDoc(doc(db, "integ_sync", "ultimo")).catch(() => null)]);
-    if (!turmas.length && !planos.length) return (cache = { fonte: "vazio", turmas, ucs, turmaUcs, planos, catalogo: { capacidades: [], criterios: [] }, sync: null });
-    return (cache = { fonte: "firestore", turmas, ucs, turmaUcs, planos, catalogo: normalizarCatalogo(cat), sync: sync?.exists?.() ? sync.data() : null });
-  } catch (e) { return (cache = { fonte: "vazio", turmas: [], ucs: [], turmaUcs: [], planos: [], catalogo: { capacidades: [], criterios: [] }, sync: null, erro: e }); }
+    const cat = (await getDocs(collection(db, "integ_catalogoDaniel"))).docs.map(d => ({ id: d.id, ...d.data() }));
+    const sync = await getDoc(doc(db, "integ_sync", "ultimo")).catch(() => null);
+    return (cache = { fonte: cat.length ? "firestore" : "vazio", catalogo: normalizarCatalogo(cat), sync: sync?.exists?.() ? sync.data() : null });
+  } catch (e) { return (cache = { fonte: "vazio", catalogo: { capacidades: [], criterios: [] }, sync: null, erro: e }); }
 }
-// integ_catalogoDaniel: um documento por UC ({ uc|sigla, capacidades:[…], criterios:[…] }) ou um por item; aceita os dois formatos
+// integ_catalogoDaniel: um documento por item (kind), como o sistema de aulas grava; aceita também um documento por UC com listas
 export function normalizarCatalogo(docs) {
   const capacidades = [], criterios = [];
   const tipo = t => String(t || "").toUpperCase();
   for (const d of docs || []) {
     const uc = String(d.uc || d.ucSigla || d.sigla || (d.kind ? "" : d.id) || "").toUpperCase();
-    // formato do sistema de aulas: um documento por item (kind), capacidade do critério = número
     if (d.kind === "capacidade") capacidades.push({ uc, tipo: tipo(d.tipo), numero: Number(d.numero), nome: d.descricao || d.nome || "", ativo: d.ativo !== false });
     else if (d.kind === "criterio") criterios.push({ uc, capacidade: { tipo: tipo(d.tipo || d.capacidade?.tipo), numero: Number(d.capacidade?.numero ?? d.capacidade) }, numero: Number(d.numero), texto: d.texto || "", explicacao: d.explicacao || "", ativo: d.ativo !== false });
-    else {   // formato antigo: um documento por UC com listas
+    else {
       for (const c of d.capacidades || []) capacidades.push({ uc, ...c, nome: c.nome || c.descricao || "" });
       for (const c of d.criterios || []) criterios.push({ uc, ...c });
     }
   }
   return { capacidades, criterios };
 }
-export const turmaPorId = (integ, id) => integ.turmas.find(t => t.id === id) || null;
-export const nomeUC = (integ, sigla) => integ.ucs.find(u => String(u.sigla).toUpperCase() === String(sigla).toUpperCase())?.nome || sigla;
+// UCs conhecidas (siglas) = as do catálogo do Daniel + as do plano de curso daqui
+export const siglasDeUC = integ => [...new Set([...(integ.catalogo.capacidades || []).map(c => c.uc), ...PLANO_CURSO.unidades.map(u => u.id.toUpperCase())])].filter(Boolean).sort();
+export const nomeUC = (integ, sigla) => PLANO_CURSO.unidades.find(u => u.id.toUpperCase() === String(sigla).toUpperCase())?.nome || sigla;
+
+// ---------- Planejamento do Celso (por professor logado) ----------
+// Para cada turma x UC pedida: busca o plano (ID token do Google da pessoa), tira as avaliações e grava os pré-cadastros.
+// 404 = sem plano ou sem acesso (normal). Erro de rede/login para na hora. Nunca cria prova.
+export async function buscarPlanejamento(integ, pares, aoAndar = () => {}) {
+  const r = { criadas: 0, atualizadas: 0, semPlano: [], total: pares.length };
+  const atuais = new Map((await listarPre()).map(p => [p.id, p]));
+  let n = 0;
+  for (const { turma, ucSigla } of pares) {
+    aoAndar(++n, pares.length, turma.nome, ucSigla);
+    let resp;
+    if (modoDemo()) resp = dadosDemo().respostaCelso(ucSigla);
+    else { const x = await buscarPlano({ turma: turma.nome, uc: ucSigla }); if (x.vazio) { r.semPlano.push(`${turma.nome} · ${ucSigla}`); continue; } resp = x.plano; }
+    if (!resp) { r.semPlano.push(`${turma.nome} · ${ucSigla}`); continue; }
+    for (const nova of preCadastrosDaResposta(resp, { turma, ucSigla, catalogo: integ.catalogo })) {
+      const a = atuais.get(nova.avaliacaoId), d = decidirPreCadastro(nova, a);
+      if (d.acao === "criar") { await setDoc(doc(db, "provasPre", nova.avaliacaoId), { ...nova, status: "pre-cadastrada", editadoPeloProfessor: false, criadoEm: serverTimestamp() }); r.criadas++; }
+      else if (d.acao === "atualizar") { await updateDoc(doc(db, "provasPre", nova.avaliacaoId), { ...Object.fromEntries(d.campos.map(k => [k, nova[k]])), atualizadoEm: serverTimestamp() }); r.atualizadas++; }
+    }
+  }
+  return r;
+}
 
 // ---------- pré-cadastro de provas (coleção NOSSA: provasPre/{avaliacaoId}) ----------
 // Nunca vira prova sozinha; o professor confirma, edita ou descarta. Idempotente: a chave é o id da avaliação do Celso.
 export async function listarPre() { return (await getDocs(collection(db, "provasPre"))).docs.map(d => ({ id: d.id, ...d.data() })); }
-export async function sincronizarPre(integ) {
-  const atuais = new Map((await listarPre()).map(p => [p.id, p]));
-  let criadas = 0, atualizadas = 0;
-  for (const n of preCadastrosDosPlanos(integ.planos.filter(p => p.ativo !== false))) {
-    const a = atuais.get(n.avaliacaoId), d = decidirPreCadastro(n, a);
-    if (d.acao === "criar") { await setDoc(doc(db, "provasPre", n.avaliacaoId), { ...n, status: "pre-cadastrada", editadoPeloProfessor: false, criadoEm: serverTimestamp() }); criadas++; }
-    else if (d.acao === "atualizar") { await updateDoc(doc(db, "provasPre", n.avaliacaoId), Object.fromEntries([...d.campos.map(k => [k, n[k]]), ["capacidades", n.capacidades], ["atualizadoEm", serverTimestamp()]])); atualizadas++; }
-  }
-  return { criadas, atualizadas };
-}
 export const editarPre = (id, campos) => updateDoc(doc(db, "provasPre", id), { ...campos, editadoPeloProfessor: true, atualizadoEm: serverTimestamp() });
 export const descartarPre = (id, por) => updateDoc(doc(db, "provasPre", id), { status: "descartada", descartadaPor: por, descartadaEm: serverTimestamp() });
 export const reabrirPre = id => updateDoc(doc(db, "provasPre", id), { status: "pre-cadastrada" });

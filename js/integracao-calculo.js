@@ -8,38 +8,46 @@ export const chaveCrit = (uc, cr) => `${chaveCap(uc, cr?.capacidade)}-${Number(c
 const semHora = d => String(d || "").slice(0, 10);
 
 // ---- pré-cadastro ----
-// Cada avaliação do plano do Celso vira um pré-cadastro, com o id da avaliação como chave (idempotente).
-export function preCadastrosDosPlanos(planos) {
-  const r = [];
-  for (const pl of planos || []) {
-    for (const av of pl.avaliacoes || []) {
-      if (!av?.id || !["somativa", "formativa"].includes(String(av.tipo || "").toLowerCase())) continue;
-      r.push({
-        avaliacaoId: String(av.id), planoId: pl.id || null, turmaIntegId: pl.turmaId, ucSigla: String(pl.ucSigla || "").toUpperCase(), semestre: pl.semestre || null,
-        nome: av.nome || "Avaliação", tipo: String(av.tipo).toLowerCase(), dataAplicacao: semHora(av.dataAplicacao),
-        aulasRelacionadas: av.aulasRelacionadas || [], capacidades: capacidadesDaAvaliacao(pl, av)
-      });
-    }
-  }
+// A API do Celso devolve UM plano por turma+UC (sem ids nas avaliações). A chave estável do pré-cadastro é
+// turma (id daqui) + UC + semestre + data de aplicação + nome.
+const sem = t => String(t || "").normalize("NFD").replace(/\p{M}+/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+export const semestreChave = s => { const m = /(\d)\D+(\d{4})/.exec(s || ""); return m ? `${m[2]}-${m[1]}` : sem(s) || "sem-semestre"; };
+export const chavePre = ({ turmaId, ucSigla, semestre, dataAplicacao, nome }) =>
+  [turmaId, String(ucSigla).toUpperCase(), semestreChave(semestre), semHora(dataAplicacao) || "sem-data", sem(nome).slice(0, 40) || "avaliacao"].join("__");
+// "1-7", "Aulas 1 a 14", "1, 3 e 5" -> Set de números de aula
+export function numerosDeAulas(texto) {
+  const r = new Set(), t = String(texto ?? "");
+  for (const m of t.matchAll(/(\d+)\s*(?:-|–|a|até|ate)\s*(\d+)/gi)) { const x = +m[1], y = +m[2]; if (y >= x && y - x < 400) for (let i = x; i <= y; i++) r.add(i); }
+  for (const m of t.replace(/(\d+)\s*(?:-|–|a|até|ate)\s*(\d+)/gi, " ").matchAll(/\d+/g)) r.add(+m[0]);
   return r;
 }
-// capacidades que a avaliação cobre = as dos encontros ligados a ela (aulasRelacionadas = ordem dos encontros)
-export function capacidadesDaAvaliacao(plano, av) {
-  const ordens = new Set((av.aulasRelacionadas || []).map(Number));
-  const mapa = new Map();
-  for (const e of plano.encontros || []) {
-    if (!ordens.has(Number(e.ordem))) continue;
-    for (const c of e.capacidades || []) if (c && typeof c === "object" && c.tipo && c.numero != null) mapa.set(chaveCap(plano.ucSigla, c), { tipo: String(c.tipo).toUpperCase(), numero: Number(c.numero) });
-  }
-  return [...mapa.values()];
+// texto livre do Celso ("11. Utilizar funções…") -> números de capacidade (linha que começa com número)
+export const numerosDeCapacidades = texto => [...new Set(String(texto || "").split(/\r?\n/).map(l => /^\s*[•\-–*]?\s*(\d{1,2})\s*[.)\-–]/.exec(l)?.[1]).filter(Boolean).map(Number))];
+// capacidade da prova = união das capacidades dos encontros cujas aulas cruzam com aulas_relacionadas.
+// Só TECNICA vem do texto do Celso; se o catálogo do Daniel já chegou, só entra o que existe nele.
+export function capacidadesDaAvaliacao(resp, av, ucSigla, catalogo) {
+  const alvo = numerosDeAulas(av.aulas_relacionadas ?? av.aulasRelacionadas);
+  if (!alvo.size) return [];
+  const nums = new Set();
+  for (const e of resp.encontros || []) if ([...numerosDeAulas(e.aulas)].some(n => alvo.has(n))) numerosDeCapacidades(e.capacidades).forEach(n => nums.add(n));
+  const tem = catalogo?.capacidades?.length ? new Set(capacidadesDaUC(catalogo, ucSigla).map(x => chaveCap(ucSigla, x))) : null;
+  return [...nums].sort((x, y) => x - y).map(n => ({ tipo: "TECNICA", numero: n })).filter(x => !tem || tem.has(chaveCap(ucSigla, x)));
+}
+export function preCadastrosDaResposta(resp, { turma, ucSigla, catalogo }) {
+  const uc = String(ucSigla).toUpperCase(), semestre = resp?.contexto?.semestre || "";
+  return (resp?.avaliacoes || []).filter(av => ["somativa", "formativa"].includes(String(av.tipo || "").toLowerCase()) && av.nome).map(av => {
+    const base = { turmaId: turma.id, ucSigla: uc, semestre, nome: av.nome, dataAplicacao: semHora(av.data_aplicacao) };
+    return { avaliacaoId: chavePre(base), ...base, turmaNome: turma.nome || "", tipo: String(av.tipo).toLowerCase(), aulasRelacionadas: String(av.aulas_relacionadas ?? ""),
+      observacoes: av.observacoes || "", capacidades: capacidadesDaAvaliacao(resp, av, uc, catalogo) };
+  });
 }
 // O que fazer com um pré-cadastro que o Celso mandou de novo, dado o que já existe aqui.
 // Nunca sobrescreve o que o professor editou, confirmou ou descartou.
 export function decidirPreCadastro(novo, atual) {
   if (!atual) return { acao: "criar" };
   if (atual.status !== "pre-cadastrada" || atual.editadoPeloProfessor) return { acao: "manter" };
-  const campos = ["nome", "tipo", "dataAplicacao", "turmaIntegId", "ucSigla"];
-  const mudou = campos.filter(k => (atual[k] ?? "") !== (novo[k] ?? ""));
+  const campos = ["tipo", "capacidades"];   // nome/data/turma/UC fazem parte da chave: mudou = é outro pré-cadastro
+  const mudou = campos.filter(k => JSON.stringify(atual[k] ?? "") !== JSON.stringify(novo[k] ?? ""));
   return mudou.length ? { acao: "atualizar", campos: mudou } : { acao: "manter" };
 }
 

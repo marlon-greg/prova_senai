@@ -3,9 +3,8 @@
 import { db, esc, $, toast, traduzirErro } from "./common.js?v=20261209a";
 import { ic } from "./icones.js";
 import { drawer } from "./ui.js";
-import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { eu, podeEditar } from "./admin-nucleo.js?v=20261218a";
-import * as I from "./integracao.js?v=20261218a";
+import { eu, podeEditar } from "./admin-nucleo.js?v=20261218b";
+import * as I from "./integracao.js?v=20261218b";
 
 let abrirNova = null, pendente = null, integ = null;
 export const iniciarIntegracao = ({ abrirNovaProva }) => { abrirNova = abrirNovaProva; };
@@ -13,9 +12,30 @@ export const integPendente = () => pendente;
 export const limparIntegPendente = () => { pendente = null; };
 const dataBR = d => String(d || "").split("-").reverse().join("/");
 
-// turma local ligada à turma do Celso: pelo id interno guardado (estável); sem ele, pelo código = nome da turma local
-export const turmaLocalDe = (turmasCache, turmaIntegId, codigo) =>
-  turmasCache.find(t => t.integTurmaId === turmaIntegId) || turmasCache.find(t => codigo && String(t.nome || "").trim().toUpperCase() === String(codigo).toUpperCase()) || null;
+// ---------- buscar no Planejamento (Celso) ----------
+const LS = "integ:buscaPlanejamento";
+function buscarNoPlanejamento(turmasCache) {
+  let salvo = {}; try { salvo = JSON.parse(localStorage.getItem(LS) || "{}"); } catch { /* sem preferência */ }
+  const siglas = I.siglasDeUC(integ), tAnt = new Set(salvo.turmas || []), uAnt = new Set(salvo.ucs || []);
+  const d = drawer({ titulo: "Buscar provas do Planejamento", largo: true, corpoHTML: `
+    <p class="pequeno" style="margin-top:0">Escolha as turmas e as matérias <b>que são suas</b>. O Planejamento responde só o que você vê lá (sem plano ou sem acesso = "não achei"). O Google pode pedir para você confirmar o login.</p>
+    <fieldset class="temas-box"><legend>Turmas</legend>${turmasCache.map(t => `<label class="check"><input type="checkbox" data-bt="${esc(t.id)}" ${tAnt.has(t.id) ? "checked" : ""}> <span>${esc(t.nome)}</span></label>`).join("") || "<p class='pequeno'>Nenhuma turma cadastrada.</p>"}</fieldset>
+    <fieldset class="temas-box"><legend>Matérias (sigla do Planejamento)</legend>${siglas.map(s => `<label class="check"><input type="checkbox" data-bu="${esc(s)}" ${uAnt.has(s) ? "checked" : ""}> <span><b>${esc(s)}</b> ${esc(I.nomeUC(integ, s))}</span></label>`).join("")}</fieldset>
+    <div id="btMsg" class="pequeno" role="status"></div>`,
+    acoes: [{ t: "Buscar", onClick: async () => {
+      const ts = [...d.corpo.querySelectorAll("[data-bt]:checked")].map(i => i.dataset.bt), us = [...d.corpo.querySelectorAll("[data-bu]:checked")].map(i => i.dataset.bu);
+      if (!ts.length || !us.length) { toast("Marque ao menos uma turma e uma matéria.", "erro"); return false; }
+      try { localStorage.setItem(LS, JSON.stringify({ turmas: ts, ucs: us })); } catch { /* ok */ }
+      const pares = ts.flatMap(id => us.map(ucSigla => ({ turma: turmasCache.find(t => t.id === id), ucSigla })));
+      const msg = d.corpo.querySelector("#btMsg");
+      try {
+        const r = await I.buscarPlanejamento(integ, pares, (n, t, tn, uc) => { msg.textContent = `Buscando ${n} de ${t}: ${tn} · ${uc}…`; });
+        toast(`${r.criadas} avaliação(ões) nova(s), ${r.atualizadas} atualizada(s)${r.semPlano.length ? `; ${r.semPlano.length} sem plano ou sem acesso` : ""}.`, "ok");
+        if (r.semPlano.length) console.info("Sem plano ou sem acesso:", r.semPlano);
+      } catch (e) { msg.innerHTML = `<b>Não deu:</b> ${esc(e.message || traduzirErro(e))}`; return false; }
+      desenharPrevistas(turmasCache);
+    } }, { t: "Cancelar", classe: "leve" }] });
+}
 
 // ---------- provas previstas ----------
 export async function desenharPrevistas(turmasCache) {
@@ -23,30 +43,27 @@ export async function desenharPrevistas(turmasCache) {
   if (!box) { box = document.createElement("div"); box.id = "integPrevistas"; $("#listaProvas").before(box); }
   if (!podeEditar()) { box.innerHTML = ""; return; }
   integ = await I.carregar(true);
-  if (integ.fonte === "vazio") { box.innerHTML = ""; return; }   // ainda sem integração: não mostra nada
-  let aviso = "";
-  try { const r = await I.sincronizarPre(integ); if (r.criadas || r.atualizadas) aviso = `${r.criadas} nova(s), ${r.atualizadas} com data/nome atualizado`; }
-  catch (e) { aviso = "não deu para guardar os pré-cadastros: " + traduzirErro(e); }
+  const aviso = integ.fonte === "vazio" ? "o catálogo do Daniel ainda não chegou (capacidades e critérios ficam vazios)" : "";
   const pres = (await I.listarPre().catch(() => [])).filter(p => p.status === "pre-cadastrada")
     .sort((a, b) => String(a.dataAplicacao).localeCompare(String(b.dataAplicacao)));
-  const turmaAtiva = id => I.turmaPorId(integ, id)?.ativo !== false;
-  const lista = pres.filter(p => turmaAtiva(p.turmaIntegId));
+  const lista = pres;
   const demo = integ.fonte === "demo" ? `<span class="chip warn" title="Dados fictícios (?integdemo=1)">dados de demonstração</span>` : "";
   box.innerHTML = `<details class="recolhivel" ${lista.length ? "open" : ""}><summary><span class="rc-titulo">${ic("cal", { size: 16 })} Previstas no planejamento</span>
-    <span class="rc-resumo">${lista.length ? `${lista.length} para confirmar` : "nada pendente"} ${demo}</span></summary>
+    <span class="rc-resumo">${lista.length ? `${lista.length} para confirmar` : "nada pendente"} ${demo}</span><button type="button" class="leve mini" id="btnBuscarPlan" style="margin-left:auto">Buscar provas do Planejamento</button></summary>
     <div class="rc-corpo">
-      <p class="pequeno" style="margin-top:0">Vêm do plano de ensino (Celso). <b>Nenhuma vira prova sozinha</b>: você confirma, edita a data ou descarta.${aviso ? ` <i>${esc(aviso)}</i>` : ""}</p>
+      <p class="pequeno" style="margin-top:0">Vêm do plano de ensino (Celso), buscado com a sua conta: só aparece o que você vê lá. <b>Nenhuma vira prova sozinha</b>: você confirma, edita a data ou descarta.${aviso ? ` <i>${esc(aviso)}</i>` : ""}</p>
       ${lista.length ? lista.map(p => {
-        const t = I.turmaPorId(integ, p.turmaIntegId), local = turmaLocalDe(turmasCache, p.turmaIntegId, t?.codigo);
+        const local = turmasCache.find(x => x.id === p.turmaId);
         return `<div class="cartao-prova compacto" data-pre="${esc(p.id)}"><div class="cp-info">
           <div class="cp-l1"><h3>${esc(p.nome)}</h3><span class="chip ${p.tipo === "somativa" ? "info" : "off"}">${esc(p.tipo)}</span><span class="chip warn">pré-cadastrada</span></div>
-          <div class="cp-l2"><span>${ic("book", { size: 15 })}${esc(I.nomeUC(integ, p.ucSigla))}</span><span>${ic("users", { size: 15 })}${esc(t?.codigo || p.turmaIntegId)}${local ? "" : ` <span class="chip off" title="Escolha a turma daqui ao confirmar">turma ainda não ligada</span>`}</span>
+          <div class="cp-l2"><span>${ic("book", { size: 15 })}${esc(I.nomeUC(integ, p.ucSigla))}</span><span>${ic("users", { size: 15 })}${esc(local?.nome || p.turmaNome || "turma não encontrada")}</span>
           <span>${ic("cal", { size: 15 })}${dataBR(p.dataAplicacao) || "sem data"}</span></div></div>
           <div class="cp-botoes"><button class="ok" data-pre-confirmar="${esc(p.id)}">Confirmar criação</button>
           <button class="leve" data-pre-editar="${esc(p.id)}">Editar</button><button class="leve" data-pre-descartar="${esc(p.id)}">Descartar</button></div></div>`;
       }).join("") : `<p class="pequeno">Nenhuma avaliação nova no planejamento.</p>`}
     </div></details>`;
   const achar = id => lista.find(p => p.id === id);
+  box.querySelector("#btnBuscarPlan")?.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); buscarNoPlanejamento(turmasCache); });
   box.querySelectorAll("[data-pre-confirmar]").forEach(b => b.onclick = () => confirmarPre(achar(b.dataset.preConfirmar), turmasCache));
   box.querySelectorAll("[data-pre-editar]").forEach(b => b.onclick = () => editarPre(achar(b.dataset.preEditar), turmasCache));
   box.querySelectorAll("[data-pre-descartar]").forEach(b => b.onclick = async () => {
@@ -66,14 +83,14 @@ function editarPre(p, turmasCache) {
     } }, { t: "Cancelar", classe: "leve" }] });
 }
 function confirmarPre(p, turmasCache) {
-  const t = I.turmaPorId(integ, p.turmaIntegId), local = turmaLocalDe(turmasCache, p.turmaIntegId, t?.codigo);
+  const local = turmasCache.find(x => x.id === p.turmaId);
   const caps = I.capacidadesDaUC(integ.catalogo, p.ucSigla), marcadas = new Set((p.capacidades || []).map(c => I.chaveCap(p.ucSigla, c)));
   const d = drawer({ titulo: "Confirmar criação da prova", largo: true, corpoHTML: `
-    <p><b>${esc(p.nome)}</b> · ${esc(I.nomeUC(integ, p.ucSigla))} · ${esc(t?.codigo || "")} · ${dataBR(p.dataAplicacao)}</p>
+    <p><b>${esc(p.nome)}</b> · ${esc(I.nomeUC(integ, p.ucSigla))} · ${esc(local?.nome || p.turmaNome || "")} · ${dataBR(p.dataAplicacao)}</p>
     <label for="icTurma">Turma neste sistema</label>
     <select id="icTurma"><option value="">— escolha —</option>${turmasCache.map(x => `<option value="${x.id}"${local?.id === x.id ? " selected" : ""}>${esc(x.nome)}</option>`).join("")}</select>
-    <p class="pequeno">Fica ligada pelo id interno do planejamento: quando o código da turma mudar no ano seguinte, a ligação continua.</p>
     <fieldset class="temas-box"><legend>Capacidades que a prova cobre (do catálogo do Daniel)</legend>
+      ${p.aulasRelacionadas ? `<p class="pequeno" style="margin-top:0">Aulas ligadas a esta avaliação no plano: <b>${esc(p.aulasRelacionadas)}</b>. As marcadas já vêm dos encontros dessas aulas.</p>` : ""}
       ${caps.length ? caps.map(c => { const k = I.chaveCap(p.ucSigla, c); return `<label class="check"><input type="checkbox" data-cap="${k}" ${marcadas.has(k) ? "checked" : ""}> <span><b>${esc(I.rotuloCap(k))}</b> ${esc(c.nome || "")}</span></label>`; }).join("") : `<p class="pequeno">O catálogo desta UC ainda não chegou.</p>`}
     </fieldset>
     <div id="icCrit" class="pequeno"></div>
@@ -85,8 +102,8 @@ function confirmarPre(p, turmasCache) {
       const foto = I.fotoDoCatalogo(integ.catalogo, p.ucSigla, escolhidas);
       const exige = b.querySelector("#icExige").checked;
       if (exige && !escolhidas.length) { toast("Marque ao menos uma capacidade, ou desligue a exigência da autoavaliação.", "erro"); return false; }
-      pendente = { preId: p.id, turmaIdLocal: turmaId, ligarTurma: !local || local.id !== turmaId || local.integTurmaId !== p.turmaIntegId,
-        integ: { avaliacaoId: p.avaliacaoId, planoId: p.planoId || null, turmaIntegId: p.turmaIntegId, turmaCodigo: t?.codigo || "", ucSigla: p.ucSigla, tipo: p.tipo, dataProva: p.dataAplicacao || "",
+      pendente = { preId: p.id, turmaIdLocal: turmaId,
+        integ: { avaliacaoId: p.avaliacaoId, turmaId, semestre: p.semestre || "", ucSigla: p.ucSigla, tipo: p.tipo, dataProva: p.dataAplicacao || "",
           ...foto, chavesCap: foto.capacidades.map(c => I.chaveCap(p.ucSigla, c)), exigeAutoavaliacao: exige } };
       abrirNova({ turmaId, materia: I.nomeUC(integ, p.ucSigla), titulo: p.nome, data: p.dataAplicacao || "" });
     } }, { t: "Cancelar", classe: "leve" }] });
@@ -103,7 +120,6 @@ export async function aposCriarProva(provaId, turmaLocalId, capturado = pendente
   if (!capturado) return;
   try {
     await I.confirmarPre(capturado.preId, provaId, eu.email);
-    if (capturado.ligarTurma) await updateDoc(doc(db, "turmas", turmaLocalId), { integTurmaId: capturado.integ.turmaIntegId, integTurmaCodigo: capturado.integ.turmaCodigo });
   } catch (e) { console.error(e); toast("A prova foi criada, mas não deu para marcar o pré-cadastro como confirmado: " + traduzirErro(e), "erro"); }
 }
 
