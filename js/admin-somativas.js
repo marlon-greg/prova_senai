@@ -10,16 +10,17 @@ import { proporCapacidades, capsDoTema } from "./temas-capacidades.js?v=20261126
 import { CATEGORIAS_SQL, categoriaSql, MODELOS_WEB, modeloWeb, TAGS_WEB, cobreTags, TIPOS_TAREFA, tarefasPorTipo, cenarioAtende, textoPedido } from "./praticas-categorias.js?v=20261127a";
 import { listarPlanos } from "./admin-org.js";
 import { ic } from "./icones.js";
+import { iniciarIntegracao, desenharPrevistas, integPendente, limparIntegPendente, aposCriarProva, botaoAuto, abrirAutoavaliacao } from "./admin-integracao.js?v=20261218a";
 import { REGRAS_NOTA, regraDoTipo, calcNotaFinal } from "./nota-final.js";
-import { NOMES_DIAGRAMA } from "../servidor/diagrama-correcao.js?v=20261217r";
+import { NOMES_DIAGRAMA } from "../servidor/diagrama-correcao.js?v=20261218a";
 import { outroDono, minhasMaterias, nomePessoa } from "./vinculos.js?v=20261216a";
 import { drawer, drawerForm, ligarFiltros, ajudasEmPopover, menuHTML, itemMenu, vazio, pl, seta } from "./ui.js";
 import { collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, query, where, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { eu, podeEditar, ehAdmin, podeNaProva, carregarVinculos, minimoTopico, contaNoMinimo, ehTurmaTeste, abrirAba } from "./admin-nucleo.js?v=20261217r";
-import { questoesCache, questoesDoBanco, contarPorTema, textoContagem, organizarMateriais, lerBanco, lerBancos } from "./admin-bancos.js?v=20261217r";
-import { turmasCache, listarTurmas, alunosDaTurma } from "./admin-turmas.js?v=20261217r";
-import { materiaisCache, listarMateriaisCache, enviarPdf, verMaterial } from "./admin-materiais.js?v=20261217r";
-import { hojeISO, dataHoraLocal, prepararResultados, carregarResultados } from "./admin-resultados.js?v=20261217r";
+import { eu, podeEditar, ehAdmin, podeNaProva, carregarVinculos, minimoTopico, contaNoMinimo, ehTurmaTeste, abrirAba } from "./admin-nucleo.js?v=20261218a";
+import { questoesCache, questoesDoBanco, contarPorTema, textoContagem, organizarMateriais, lerBanco, lerBancos } from "./admin-bancos.js?v=20261218a";
+import { turmasCache, listarTurmas, alunosDaTurma } from "./admin-turmas.js?v=20261218a";
+import { materiaisCache, listarMateriaisCache, enviarPdf, verMaterial } from "./admin-materiais.js?v=20261218a";
+import { hojeISO, dataHoraLocal, prepararResultados, carregarResultados } from "./admin-resultados.js?v=20261218a";
 
 // o que roda na carga da tela fica guardado e o admin.js executa depois que todos os arquivos existem
 const aoCarregar = [];
@@ -968,6 +969,7 @@ export async function carregarProvas() {
   formNova.opcoesMaterial(); formNova.opcoesMateria();
   const s = await lerArea(collection(db, "provas"));
   provasCache = s.docs.map(d => ({ id: d.id, ...d.data() }));
+  desenharPrevistas(turmasCache).catch(e => console.warn("integração (previstas):", e));   // pré-cadastros do planejamento (Celso)
   // filtros de semestre e matéria
   const preencherSel = (sel, primeira, valores, rot = v => v) => {
     const antes = sel.value;
@@ -1012,7 +1014,7 @@ function botoesProva(p) {
     + (podeNaProva(p) && !p.recuperacao && !p.liberada ? `<button class="leve mini" data-recuperacao="${p.id}" title="Somativa de recuperação para quem tirou abaixo de ${NOTA_RECUPERACAO}">${p.recuperacaoIds?.length ? "Gerar outra recuperação" : "Gerar recuperação"}</button>` : "")
     + (p.recuperacao ? `<button class="leve mini" data-temasal="${p.id}" title="Os temas que cada aluno recebe nesta recuperação">Temas por aluno</button>` : "")
     + (podeNaProva(p) && p.recuperacao ? `<button class="leve mini" data-notafinal="${p.id}">Nota final</button>` : "")
-    + (outroDono(p.turmaId, materiaDaProva(p, bancosCache), eu) ? `<span class="chip off" title="Matéria de outro professor nesta turma">só visualizar</span>` : `<button class="leve mini" data-alunos="${p.id}">Ver alunos</button>`) + menuHTML({ aria: `Mais ações: ${p.titulo}`, itensHTML: itens });
+    + (outroDono(p.turmaId, materiaDaProva(p, bancosCache), eu) ? `<span class="chip off" title="Matéria de outro professor nesta turma">só visualizar</span>` : `<button class="leve mini" data-alunos="${p.id}">Ver alunos</button>`) + (podeNaProva(p) ? botaoAuto(p).replace('class="leve"', 'class="leve mini"') : "") + menuHTML({ aria: `Mais ações: ${p.titulo}`, itensHTML: itens });
 }
 function desenharProvas() {
   const box = $("#listaProvas");
@@ -1141,7 +1143,11 @@ async function verTemasPorAluno(p) {
   }
 }
 function ligarAcoesProvas(box) {
-  box.querySelectorAll("[data-alunos]").forEach(b => b.onclick = async () => {
+  box.querySelectorAll("[data-autoaval]").forEach(b => b.onclick = () => {
+  const p = provasCache.find(x => x.id === b.dataset.autoaval), t = turmasCache.find(x => x.id === p?.turmaId);
+  if (p && t) abrirAutoavaliacao(p, t, alunosDaTurma(t)); else toast("A prova precisa de uma turma.", "erro");
+});
+box.querySelectorAll("[data-alunos]").forEach(b => b.onclick = async () => {
     abrirAba("resultados"); $("#rTurma").value = ""; await prepararResultados();
     $("#rProva").value = b.dataset.alunos; $("#rAoVivo").checked = true; carregarResultados();
   });
@@ -1190,6 +1196,7 @@ function cartaoProvaHTML(p) {
         ${podeNaProva(p) ? `<button class="${p.liberada ? "leve" : "ok"}" data-tg="liberada" data-id="${p.id}">${ic(p.liberada ? "stop" : "play", { size: 16 })}${p.liberada ? "Encerrar" : "Liberar somativa"}</button>` : ""}
         ${podeNaProva(p) && p.recuperacao ? `<button class="leve" data-addrec="${p.id}" title="Coloca mais um aluno da turma nesta recuperação">${ic("users", { size: 16 })}Adicionar aluno</button>` : ""}
         ${podeNaProva(p) && p.recuperacao ? `<button class="leve" data-notafinal="${p.id}" title="Regra da nota final e quanto vale para cada aluno">${ic("edit", { size: 16 })}Nota final</button>` : ""}
+        ${podeNaProva(p) ? botaoAuto(p) : ""}
         ${podeNaProva(p) && !p.liberada ? `<button class="leve" data-recuperacao="${p.id}" title="Cria uma somativa de recuperação só para quem tirou abaixo de ${NOTA_RECUPERACAO}, com os temas em que a turma falhou">${ic("copy", { size: 16 })}${p.recuperacaoIds?.length ? "Gerar outra recuperação" : "Gerar recuperação"}</button>` : ""}
         ${outroDono(p.turmaId, materiaDaProva(p, bancosCache), eu) ? "" : `<button class="leve" data-alunos="${p.id}" title="Ver aluno por aluno (ao vivo): vidas, progresso e nota">${ic("users", { size: 16 })}Alunos</button>`}
         ${menuHTML({ aria: `Mais ações: ${p.titulo}`, itensHTML: itens })}
@@ -1468,6 +1475,7 @@ export async function abrirNovaProva(pre) {
 }
 // fechou a Nova somativa (criando ou não): o formulário volta do zero, sem nada marcado
 function zerarFormNova() {
+  limparIntegPendente();
   $("#formNovaProva").innerHTML = formProvaHTML("p");
   formNova = controleProva("p");
   formNova.ligar();
@@ -1487,11 +1495,14 @@ async function criarProva() {
   if (!podeEditar()) { toast("Seu papel não permite criar somativas.", "erro"); return false; }
   const r = await formNova.ler();
   if (r.erro) { toast(r.erro, "erro"); return false; }
-  await addDoc(collection(db, "provas"), { ...r.dados, liberada: false, resultadosLiberados: false, criadoEm: serverTimestamp(), criadoPor: eu.email });
+  const ig = integPendente();   // veio de "Previstas no planejamento": guarda o vínculo e a cópia das capacidades/critérios
+  const ref = await addDoc(collection(db, "provas"), { ...r.dados, ...(ig ? { integ: ig.integ } : {}), liberada: false, resultadosLiberados: false, criadoEm: serverTimestamp(), criadoPor: eu.email });
+  if (ig) await aposCriarProva(ref.id, r.dados.turmaId, ig);
   $("#pTitulo").value = ""; $("#pCodigo").value = ""; $("#pData").value = ""; toast("Somativa criada (ainda fechada). Libere quando for aplicar.", "ok"); carregarProvas();
   return true;
 }
 naCarga(() => {
+iniciarIntegracao({ abrirNovaProva });
 $("#btnCriarProva").onclick = async () => { if (await criarProva()) drawerNovaProva?.fechar(); };
 $("#btnNovaProva").onclick = abrirFormNovaProva;
 ligarFiltros(document);   // todas as barras de busca + Filtros do painel

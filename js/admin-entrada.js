@@ -6,20 +6,20 @@ import { temFormato, textoResposta, textoChave, FORMATOS } from "./formatos-ui.j
 import { ic } from "./icones.js";
 import { textoRespostaSql, tarefasDe } from "../servidor/sql-correcao.js?v=20261127a";
 import { textoRespostaWeb } from "../servidor/web-correcao.js?v=20261125a";
-import { textoRespostaDiagrama, textoGabaritoDiagrama } from "../servidor/diagrama-correcao.js?v=20261217r";
+import { textoRespostaDiagrama, textoGabaritoDiagrama } from "../servidor/diagrama-correcao.js?v=20261218a";
 import { HUMOR } from "./diario-perguntas.js";
 import { abrirConferencia } from "./admin-conferir.js?v=20261208a";
 import { ocorrenciasAtivas, MOTIVOS, textoAjuste } from "./ocorrencias.js";
 import { enviarAviso, chipAviso, cancelarOcorrencia, ocorrenciasProfessorHTML } from "./admin-ocorrencias.js?v=20261211a";
 import { menuHTML, itemMenu, vazio, statTiles, pl } from "./ui.js";
 import { collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, onSnapshot, increment, deleteField, arrayUnion, arrayRemove, runTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { eu, podeEditar, ehAdmin, ehInclusao, podeCuidar, URL_AULAS } from "./admin-nucleo.js?v=20261217r";
-import { alunosDaTurma } from "./admin-turmas.js?v=20261217r";
-import { notaConvertida, textoConvertida, tipoRec } from "./admin-somativas.js?v=20261217r";
-import { baixar } from "./admin-bancos.js?v=20261217r";
-import { fmtTempo, RAPIDO, sinaisHTML, abasTexto, ROTULOS, limiteSaidas, resDados, cacheTent, setOuvinteDetalhe, ouvinteDetalhe, detalheId, setDetalheId, filtrarLinhas, SITUACOES, chipsSituacao, carregarResultados, atualizarCache, montarResultados, ligarRevisar, vidasDe, pausaHTML, coracoesHTML, acoesVidaHTML, acoesVidaItens, ligarAcoesVida, atualizarPaginas, perdidasDe, lotePerdidas, recarregarTentativa } from "./admin-resultados.js?v=20261217r";
-import { abrirImpressao, boletimHTML } from "./admin-pdf.js?v=20261217r";
-import { errosIA, pintarResumoIA } from "./admin-ia.js?v=20261217r";
+import { eu, podeEditar, ehAdmin, ehInclusao, podeCuidar, URL_AULAS } from "./admin-nucleo.js?v=20261218a";
+import { alunosDaTurma } from "./admin-turmas.js?v=20261218a";
+import { notaConvertida, textoConvertida, tipoRec } from "./admin-somativas.js?v=20261218a";
+import { baixar } from "./admin-bancos.js?v=20261218a";
+import { fmtTempo, RAPIDO, sinaisHTML, abasTexto, ROTULOS, limiteSaidas, resDados, cacheTent, setOuvinteDetalhe, ouvinteDetalhe, detalheId, setDetalheId, filtrarLinhas, SITUACOES, chipsSituacao, carregarResultados, atualizarCache, montarResultados, ligarRevisar, vidasDe, pausaHTML, coracoesHTML, acoesVidaHTML, acoesVidaItens, ligarAcoesVida, atualizarPaginas, perdidasDe, lotePerdidas, recarregarTentativa } from "./admin-resultados.js?v=20261218a";
+import { abrirImpressao, boletimHTML } from "./admin-pdf.js?v=20261218a";
+import { errosIA, pintarResumoIA } from "./admin-ia.js?v=20261218a";
 
 // o que roda na carga da tela fica guardado e o admin.js executa depois que todos os arquivos existem
 const aoCarregar = [];
@@ -436,7 +436,7 @@ function verAluno(id, rolar = true) {
   // diagrama (casos de uso, brModelo…): abre o desenho do aluno ou o gabarito só para ver
   box.querySelectorAll("[data-verdiag]").forEach(b => b.onclick = async () => {
     const x = l.itens.find(i => i.qid === b.dataset.verdiag); if (!x) return;
-    const { montarDiagramaProva } = await import("./diagrama-prova.js?v=20261217r");
+    const { montarDiagramaProva } = await import("./diagrama-prova.js?v=20261218a");
     let api = null;
     await modal({ titulo: b.dataset.gab ? `Gabarito — Q${x.n}` : `Diagrama do aluno — Q${x.n}`, conteudo: '<div class="diag-modal-host"></div>', largo: true, ok: "Fechar",
       aoAbrir: c => { api = montarDiagramaProva(c.querySelector(".diag-modal-host"), { questao: x.q, valor: b.dataset.gab ? x.g.diagrama : x.r, somenteLeitura: true }); } });

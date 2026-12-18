@@ -6,8 +6,8 @@ import { tarefa } from "./ui.js";
 import { questaoDaTentativa } from "../servidor/sql-correcao.js?v=20261127a";
 import { pl } from "./ui.js";
 import { collection, doc, getDoc, getDocs, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { eu, souDono } from "./admin-nucleo.js?v=20261217r";
-import { resDados, atualizarCache, montarResultados } from "./admin-resultados.js?v=20261217r";
+import { eu, souDono } from "./admin-nucleo.js?v=20261218a";
+import { resDados, atualizarCache, montarResultados } from "./admin-resultados.js?v=20261218a";
 
 // o que roda na carga da tela fica guardado e o admin.js executa depois que todos os arquivos existem
 const aoCarregar = [];

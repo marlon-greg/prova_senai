@@ -1,5 +1,6 @@
 // Página do aluno: login, lista de provas, prova (uma questão por vez ou todas na página), resultado.
 import { ic } from "./icones.js";
+import { barreiraAutoavaliacao, avisoDaLista } from "./integracao-aluno.js?v=20261218a";
 import { temasDoAlunoNaRec, db, auth, entrar, sair, aoMudarLogin, identificar, corrigir, embaralhar, sortearAleatorio, esc, $, toast, dataBR, letra,
          idTentativaTeste, apagarTentativaTeste, confirmar, avisar, modal, traduzirErro, iniciais, fecharModais, temaDe, chaveNome, placar, idsConsulta, bancosDaProva, temasDoBanco, bancoDaQuestao, sortearQuestoes }
   from "./common.js?v=20261209a";
@@ -33,8 +34,8 @@ import { textoRespostaSql, questaoDaTentativa } from "../servidor/sql-correcao.j
 import { montarBancada } from "./workbench.js?v=20261127b";
 import { montarBancadaWeb } from "./bancada-web.js?v=20261125a";
 import { textoRespostaWeb, respostaEmBranco } from "../servidor/web-correcao.js?v=20261125a";
-import { textoRespostaDiagrama, textoGabaritoDiagrama, respostaVaziaDiagrama, NOMES_DIAGRAMA } from "../servidor/diagrama-correcao.js?v=20261217r";
-import { montarDiagramaProva } from "./diagrama-prova.js?v=20261217r";
+import { textoRespostaDiagrama, textoGabaritoDiagrama, respostaVaziaDiagrama, NOMES_DIAGRAMA } from "../servidor/diagrama-correcao.js?v=20261218a";
+import { montarDiagramaProva } from "./diagrama-prova.js?v=20261218a";
 import { conferirExtensoes, textoExtensoes, vigiarExtensoes, extensoesIA } from "./extensoes.js?v=20261125a";
 import { definirEstilos } from "./mascotes.js";
 import { usarItensCustom } from "./avatar.js";
@@ -312,9 +313,11 @@ async function listarProvas() {
     const podeFazer = modoTeste || p.liberada, podeVerResultado = modoTeste || p.resultadosLiberados;
     const andamento = p.modoExibicao === "todas" ? `${td?.indiceAtual || 0} de ${nQ(p, td)} enviadas` : `questão ${(td?.indiceAtual || 0) + 1} de ${nQ(p, td)}`;
     let status, acao;
+    const barra = !td && !modoTeste && p.liberada ? await barreiraAutoavaliacao(p, eu.email) : { bloqueado: false };
     if (!td)                    { status = `<span class="chip off">○ não iniciada</span>`; acao = podeFazer ? `<button class="ok" data-acao="inicio" data-id="${p.id}">Fazer a prova</button>` : `<span class="pequeno">prova encerrada</span>`; }
     else if (!td.finalizadaEm)  { status = `<span class="chip warn">em andamento · ${andamento}</span>`; acao = podeFazer ? `<button class="leve" data-acao="continuar" data-id="${p.id}">Continuar</button>` : `<span class="pequeno">prova encerrada</span>`; }
     else                        { status = `<span class="chip ok">✓ ${dataBR(td.finalizadaEm)}</span><span class="chip navy" data-placar="${p.id}">…</span>`; acao = podeVerResultado ? `<button class="leve" data-acao="resultado" data-id="${p.id}">Ver resultado</button>` : `<span class="pequeno">gabarito ainda não liberado</span>`; }
+    if (barra.bloqueado) { acao = `<span class="pequeno">bloqueada</span>`; status += avisoDaLista(barra); }
     const item = `<div class="prova-item" data-busca="${esc(normBusca(`${p.titulo} ${p.turma || ""} ${p.materia || ""}`))}"><div class="info"><b>${esc(p.titulo)}</b>
       <div class="pi-meta">${status}</div><div class="pi-dados">${[p.materia, `${nQ(p, td)} questões`, p.tempoMinutos > 0 && !semLimites() ? `${p.tempoMinutos} min` : ""].filter(Boolean).map(esc).join(" · ")}${!p.permitirTrocaAba && Number(p.maxTrocasDeAba) > 0 && !semLimites() ? ` · <span class="e" aria-hidden="true">${"❤️".repeat(Math.min(5, Number(p.maxTrocasDeAba)))}</span>` : ""}</div>${ocorrenciasAlunoHTML(td)}</div><div class="acao">${acao}</div></div>`;
     if (td?.finalizadaEm) { feitas.insertAdjacentHTML("beforeend", item); nFeitas++; }
@@ -477,6 +480,10 @@ async function abrirProva(id, acao) {
   const meuEmail = String(eu.email || "").toLowerCase();
   if (!modoTeste && !tentativa?.finalizadaEm && (provaAtual.bloqueados || []).includes(meuEmail))
     return avisoEntrada("🚫 Você não pode fazer esta prova", "O professor bloqueou o seu acesso a esta prova. Se acha que é engano, fale com ele.");
+  if (!tentativa && !modoTeste) {   // autoavaliação (integração): a regra do banco também barra; aqui o aluno entende por quê
+    const b = await barreiraAutoavaliacao(provaAtual, meuEmail);
+    if (b.bloqueado) return avisoEntrada("⚠ Não fez a autoavaliação", b.texto);
+  }
   if (!tentativa && !modoTeste && entradaFechada(provaAtual) && !(provaAtual.liberadosEntrada || []).includes(meuEmail))
     return avisoEntrada("🚪 A entrada desta prova já foi fechada", "A prova já começou e o professor fechou a entrada. Se você chegou atrasado, peça para ele deixar você entrar.");
   if (!tentativa) {
