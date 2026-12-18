@@ -34,11 +34,11 @@ const EXTRAS = {
 export function extrasPeloTexto(texto) {
   const x = semAcento(texto), e = {};
   const grupo = /\b(grupo|equipe|dupla)\b/.test(x);
-  if (/\bprazo\b/.test(x)) e.sinal = "prazo";
+  if (/\bprazos?\b/.test(x)) e.sinal = "prazo";
   else if (/\btempo (disponivel|combinado|previsto)\b/.test(x)) e.sinal = "tempo";
   else if (/\b(grupo|equipe|dupla|colegas?)\b/.test(x) && /(trabalhou junto|ajudou|coopera|colabor)/.test(x)) e.sinal = "coopera";
   else if (/(alem do conteudo|sem ser pedido|iniciativa|proativ)/.test(x)) e.sinal = "iniciativa";
-  else if (/(por conta propria|documentacao ou exemplos)/.test(x)) e.sinal = "busca";
+  else if (/(por conta propria|documentacao|comunidade|tentativa propria)/.test(x)) e.sinal = "busca";
   if (grupo && !/(consult|documentacao)/.test(x)) e.grupo = true;
   return e;
 }

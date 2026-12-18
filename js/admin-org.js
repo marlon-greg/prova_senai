@@ -8,7 +8,7 @@
 import { lerArea } from "./area.js";
 import { db, esc, $, toast, modal, confirmar, traduzirErro, temaDe, ordenarTemas, limparTema, materiaCorrigida, bancosDaProva, temasDoBanco,
          semestreDe, rotuloSemestre, semestreVizinho, chaveTexto, semestreDaProva, materiaDaProva, dataCurta, nomeTurma, semestreCursoAtual } from "./common.js";
-import { criteriosDaUnidade } from "./plano-ensino.js?v=20261218g";
+import { criteriosDaUnidade } from "./plano-ensino.js?v=20261218h";
 import { unidadeDaMateria } from "./plano-curso.js?v=20261113a";
 import { enviarMaterial, listarMateriais, apagarMaterial, baixarMaterial, abrirMaterialEmAba, tamanhoTexto, erroMaterial } from "./material.js";
 import { lerPlanoIA, classificarTopicosIA, lerCursoIA } from "./ia.js";
