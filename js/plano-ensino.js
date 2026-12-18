@@ -71,10 +71,27 @@ export function usarCriteriosOficiais(docs) {
   return CRITERIOS;
 }
 let carregando = null;
+// Cópia no navegador por 6 h (evita ler os ~130 KB a cada aluno que entra); se o Firebase falhar, usa a última cópia.
+const CHAVE_CACHE = "criteriosOficiais.v1", VALIDADE_CACHE = 6 * 3600 * 1000;
+const lerCache = () => { try { return JSON.parse(localStorage.getItem(CHAVE_CACHE) || "null"); } catch { return null; } };
 export function carregarCriteriosOficiais(db, { collection, getDocs }, { forcar = false } = {}) {
-  if (!carregando || forcar) carregando = getDocs(collection(db, COLECAO_CRITERIOS))
-    .then(r => usarCriteriosOficiais(r.docs.map(x => x.data())))
-    .catch(e => { carregando = null; console.warn("critérios oficiais:", e.message); return CRITERIOS; });
+  if (carregando && !forcar) return carregando;
+  const copia = lerCache();
+  if (!forcar && copia && Array.isArray(copia.docs) && Date.now() - copia.em < VALIDADE_CACHE) {
+    carregando = Promise.resolve(usarCriteriosOficiais(copia.docs));
+    return carregando;
+  }
+  carregando = getDocs(collection(db, COLECAO_CRITERIOS))
+    .then(r => {
+      const docs = r.docs.map(x => x.data());
+      try { localStorage.setItem(CHAVE_CACHE, JSON.stringify({ em: Date.now(), docs })); } catch {}
+      return usarCriteriosOficiais(docs);
+    })
+    .catch(e => {
+      console.warn("critérios oficiais:", e.message);
+      if (copia && Array.isArray(copia.docs)) return usarCriteriosOficiais(copia.docs);
+      carregando = null; return CRITERIOS;
+    });
   return carregando;
 }
 

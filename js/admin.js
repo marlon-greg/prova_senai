@@ -2,7 +2,7 @@
 // Aqui ficam o login e o menu; cada tela está no seu arquivo js/admin-*.js (estado compartilhado: admin-nucleo.js).
 import { emTeste, trocarArea } from "./area.js";
 import { db, auth, entrar, sair, aoMudarLogin, identificar, esc, $, toast, SUPER_ADMIN, traduzirErro, iniciais, textoHorario } from "./common.js?v=20261209a";
-import { carregarCriteriosOficiais } from "./plano-ensino.js?v=20261218h";
+import { carregarCriteriosOficiais } from "./plano-ensino.js?v=20261218i";
 import { iniciarOrganizacao, carregarOrganizacao } from "./admin-org.js";
 import { iniciarDiario, carregarDiario } from "./admin-diario.js";
 import { iniciarCriterios, carregarCriterios } from "./admin-criterios.js?v=20261116a";
