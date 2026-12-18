@@ -2,8 +2,18 @@
 // Só é usado com ?integdemo=1 no painel (ou no aluno de demonstração). Nada daqui é gravado em integ_*.
 const hoje = new Date(), dia = n => { const d = new Date(hoje); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 export function dadosDemo() {
+  // Caso REAL do Celso: avaliacoes[] vazio; a somativa só aparece escrita em instrumentos/estratégias; capacidades em texto livre
+  const respostaPBE = {
+    contexto: { unidade_curricular: "Programação Back-End 2", semestre: "1º/2027" }, plano: { id: "plano-pbe-2" }, avaliacoes: [],
+    encontros: [
+      { ordem: 1, data: dia(-30), aulas: "1-7", capacidades: "11. Estabelecer envio de notificações;\r\n\r\n2. Demonstrar Pensamento Analítico.", instrumentos: "Exercícios.", estrategias: "" },
+      { ordem: 2, data: dia(-20), aulas: "8-14", capacidades: "Desenvolver API (web services);Demonstrar Pensamento Analítico.", instrumentos: "Atividade Prática (Somativa 1).", estrategias: "" },
+      { ordem: 3, data: dia(-10), aulas: "15-21", capacidades: "Estudo para SAEP", instrumentos: "", estrategias: "" },
+      { ordem: 4, data: dia(5), aulas: "22-28", capacidades: "Revisão das capacidades do semestre.", instrumentos: "Somativa 2", estrategias: "" }
+    ]
+  };
   // resposta FICTÍCIA da API do Celso (um plano por turma+UC), no formato do api-planos.md
-  const respostaCelso = uc => String(uc).toUpperCase() !== "BD" ? null : ({
+  const respostaCelso = uc => String(uc).toUpperCase() === "PBE-2" ? respostaPBE : String(uc).toUpperCase() !== "BD" ? null : ({
     contexto: { unidade_curricular: "Banco de Dados", semestre: "2º/2026", total_de_encontros: 3 },
     plano: { sa_formativa: "", sa_somativa: "" },
     encontros: [
@@ -18,12 +28,16 @@ export function dadosDemo() {
   });
   const meusCelso = () => [
     { turma: "DETS-2A", turma_id: "t-celso-1", uc: "BD", uc_nome: "Banco de Dados", semestre: "2º/2026", plano_id: "p1", papel: "principal", atualizado_em: new Date().toISOString() },
+    { turma: "DETS-2A", turma_id: "t-celso-1", uc: "PBE-2", uc_nome: "Programação Back-End 2", semestre: "1º/2027", plano_id: "p3", papel: "principal", atualizado_em: new Date().toISOString() },
     { turma: "DETS-I-9Z-26CTS", turma_id: "t-celso-9", uc: "BD", uc_nome: "Banco de Dados", semestre: "2º/2026", plano_id: "p2", papel: "auxiliar", atualizado_em: new Date().toISOString() }
   ];
   const catalogo = {
     capacidades: [
       { uc: "BD", tipo: "TECNICA", numero: 7, nome: "Criar o modelo físico do banco", ativo: true },
       { uc: "BD", tipo: "TECNICA", numero: 8, nome: "Manipular dados com SQL", ativo: true },
+      { uc: "PBE", tipo: "TECNICA", numero: 11, nome: "Estabelecer envio de notificações", ativo: true },
+      { uc: "PBE", tipo: "TECNICA", numero: 4, nome: "Desenvolver API (web services)", ativo: true },
+      { uc: "PBE", tipo: "SOCIOEMOCIONAL", numero: 2, nome: "Demonstrar Pensamento Analítico", ativo: true },
       { uc: "BD", tipo: "SOCIOEMOCIONAL", numero: 1, nome: "Trabalhar em equipe", ativo: true }
     ],
     criterios: [

@@ -23,37 +23,53 @@ export function numerosDeAulas(texto) {
   for (const m of t.replace(/(\d+)\s*(?:-|–|a|até|ate)\s*(\d+)/gi, " ").matchAll(/\d+/g)) r.add(+m[0]);
   return r;
 }
-// texto livre do Celso ("11. Utilizar funções…"): a numeração NÃO é garantida. Só vira capacidade quando o número existe no catálogo
-// do Daniel E o nome da linha bate com o dele (mesma regra do sistema de aulas).
+// A UC vem do Celso com sufixo ("PBE-2"): o catálogo usa a sigla base ("PBE").
+export const ucBase = s => String(s || "").toUpperCase().replace(/-\d+$/, "");
+// Texto livre do Celso: "11. Estabelecer envio…; \n\n2. Demonstrar Pensamento Analítico.", ou sem número e várias na mesma linha.
+// Os números se repetem entre técnicas e socioemocionais ("4." é as duas), então o NOME manda: a capacidade do catálogo do Daniel
+// entra quando o começo do nome dela aparece no texto. O que não casar fica sem vínculo (nada é inventado).
 const chaveTxt = s => String(s || "").normalize("NFD").replace(/\p{M}+/gu, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
-const nomeBate = (linha, nome) => { const a = chaveTxt(linha), b = chaveTxt(nome); return b.length >= 4 && a.length >= 4 && (a.includes(b.slice(0, 24)) || b.includes(a.slice(0, 24))); };
 export function capacidadesDoTexto(texto, ucSigla, catalogo) {
-  const ok = [];
-  for (const l of String(texto || "").split(/\r?\n/)) {
-    const m = /^\s*[•\-–*]?\s*(\d{1,2})\s*[.)\-–]?\s*(.*)$/.exec(l); if (!m) continue;
-    const cap = capacidadesDaUC(catalogo, ucSigla).find(x => x.tipo === "TECNICA" && x.numero === Number(m[1]));
-    if (cap && nomeBate(m[2], cap.nome) && !ok.some(x => x.numero === cap.numero)) ok.push({ tipo: "TECNICA", numero: cap.numero });
-  }
-  return ok;
+  const t = chaveTxt(texto);
+  return capacidadesDaUC(catalogo, ucBase(ucSigla)).filter(c => {
+    const n = chaveTxt(String(c.nome || "").replace(/^\d+[.)]?\s*/, "").replace(/^demonstrar\s+/i, ""));
+    return n.length >= 8 && t.includes(n.slice(0, 28));
+  }).map(c => ({ tipo: c.tipo, numero: c.numero }));
 }
-// capacidade da prova = união das capacidades dos encontros cujas aulas cruzam com aulas_relacionadas (encontro cancelado não conta).
+const uniCaps = (encontros, uc, catalogo) => {
+  const mapa = new Map();
+  for (const e of encontros) if (e.status !== "cancelada") for (const x of capacidadesDoTexto(e.capacidades, uc, catalogo)) mapa.set(chaveCap(uc, x), x);
+  return [...mapa.values()].sort((x, y) => x.tipo.localeCompare(y.tipo) || x.numero - y.numero);
+};
+// capacidade da prova = união das capacidades dos encontros (não cancelados) cujas aulas cruzam com aulas_relacionadas.
 export function capacidadesDaAvaliacao(resp, av, ucSigla, catalogo) {
   const alvo = numerosDeAulas(av.aulas_relacionadas ?? av.aulasRelacionadas);
   if (!alvo.size) return [];
-  const mapa = new Map();
-  for (const e of resp.encontros || []) {
-    if (e.status === "cancelada" || ![...numerosDeAulas(e.aulas)].some(n => alvo.has(n))) continue;
-    for (const x of capacidadesDoTexto(e.capacidades, ucSigla, catalogo)) mapa.set(x.numero, x);
-  }
-  return [...mapa.values()].sort((x, y) => x.numero - y.numero);
+  return uniCaps((resp.encontros || []).filter(e => [...numerosDeAulas(e.aulas)].some(n => alvo.has(n))), ucSigla, catalogo);
 }
-export function preCadastrosDaResposta(resp, { turma, ucSigla, catalogo }) {
-  const uc = String(ucSigla).toUpperCase(), semestre = resp?.contexto?.semestre || "";
-  return (resp?.avaliacoes || []).filter(av => ["somativa", "formativa"].includes(String(av.tipo || "").toLowerCase()) && av.nome).map(av => {
+// O Celso pode mandar avaliacoes[] vazio: a somativa aparece escrita em instrumentos/estrategias ("Atividade Prática (Somativa 1)").
+// Aí cada encontro assim vira uma avaliação (nome "Somativa N", data do encontro). As capacidades são as dos encontros desde a somativa anterior.
+export function avaliacoesDosEncontros(resp) {
+  const enc = (resp?.encontros || []).filter(e => /^\d{4}-\d{2}-\d{2}/.test(e.data || "")).sort((x, y) => Number(x.ordem) - Number(y.ordem));
+  const r = [], vistos = new Set(); let desde = 0;
+  enc.forEach((e, i) => {
+    const m = /somativa\s*(\d+)?/i.exec(`${e.instrumentos || ""} ${e.estrategias || ""}`);
+    if (!m || e.status === "cancelada") return;
+    const chave = m[1] ? `som${m[1]}` : `ord${e.ordem}`;
+    if (vistos.has(chave)) return; vistos.add(chave);
+    r.push({ id: `${resp?.plano?.id || "plano"}-${chave}`, nome: `Somativa${m[1] ? " " + m[1] : ""}`, tipo: "somativa", data_aplicacao: e.data, derivada: true, aulas_relacionadas: "", _encontros: enc.slice(desde, i + 1) });
+    desde = i + 1;
+  });
+  return r;
+}
+export function preCadastrosDaResposta(resp, { turma, ucSigla, ucNome = "", catalogo }) {
+  const uc = ucBase(ucSigla), semestre = resp?.contexto?.semestre || "";
+  const explicitas = (resp?.avaliacoes || []).filter(av => ["somativa", "formativa"].includes(String(av.tipo || "").toLowerCase()) && av.nome);
+  return (explicitas.length ? explicitas : avaliacoesDosEncontros(resp)).map(av => {
     const base = { turmaId: turma.id, ucSigla: uc, semestre, nome: av.nome, dataAplicacao: semHora(av.data_aplicacao) };
-    return { avaliacaoId: idDoc(av.id ? `celso_${av.id}` : chavePre(base)), avaliacaoIdCelso: av.id || null, ...base, turmaNome: turma.nome || "", tipo: String(av.tipo).toLowerCase(), aulasRelacionadas: String(av.aulas_relacionadas ?? ""),
-      observacoes: av.observacoes || "", linkAvaliacao: av.link_avaliacao || "", linkAutoavaliacao: av.link_autoavaliacao || "", planoId: resp?.plano?.id || null,
-      capacidades: capacidadesDaAvaliacao(resp, av, uc, catalogo) };
+    return { avaliacaoId: idDoc(av.id ? `celso_${av.id}` : chavePre(base)), avaliacaoIdCelso: av.id || null, ...base, ucCelso: String(ucSigla).toUpperCase(), ucNome, turmaNome: turma.nome || "", tipo: String(av.tipo).toLowerCase(), aulasRelacionadas: String(av.aulas_relacionadas ?? ""),
+      derivadaDosEncontros: av.derivada === true, observacoes: av.observacoes || "", linkAvaliacao: av.link_avaliacao || "", linkAutoavaliacao: av.link_autoavaliacao || "", planoId: resp?.plano?.id || null,
+      capacidades: av._encontros ? uniCaps(av._encontros, uc, catalogo) : capacidadesDaAvaliacao(resp, av, uc, catalogo) };
   });
 }
 // O que fazer com um pré-cadastro que o Celso mandou de novo, dado o que já existe aqui.
@@ -124,6 +140,8 @@ export function situacaoDaTurma({ prova, emails, statusPorEmail, liberacoesPorEm
     return { email, ...situacaoDoAluno({ prova, status: statusPorEmail?.[email], liberacao: liberacoesPorEmail?.[email] }) };
   });
 }
-export const exigeAutoavaliacao = prova => prova?.integ?.exigeAutoavaliacao === true && (prova?.integ?.capacidades || []).length > 0;
+// a autoavaliação do Daniel só cobre capacidades TÉCNICAS: as socioemocionais não entram na exigência
+export const chavesExigidas = (uc, caps) => (caps || []).filter(c => String(c.tipo).toUpperCase() === "TECNICA").map(c => chaveCap(uc, c));
+export const exigeAutoavaliacao = prova => prova?.integ?.exigeAutoavaliacao === true && (prova?.integ?.chavesCap || []).length > 0;
 // "BD-TECNICA-7" -> "Técnica 7"
 export const rotuloCap = k => { const [, tipo, n] = String(k).split("-"); return `${tipo === "TECNICA" ? "Técnica" : tipo === "SOCIOEMOCIONAL" ? "Socioemocional" : tipo} ${n}`; };

@@ -3,8 +3,8 @@
 import { db, esc, $, toast, traduzirErro } from "./common.js?v=20261209a";
 import { ic } from "./icones.js";
 import { drawer } from "./ui.js";
-import { eu, podeEditar } from "./admin-nucleo.js?v=20261218c";
-import * as I from "./integracao.js?v=20261218c";
+import { eu, podeEditar } from "./admin-nucleo.js?v=20261218d";
+import * as I from "./integracao.js?v=20261218d";
 
 let abrirNova = null, pendente = null, integ = null;
 export const iniciarIntegracao = ({ abrirNovaProva }) => { abrirNova = abrirNovaProva; };
@@ -54,7 +54,7 @@ export async function desenharPrevistas(turmasCache) {
         const local = turmasCache.find(x => x.id === p.turmaId);
         return `<div class="cartao-prova compacto" data-pre="${esc(p.id)}"><div class="cp-info">
           <div class="cp-l1"><h3>${esc(p.nome)}</h3><span class="chip ${p.tipo === "somativa" ? "info" : "off"}">${esc(p.tipo)}</span><span class="chip warn">pré-cadastrada</span></div>
-          <div class="cp-l2"><span>${ic("book", { size: 15 })}${esc(I.nomeUC(integ, p.ucSigla))}</span><span>${ic("users", { size: 15 })}${esc(local?.nome || p.turmaNome || "turma não encontrada")}</span>
+          <div class="cp-l2"><span>${ic("book", { size: 15 })}${esc(I.nomeUC(integ, p.ucSigla, p.ucNome))}</span><span>${ic("users", { size: 15 })}${esc(local?.nome || p.turmaNome || "turma não encontrada")}</span>
           <span>${ic("cal", { size: 15 })}${dataBR(p.dataAplicacao) || "sem data"}</span></div></div>
           <div class="cp-botoes"><button class="ok" data-pre-confirmar="${esc(p.id)}">Confirmar criação</button>
           <button class="leve" data-pre-editar="${esc(p.id)}">Editar</button><button class="leve" data-pre-descartar="${esc(p.id)}">Descartar</button></div></div>`;
@@ -84,11 +84,11 @@ function confirmarPre(p, turmasCache) {
   const local = turmasCache.find(x => x.id === p.turmaId);
   const caps = I.capacidadesDaUC(integ.catalogo, p.ucSigla), marcadas = new Set((p.capacidades || []).map(c => I.chaveCap(p.ucSigla, c)));
   const d = drawer({ titulo: "Confirmar criação da prova", largo: true, corpoHTML: `
-    <p><b>${esc(p.nome)}</b> · ${esc(I.nomeUC(integ, p.ucSigla))} · ${esc(local?.nome || p.turmaNome || "")} · ${dataBR(p.dataAplicacao)}</p>
+    <p><b>${esc(p.nome)}</b> · ${esc(I.nomeUC(integ, p.ucSigla, p.ucNome))} · ${esc(local?.nome || p.turmaNome || "")} · ${dataBR(p.dataAplicacao)}</p>
     <label for="icTurma">Turma neste sistema</label>
     <select id="icTurma"><option value="">— escolha —</option>${turmasCache.map(x => `<option value="${x.id}"${local?.id === x.id ? " selected" : ""}>${esc(x.nome)}</option>`).join("")}</select>
     <fieldset class="temas-box"><legend>Capacidades que a prova cobre (do catálogo do Daniel)</legend>
-      ${p.aulasRelacionadas ? `<p class="pequeno" style="margin-top:0">Aulas ligadas a esta avaliação no plano: <b>${esc(p.aulasRelacionadas)}</b>. As marcadas já vêm dos encontros dessas aulas.</p>` : ""}
+      ${p.derivadaDosEncontros ? `<p class="pequeno" style="margin-top:0">O Celso não mandou a lista de avaliações: esta somativa foi lida dos encontros (instrumentos/estratégias). As capacidades marcadas são as dos encontros desde a somativa anterior: confira.</p>` : p.aulasRelacionadas ? `<p class="pequeno" style="margin-top:0">Aulas ligadas a esta avaliação no plano: <b>${esc(p.aulasRelacionadas)}</b>. As marcadas já vêm dos encontros dessas aulas.</p>` : ""}
       ${caps.length ? caps.map(c => { const k = I.chaveCap(p.ucSigla, c); return `<label class="check"><input type="checkbox" data-cap="${k}" ${marcadas.has(k) ? "checked" : ""}> <span><b>${esc(I.rotuloCap(k))}</b> ${esc(c.nome || "")}</span></label>`; }).join("") : `<p class="pequeno">O catálogo desta UC ainda não chegou.</p>`}
     </fieldset>
     <div id="icCrit" class="pequeno"></div>
@@ -97,13 +97,13 @@ function confirmarPre(p, turmasCache) {
       const b = d.corpo, turmaId = b.querySelector("#icTurma").value;
       if (!turmaId) { toast("Escolha a turma.", "erro"); return false; }
       const escolhidas = caps.filter(c => b.querySelector(`[data-cap="${I.chaveCap(p.ucSigla, c)}"]`)?.checked).map(c => ({ tipo: c.tipo, numero: c.numero }));
-      const foto = I.fotoDoCatalogo(integ.catalogo, p.ucSigla, escolhidas);
+      const foto = I.fotoDoCatalogo(integ.catalogo, p.ucSigla, escolhidas), tecnicas = I.chavesExigidas(p.ucSigla, escolhidas);
       const exige = b.querySelector("#icExige").checked;
-      if (exige && !escolhidas.length) { toast("Marque ao menos uma capacidade, ou desligue a exigência da autoavaliação.", "erro"); return false; }
+      if (exige && !tecnicas.length) { toast("Marque ao menos uma capacidade técnica (a autoavaliação só cobre as técnicas), ou desligue a exigência.", "erro"); return false; }
       pendente = { preId: p.id, turmaIdLocal: turmaId,
         integ: { avaliacaoId: p.avaliacaoId, turmaId, semestre: p.semestre || "", ucSigla: p.ucSigla, tipo: p.tipo, dataProva: p.dataAplicacao || "",
-          ...foto, chavesCap: foto.capacidades.map(c => I.chaveCap(p.ucSigla, c)), exigeAutoavaliacao: exige } };
-      abrirNova({ turmaId, materia: I.nomeUC(integ, p.ucSigla), titulo: p.nome, data: p.dataAplicacao || "" });
+          ...foto, chavesCap: tecnicas, exigeAutoavaliacao: exige } };
+      abrirNova({ turmaId, materia: I.nomeUC(integ, p.ucSigla, p.ucNome), titulo: p.nome, data: p.dataAplicacao || "" });
     } }, { t: "Cancelar", classe: "leve" }] });
   const crit = () => {
     const sel = caps.filter(c => d.corpo.querySelector(`[data-cap="${I.chaveCap(p.ucSigla, c)}"]`)?.checked);

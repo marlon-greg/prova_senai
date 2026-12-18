@@ -1,6 +1,6 @@
 // Tela do aluno: a prova pode exigir a autoavaliação das capacidades que cobre (integração com o sistema do Daniel).
 // A trava de verdade está nas regras do Firestore (autoOk em firestore.rules); aqui só explicamos ao aluno.
-import { meuStatus, minhaLiberacao, situacaoDoAluno, exigeAutoavaliacao, rotuloCap } from "./integracao.js?v=20261218c";
+import { meuStatus, minhaLiberacao, situacaoDoAluno, exigeAutoavaliacao, rotuloCap } from "./integracao.js?v=20261218d";
 import { esc } from "./common.js?v=20261209a";
 
 // { bloqueado, faltam:[chaves], texto } — nunca lança: se não der para ler, deixa as regras decidirem

@@ -6,7 +6,7 @@ import { PLANO_CURSO } from "./plano-curso.js?v=20261113a";
 import { ic } from "./icones.js";
 import { menuHTML, itemMenu, pl } from "./ui.js";
 import { collection, doc, getDocs, updateDoc, query, where } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { eu, podeEditar } from "./admin-nucleo.js?v=20261218c";
+import { eu, podeEditar } from "./admin-nucleo.js?v=20261218d";
 
 // o que roda na carga da tela fica guardado e o admin.js executa depois que todos os arquivos existem
 const aoCarregar = [];
