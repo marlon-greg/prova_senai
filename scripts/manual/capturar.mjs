@@ -29,6 +29,18 @@ const ctx = await novoCtx(false);
 const pg = await ctx.newPage(); pg.on("pageerror", e => console.log("ERRO:", e.message)); pg.on("console", m => m.type() === "error" && console.log("console:", m.text().slice(0, 160)));
 const foto = async (nome, alvo) => { await pg.waitForTimeout(500); await pg.evaluate(() => document.getElementById("toast")?.remove()).catch(() => {}); await (alvo ? pg.locator(alvo).first() : pg).screenshot({ path: path.join(saida, nome + ".png") }); console.log("ok", nome); };
 await pg.goto(base + "/admin.html"); await pg.waitForSelector(".menu-lateral", { timeout: 15000 });
+if (process.env.TESTE_TUTORIAL) {   // percorre todas as lições do tutorial e mostra quantos passos apareceram (os que faltam foram pulados)
+  const { LICOES, LICOES_TELAS } = await import("../../js/tutorial-roteiros.js");
+  for (const l of [...LICOES, ...LICOES_TELAS].filter(x => !process.env.SO || x.id.includes(process.env.SO))) {
+    await pg.click("#btnTutorial"); await pg.click('.tut-lista [data-l="' + l.id + '"]'); const vistos = [];
+    for (let k = 0; k < 30; k++) { await pg.waitForSelector(".tut-balao [data-prox]", { state: "visible", timeout: 12000 }).catch(() => {}); const t = await pg.locator(".tut-balao h3").textContent().catch(() => null); if (!t) break; vistos.push(t);
+      if (process.env.SHOTS) await pg.screenshot({ path: "/tmp/claude-1000/s/936896767056/scratchpad/tut-" + l.id + "-" + k + ".png" });
+      const fim = await pg.locator(".tut-balao [data-prox]").textContent(); await pg.click(".tut-balao [data-prox]"); await pg.waitForTimeout(200); if (/Terminar/.test(fim)) break; }
+    await pg.keyboard.press("Escape"); await pg.evaluate(() => document.querySelectorAll("[data-fechar]").forEach(b => b.click())); await pg.waitForTimeout(300);
+    console.log(vistos.length + "/" + l.passos.length, l.id, vistos.length < l.passos.length ? "PULOU: " + l.passos.map(x => x.t).filter(t => !vistos.includes(t)).join(" | ") : "");
+  }
+  process.exit(0);
+}
 await pg.click('[data-aba="turmas"]'); await pg.waitForTimeout(800);
 await pg.click("#btnNovaTurma"); await pg.waitForTimeout(1500); await foto("turmas-atualizar");
 await pg.locator("#listaTurmas details summary").first().click(); await foto("turmas-lista");
@@ -43,7 +55,7 @@ await aba("notas"); await foto("notas");
 for (const k of ORDEM) { if (!(await pg.locator('[data-aba="' + k + '"]').count())) continue; await aba(k); if (k === "resultados") { await pg.click("#btnCarregarRes"); await pg.waitForTimeout(1500); } await pg.waitForTimeout(700); await foto(k);
   if (k === "resultados") { await pg.evaluate(() => window.scrollTo(0, 470)); await foto("resultados-2"); }
   if (k === "notas") { await pg.click("#ntPuxar"); await pg.waitForTimeout(1200); await foto("notas-2"); await pg.keyboard.press("Escape"); } }
-await aba("turmas"); await pg.click("#btnTutorial"); await foto("tutorial-turmas");
+await aba("turmas"); await pg.click("#btnTutorial"); await foto("tutorial-menu"); await pg.click('.tut-lista [data-l="alunos-importar"]'); await pg.waitForTimeout(2500); await foto("tutorial-turmas"); await pg.keyboard.press("Escape");
 await ctx.close();
 if (VIDEO) {   // vídeos curtos dos processos principais (webm), com pausas para dar tempo de ler
   const gravar = async (nome, fn) => { const c = await novoCtx(true), p = await c.newPage(); await p.goto(base + "/admin.html"); await p.waitForSelector(".menu-lateral"); await p.waitForTimeout(1500); await fn(p); await p.waitForTimeout(1500); const v = p.video(); await c.close(); fs.renameSync(await v.path(), path.join(saida, nome + ".webm")); console.log("video", nome); };
@@ -57,7 +69,7 @@ if (VIDEO) {   // vídeos curtos dos processos principais (webm), com pausas par
   await rodar("video-bancos", async p => { await p.click('[data-aba="bancos"]'); await dorme(p, 2000); await p.click("#btnImportarTopo"); await dorme(p, 3500); });
   await rodar("video-resultados-2", async p => { await p.click('[data-aba="resultados"]'); await dorme(p); await p.selectOption("#rProva", "p4"); await p.click("#btnCarregarRes"); await dorme(p, 2500); await p.evaluate(() => window.scrollTo(0, 420)); await dorme(p, 1500); await p.locator("[data-ver]").first().click(); await dorme(p, 3000); const q = p.locator('[id^="pt_"]').first(); await q.scrollIntoViewIfNeeded(); await dorme(p, 1500); await q.fill("2"); await dorme(p, 1200); await p.locator('[id^="cm_"]').first().pressSequentially("Muito bem explicado.", { delay: 70 }); await dorme(p, 1500); await p.locator("[data-corr]").first().click(); await dorme(p, 2000); await p.getByRole("button", { name: /^Salvar$/ }).last().click(); await dorme(p, 3000); });
   await rodar("video-provas-3", async p => { await p.click('[data-aba="provas"]'); await dorme(p, 1800); await p.locator("[data-autoaval]").first().click(); await dorme(p, 3500); await p.locator("[data-liberar]").first().click(); await dorme(p, 1500); await p.locator("#lbMotivo").pressSequentially("Fez a autoavaliação no papel com a auxiliar.", { delay: 60 }); await dorme(p, 1500); await p.getByRole("button", { name: /^Liberar$/ }).click(); await dorme(p, 3500); });
-  await rodar("video-tutorial", async p => { await p.click('[data-aba="turmas"]'); await dorme(p); await p.click("#btnTutorial"); for (let i = 0; i < 5; i++) { await dorme(p, 2200); await p.click("[data-prox]"); } });
+  await rodar("video-tutorial", async p => { await p.click('[data-aba="provas"]'); await dorme(p); await p.click("#btnTutorial"); await dorme(p, 3000); await p.click('.tut-lista [data-l="prova-criar"]'); for (let i = 0; i < 7; i++) { await dorme(p, 2600); await p.click("[data-prox]"); } await dorme(p, 1500); });
   fs.rmSync(path.join(saida, "_video"), { recursive: true, force: true });
 }
 await browser.close(); srv.close();

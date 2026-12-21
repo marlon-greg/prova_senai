@@ -42,11 +42,11 @@ body{background:#f4f6fa}
 </main>
 <div class="mn-modal" id="modal" role="dialog" aria-modal="true"><button type="button" id="fechar" aria-label="Fechar">Fechar (Esc)</button><h4 id="mt"></h4><div id="mc"></div></div>
 <script type="module">
-import { TELAS, ORDEM } from "./js/tutorial-roteiros.js";
+import { TELAS, ORDEM, LICOES } from "./js/tutorial-roteiros.js";
 const IMG = p => `img/manual/${p}.png`;
 // vídeos: arquivo → título claro (o que o vídeo faz) e em qual aba aparece
 const VIDEOS = {
-  inicio: [["video-tutorial", "Como usar o tutorial guiado", "Balões que apontam para a tela"]],
+  inicio: [["video-tutorial", "Como usar o tutorial guiado", "Escolher uma tarefa e seguir os balões"]],
   turmas: [["video-turmas", "Como trazer as turmas e incluir um aluno", "Atualizar, abrir a turma e editar"]],
   provas: [["video-provas", "Como criar uma prova", "Título, turma, matéria e banco"], ["video-provas-2", "Como liberar a prova para a turma", "Abrir a prova na hora de aplicar"], ["video-provas-3", "Como liberar um aluno que não fez a autoavaliação", "Conferir e liberar com motivo"]],
   bancos: [["video-bancos", "Como importar um banco de questões", "Bancos prontos ou arquivo seu"]],
@@ -54,7 +54,7 @@ const VIDEOS = {
   notas: [["video-notas", "Como ver e lançar as notas", "Puxar da prova e digitar numa célula"]]
 };
 const PRINTS = {
-  inicio: [["tutorial-turmas", "O tutorial guiado"]],
+  inicio: [["tutorial-menu", "O menu do tutorial"], ["tutorial-turmas", "Uma lição em andamento"]],
   turmas: [["turmas-atualizar", "Lista de turmas"], ["turmas-lista", "Turma aberta"], ["turmas-alunos", "Editar turma"]],
   provas: [["provas", "Somativas"], ["prova-nova", "Nova somativa"], ["provas-autoavaliacao", "Autoavaliação"]],
   resultados: [["resultados", "Resultados"], ["resultados-2", "Tabela de alunos"]],
@@ -66,13 +66,13 @@ const INICIO = { titulo: "Primeiros passos", resumo: "O caminho mais curto para 
     "Em cada turma, clique em <b>Editar</b> e cole a lista de alunos.",
     "Abra <b>Bancos de questões</b> e importe um banco (ou um dos prontos).",
     "Abra <b>Somativas</b>, clique em <b>Criar nova somativa</b> e escolha turma, matéria, banco e data.",
-    "Em qualquer tela, o botão <b>Tutorial</b> (no alto) mostra o passo a passo com balões. O botão <b>ⓘ</b> explica a tela em poucas linhas."] };
+    "Em qualquer tela, o botão <b>Tutorial</b> (no alto) pergunta <b>“O que você quer aprender a fazer?”</b> e leva você, de tela em tela, por uma tarefa: " + LICOES.map(l => l.titulo.charAt(0).toLowerCase() + l.titulo.slice(1)).join("; ") + ". Também há uma lição “Conhecer a tela” para cada tela.", "O botão <b>ⓘ</b> explica a tela em poucas linhas."] };
 const abas = [["inicio", INICIO.titulo], ...ORDEM.map(k => [k, TELAS[k].titulo])];
 const dados = k => k === "inicio" ? INICIO : TELAS[k];
 document.getElementById("abas").innerHTML = abas.map(([k, t]) => `<button type="button" role="tab" id="aba-${k}" data-k="${k}" aria-selected="false">${t}</button>`).join("");
 document.getElementById("secoes").innerHTML = abas.map(([k]) => { const d = dados(k), prints = PRINTS[k] || [[k, "Tela " + d.titulo]], vids = VIDEOS[k] || [];
   return `<section class="mn-sec" id="sec-${k}" role="tabpanel" aria-labelledby="aba-${k}"><h2>${d.titulo}</h2><p class="res">${d.resumo}</p>
-  <div class="mn-grade"><div><ol class="mn-passos">${d.passos.map(x => `<li>${x}</li>`).join("")}</ol><p class="mn-dica">Dica: o botão <b>Tutorial</b> no alto da tela mostra isto com balões.</p></div>
+  <div class="mn-grade"><div><ol class="mn-passos">${d.passos.map(x => `<li>${x}</li>`).join("")}</ol><p class="mn-dica">Dica: o botão <b>Tutorial</b> no alto da tela ensina tarefas passo a passo, com balões.</p></div>
   <div class="mn-prints">${prints.map(([f, c]) => `<figure><img src="${IMG(f)}" alt="${c}" loading="lazy" data-zoom="${f}" data-cap="${c}" onerror="this.closest('figure').remove()"><figcaption>${c}</figcaption></figure>`).join("")}</div></div>
   ${vids.length ? `<h3>Vídeos</h3><div class="mn-videos">${vids.map(([f, t, s]) => `<button type="button" class="mn-v" data-v="${f}" data-t="${t}"><span class="mn-vm"><video muted preload="metadata" src="img/manual/${f}.webm#t=2" tabindex="-1"></video><i>▶</i></span><b>${t}</b><span class="d">${s}</span></button>`).join("")}</div>` : ""}</section>`; }).join("");
 const modal = document.getElementById("modal"), mc = document.getElementById("mc"), mt = document.getElementById("mt");
