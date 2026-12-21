@@ -66,3 +66,10 @@
 #aba-organizacao { display: flex; flex-direction: column; gap: var(--sp-4, 16px); }
 #aba-organizacao > * { margin-top: 0; margin-bottom: 0; }
 #orgCriterios, #orgCursos { margin: 0; }
+
+/* seletor de ano das turmas (2026 | 2027 | Todos) */
+.seletor-ano { display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px 4px 12px; margin: 0 0 var(--sp-3, 12px); background: var(--marinho-claro, #eef1f7); border-radius: 10px; width: fit-content; }
+.seletor-ano .pequeno { margin-right: 6px; color: var(--suave, #5b6477); }
+.seletor-ano button { font: inherit; font-size: .9rem; font-weight: 600; padding: 5px 14px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--marinho, #14213d); cursor: pointer; min-height: 32px; }
+.seletor-ano button.ativo { background: var(--marinho, #14213d); color: #fff; }
+.seletor-ano button:not(.ativo):hover { background: #fff; }

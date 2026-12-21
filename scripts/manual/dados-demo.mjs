@@ -5,9 +5,9 @@ const turma = (id, nome, uuid, dias, n) => [`turmas/${id}`, { nome, planejamento
 export const DADOS = Object.fromEntries([
   ["equipe/professora.demo@docente.senai.br", { papel: "admin", nome: "Professora Demo" }],
   ["config/geral", { dominiosAlunos: ["edu.senai.br"] }],
-  turma("plan-0001", "DETS-I-1A-27CTS", "u-0001", [1, 3], 8),
+  turma("plan-0001", "DETS-I-1A-26CTS", "u-0001", [1, 3], 8),
   turma("plan-0002", "DETS-I-2A-26CTS", "u-0002", [2, 4], 6),
-  turma("plan-0003", "DETS-I-3A-26CTS", "u-0003", [5], 0),
+  turma("plan-0003", "DETS-I-1A-27CTS", "u-0003", [5], 0),
 ]);
 
 // bancos de questões (fictícios) e uma prova
@@ -37,7 +37,7 @@ notas.forEach((n, i) => { const id = `t${i + 1}`, ac = n / 20;
   for (let k = 0; k < 5; k++) { const qid = `b1_q00${k + 1}`, certa = k % 4;
     DADOS[`tentativas/${id}/respostas/${qid}`] = { resposta: k < ac ? certa : (certa + 1) % 4, segundos: 40 + k * 12 }; } });
 // projeto, acessibilidade e apontamentos fictícios
-DADOS["projetos/pj1"] = { nome: "Sistema de biblioteca", turmaId: "plan-0001", turmaNome: "DETS-I-1A-27CTS", inicio: "2026-11-03", fim: "2027-02-20", equipes: [{ id: "e1", nome: "Equipe Azul", membros: ["ana.01@edu.senai.br", "bruno.01@edu.senai.br"] }, { id: "e2", nome: "Equipe Verde", membros: ["camila.01@edu.senai.br", "diego.01@edu.senai.br"] }], areas: [{ id: "daily", nome: "Daily", on: true, peso: 30 }, { id: "entrega", nome: "Entrega final", on: true, peso: 70 }], criadoEm: { __ts: 1797500000000 } };
+DADOS["projetos/pj1"] = { nome: "Sistema de biblioteca", turmaId: "plan-0001", turmaNome: "DETS-I-1A-26CTS", inicio: "2026-11-03", fim: "2027-02-20", equipes: [{ id: "e1", nome: "Equipe Azul", membros: ["ana.01@edu.senai.br", "bruno.01@edu.senai.br"] }, { id: "e2", nome: "Equipe Verde", membros: ["camila.01@edu.senai.br", "diego.01@edu.senai.br"] }], areas: [{ id: "daily", nome: "Daily", on: true, peso: 30 }, { id: "entrega", nome: "Entrega final", on: true, peso: 70 }], criadoEm: { __ts: 1797500000000 } };
 DADOS["acessibilidade/eduarda.01@edu.senai.br"] = { email: "eduarda.01@edu.senai.br", nome: "Eduarda Nunes Prado", ativo: true, auxiliares: ["aux.maria@docente.senai.br"], tempoExtra: 50, criadoEm: { __ts: 1797500000000 } };
 for (const [i, n, tx] of [[1, "Camila Ferreira Dias", "Acho que duas alternativas estão certas."], [2, "Diego Martins Rocha", "O enunciado está confuso."]])
   DADOS[`apontamentos/ap${i}`] = { qid: "b1_q003", provaId: "p1", provaTitulo: "Somativa 1 — DML", provaNome: "Somativa 1 — DML", bancoId: "b1", email: `${n.split(" ")[0].toLowerCase()}.01@edu.senai.br`, nome: n, tipo: "duas_certas", texto: tx, status: "aberto", criadoEm: { __ts: 1797950000000 + i } };

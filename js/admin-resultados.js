@@ -10,6 +10,7 @@ import { enviarAviso, registrarOcorrencia } from "./admin-ocorrencias.js?v=20261
 import { itemMenu, chips } from "./ui.js";
 import { collection, doc, getDoc, getDocs, query, where, writeBatch, serverTimestamp, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { eu, podeEditar, ehAdmin, ehInclusao, podeCuidar, souDono } from "./admin-nucleo.js?v=20261221a";
+import { anoEfetivo, noAno, seletorAnoHTML, ligarSeletorAno } from "./ano-turmas.js";
 import { turmasCache, listarTurmas } from "./admin-turmas.js?v=20261221a";
 import { bancosCache, listarBancos, semAcento } from "./admin-somativas.js?v=20261221a";
 import { lerBancos } from "./admin-bancos.js?v=20261221a";
@@ -75,7 +76,10 @@ export async function prepararResultados() {
   const mats = new Map(); provasRes.forEach(p => { const m = materiaDaProva(p, bancosCache); if (m) mats.set(chaveTexto(m), m); });
   preencher($("#rMateria"), "Todas", [...mats.values()].sort((a, b) => a.localeCompare(b, "pt-BR")));
   const selT = $("#rTurma"), tAntes = selT.value;
-  const turmas = [...new Map(provasRes.map(p => [p.turmaId || "__sem", p.turmaId ? (nomeTurma(turmasCache.find(t => t.id === p.turmaId)) || p.turma || "turma") : "⚠ Sem turma"])).entries()]
+  const anoSel = anoEfetivo(turmasCache), noAnoP = p => !p.turmaId || noAno(turmasCache.find(t => t.id === p.turmaId) || {}, anoSel);
+  const slot = $("#rAnoSlot") || (() => { const d = document.createElement("div"); d.id = "rAnoSlot"; $("#rTurma").closest(".card").prepend(d); return d; })();
+  slot.innerHTML = seletorAnoHTML(turmasCache); ligarSeletorAno(slot, prepararResultados);
+  const turmas = [...new Map(provasRes.filter(noAnoP).map(p => [p.turmaId || "__sem", p.turmaId ? (nomeTurma(turmasCache.find(t => t.id === p.turmaId)) || p.turma || "turma") : "⚠ Sem turma"])).entries()]
     .sort((a, b) => a[0] === "__sem" ? 1 : b[0] === "__sem" ? -1 : a[1].localeCompare(b[1], "pt-BR", { numeric: true }));
   selT.innerHTML = `<option value="">Todas as turmas</option>` + turmas.map(([id, nome]) => `<option value="${id}">${esc(nome)}</option>`).join("");
   selT.value = turmas.some(([id]) => id === tAntes) ? tAntes : "";
@@ -84,7 +88,7 @@ export async function prepararResultados() {
 // provas do select de Resultados: filtradas pela turma e agrupadas (optgroup) por turma
 function opcoesProvaRes() {
   const turma = $("#rTurma").value, antes = $("#rProva").value, fS = $("#rSemestre").value, fM = chaveTexto($("#rMateria").value);
-  const lista = provasRes.filter(p => (!turma || (p.turmaId || "__sem") === turma) && (!fS || semestreDaProva(p) === fS) && (!fM || chaveTexto(materiaDaProva(p, bancosCache)) === fM));
+  const anoSel = anoEfetivo(turmasCache), lista = provasRes.filter(p => (!p.turmaId || noAno(turmasCache.find(t => t.id === p.turmaId) || {}, anoSel)) && (!turma || (p.turmaId || "__sem") === turma) && (!fS || semestreDaProva(p) === fS) && (!fM || chaveTexto(materiaDaProva(p, bancosCache)) === fM));
   const grupos = new Map();
   lista.forEach(p => { const k = p.turmaId ? (turmasCache.find(t => t.id === p.turmaId)?.nome || p.turma || "turma") : "⚠ Sem turma"; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(p); });
   $("#rProva").innerHTML = [...grupos.entries()].sort((a, b) => a[0].localeCompare(b[0], "pt-BR", { numeric: true }))

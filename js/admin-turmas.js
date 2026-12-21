@@ -1,6 +1,7 @@
 // Painel do professor: turmas e alunos. (Separado do admin.js.)
 import { lerArea, marcaTeste } from "./area.js";
 import { db, esc, $, toast, dataBR, confirmar, modal, traduzirErro, iniciais, chaveNome, rotuloDias, nomeTurma, DIAS_SEMANA_LONGO, rotuloSemestre, semestreDaProva, materiaDaProva, chaveTexto, semestreCursoAtual, periodoLetivo } from "./common.js?v=20261209a";
+import { anoEfetivo, noAno, seletorAnoHTML, ligarSeletorAno } from "./ano-turmas.js";
 import { soDoCelso, sincronizarTurmas } from "./turmas-celso.js";
 import { meusPlanos } from "./planejamento-api.js?v=20261221a";
 import { listarPlanos } from "./admin-org.js";
@@ -146,7 +147,7 @@ function desenharTurmas() {
   const busca = semAcento($("#ftBusca").value.trim()), fS = $("#ftSemestre").value, fM = chaveTexto($("#ftMateria").value), fD = $("#ftDia").value, fC = $("#ftSemCurso").value;
   const bateCurso = t => { if (!fC) return true; const sc = semestreCursoAtual(t); return fC === "sem" ? !sc : fC === "fim" ? !!sc?.concluida : sc && !sc.concluida && String(sc.n) === fC; };
   // pesquisa no nome da turma ou nos alunos (nome/e-mail); achou aluno = abre a lista com só quem bateu
-  const linhas = turmasCache.filter(bateCurso).filter(t => !fD || (t.diasAula || []).map(String).includes(fD)).filter(t => (!fS && !fM) || (turmaSemMat[t.id] || []).some(x => (!fS || x.sem === fS) && (!fM || x.mat === fM))).map(t => {
+  const anoSel = anoEfetivo(turmasCache), linhas = turmasCache.filter(t => noAno(t, anoSel)).filter(bateCurso).filter(t => !fD || (t.diasAula || []).map(String).includes(fD)).filter(t => (!fS && !fM) || (turmaSemMat[t.id] || []).some(x => (!fS || x.sem === fS) && (!fM || x.mat === fM))).map(t => {
     const al = alunosDaTurma(t);
     if (!busca || semAcento(`${t.nome} ${(t.diasAula || []).map(d => DIAS_SEMANA_LONGO[d]).join(" ")} ${rotuloDias(t.diasAula)}`).includes(busca)) return { t, al, achados: null };
     const achados = al.filter(a => semAcento(`${a.nome} ${a.email || ""}`).includes(busca));
@@ -154,7 +155,7 @@ function desenharTurmas() {
   }).filter(Boolean);
   $("#ftContagem").textContent = busca || fS || fM || fD || fC ? `${linhas.length} de ${turmasCache.length} turma(s)` + (linhas.some(l => l.achados) ? ` · ${linhas.reduce((n, l) => n + (l.achados?.length || 0), 0)} aluno(s) encontrado(s)` : "") : `${turmasCache.length} turma(s)`;
   if (!linhas.length) { box.innerHTML = vazio({ e: "🔎", texto: "Nenhuma turma ou aluno com esses filtros." }); return; }
-  box.innerHTML = linhas.map(({ t, al, achados }) => {
+  box.innerHTML = seletorAnoHTML(turmasCache) + linhas.map(({ t, al, achados }) => {
     const pend = al.filter(a => !a.email), mostrar = achados || al;
     const stT = al.map(a => a.email && statusAlunos.get(a.email.toLowerCase())).filter(i => i?.hoje), dificeis = stT.filter(i => i.dificil).length;
     const pv = provasPorTurma[t.id] || [], sc = semestreCursoAtual(t), libs = pv.filter(p => p.liberada).length;
@@ -174,6 +175,7 @@ function desenharTurmas() {
         ${podeEditar() ? `<td style="text-align:right">${menuHTML({ aria: `Ações: ${a.nome || a.email}`, itensHTML: itemMenu({ i: "turmas", t: "Mover para outra turma", attrs: `data-mover-al="${t.id}|${al.indexOf(a)}"` }) + itemMenu({ i: "trash", t: "Tirar da turma", perigo: true, attrs: `data-tirar-al="${t.id}|${al.indexOf(a)}"` }) })}</td>` : ""}</tr>`).join("")}</tbody></table></div></details>`;
   }).join("");
   turmasVisiveis = linhas.map(l => l.t);
+  ligarSeletorAno(box, desenharTurmas);
   box.querySelectorAll("[data-xls-t]").forEach(b => b.onclick = () => exportarTurmas("xlsx", [turmasCache.find(x => x.id === b.dataset.xlsT)]));
   box.querySelectorAll("[data-pdf-t]").forEach(b => b.onclick = () => exportarTurmas("pdf", [turmasCache.find(x => x.id === b.dataset.pdfT)]));
   box.querySelectorAll("[data-tirar-al]").forEach(b => b.onclick = () => { const [id, i] = b.dataset.tirarAl.split("|"); tirarAluno(turmasCache.find(x => x.id === id), Number(i)); });

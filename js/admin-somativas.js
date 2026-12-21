@@ -18,6 +18,7 @@ import { drawer, drawerForm, ligarFiltros, ajudasEmPopover, menuHTML, itemMenu, 
 import { collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, query, where, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { eu, podeEditar, ehAdmin, podeNaProva, carregarVinculos, minimoTopico, contaNoMinimo, ehTurmaTeste, abrirAba } from "./admin-nucleo.js?v=20261221a";
 import { questoesCache, questoesDoBanco, contarPorTema, textoContagem, organizarMateriais, lerBanco, lerBancos } from "./admin-bancos.js?v=20261221a";
+import { anoEfetivo, noAno, seletorAnoHTML, ligarSeletorAno } from "./ano-turmas.js";
 import { turmasCache, listarTurmas, alunosDaTurma } from "./admin-turmas.js?v=20261221a";
 import { materiaisCache, listarMateriaisCache, enviarPdf, verMaterial } from "./admin-materiais.js?v=20261221a";
 import { hojeISO, dataHoraLocal, prepararResultados, carregarResultados } from "./admin-resultados.js?v=20261221a";
@@ -1073,7 +1074,7 @@ function desenharListaProvas() {
   } else {
     // ABAS: uma turma por vez; matérias com prova como filtro
     const grupos = new Map(); raiz.forEach(p => { const k = turmasCache.some(t => t.id === p.turmaId) ? p.turmaId : "__sem"; (grupos.get(k) || grupos.set(k, []).get(k)).push(p); });
-    const chaves = [...turmasCache.map(t => t.id).filter(id => grupos.has(id)), ...(grupos.has("__sem") ? ["__sem"] : [])];
+    const anoSel = anoEfetivo(turmasCache), chaves = [...turmasCache.filter(t => noAno(t, anoSel)).map(t => t.id).filter(id => grupos.has(id)), ...(grupos.has("__sem") ? ["__sem"] : [])];
     if (!chaves.includes(turmaAba)) { turmaAba = chaves[0]; materiaAba = ""; }
     const ps = grupos.get(turmaAba) || [];
     const mats = new Map(); ps.forEach(p => mats.set(matDe(p), (mats.get(matDe(p)) || 0) + 1));
@@ -1083,10 +1084,11 @@ function desenharListaProvas() {
     const porMat = [...mats.keys()].sort((a, b) => a.localeCompare(b, "pt-BR")).filter(m => !materiaAba || m === materiaAba);
     const bloco = m => { const l = ps.filter(p => matDe(p) === m), nr = l.reduce((s, p) => s + (filhasDe.get(p.id)?.length || 0), 0);
       return `<p class="sp-sub">${esc(m)} · ${plQ(l.length, "somativa", "somativas")}${nr ? ` + ${plQ(nr, "recuperação", "recuperações")}` : ""}</p>` + l.map(p => `<div class="sp-linha"><div class="sp-info"><div class="sp-l1"><b>${esc(p.titulo)}</b>${chipsProva(p)}</div><div class="sp-l2">${esc(metaProva(p))}</div></div><div class="sp-acoes">${recBotao(p)}${botoesProva(p)}</div></div>${recsDe(p)}`).join(""); };
-    box.innerHTML = `<div class="abas-turmas" role="tablist">${chaves.map(aba).join("")}</div>
+    box.innerHTML = `${seletorAnoHTML(turmasCache)}<div class="abas-turmas" role="tablist">${chaves.map(aba).join("")}</div>
       ${turmaAba === "__sem" ? `<p class="chip warn">nenhum aluno vê estas somativas: use Editar e escolha a turma</p>` : ""}
       <div class="sp-mats"><span class="pequeno">Matéria</span>${[...mats].sort((a, b) => a[0].localeCompare(b[0], "pt-BR")).map(([m, n]) => `<button type="button" class="qb-tag${materiaAba === m ? " ativo" : ""}" data-aba-mat="${esc(m)}">${esc(m)} · ${n}</button>`).join("")}<button type="button" class="qb-tag${materiaAba ? "" : " ativo"}" data-aba-mat="">Todas</button></div>
       ${porMat.map(bloco).join("")}`;
+    ligarSeletorAno(box, () => { turmaAba = ""; materiaAba = ""; desenharListaProvas(); });
     box.querySelectorAll("[data-aba-turma]").forEach(b => b.onclick = () => { turmaAba = b.dataset.abaTurma; materiaAba = ""; desenharListaProvas(); });
     box.querySelectorAll("[data-aba-mat]").forEach(b => b.onclick = () => { materiaAba = b.dataset.abaMat; desenharListaProvas(); });
   }

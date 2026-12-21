@@ -4,6 +4,7 @@
 // notas/{id}/historico/{h}   quem mudou o quê
 // boletins/{email}/materias/{id}  cópia pronta de UM aluno (só ele lê, e só quando liberado)
 import { lerArea, emTeste } from "./area.js";
+import { anoEfetivo, noAno, seletorAnoHTML, ligarSeletorAno } from "./ano-turmas.js";
 import { db, esc, $, toast, confirmar, modal, traduzirErro, materiaDaProva, semestreDaProva, semestreCursoAtual, periodoLetivo, chaveNome, temasDoAlunoNaRec, dataCurta } from "./common.js?v=20261209a";
 import { drawer, statTiles, semestreLongo, vazio, pl } from "./ui.js";
 import { collection, doc, getDoc, getDocs, setDoc, addDoc, deleteDoc, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
@@ -38,7 +39,9 @@ export async function carregarNotas() {
 
 function desenharFiltros() {
   const sT = $("#ntTurma"), sM = $("#ntMateria"), sP = $("#ntPeriodo");
-  const ordenadas = [...turmas].sort((a, b) => String(a.nome).localeCompare(String(b.nome), "pt-BR"));
+  const anoSel = anoEfetivo(turmas), slot = $("#ntAnoSlot") || (() => { const d = document.createElement("div"); d.id = "ntAnoSlot"; $("#ntTurma").closest(".card").prepend(d); return d; })();
+  slot.innerHTML = seletorAnoHTML(turmas); ligarSeletorAno(slot, desenharFiltros);
+  const ordenadas = turmas.filter(t => noAno(t, anoSel)).sort((a, b) => String(a.nome).localeCompare(String(b.nome), "pt-BR"));
   if (!ordenadas.some(t => t.id === sel.turma)) sel.turma = ordenadas.find(t => provas.some(p => p.turmaId === t.id))?.id || ordenadas[0]?.id || "";
   sT.innerHTML = ordenadas.map(t => `<option value="${t.id}">${esc(t.nome)}</option>`).join("") || `<option value="">Nenhuma turma</option>`;
   sT.value = sel.turma;

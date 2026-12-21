@@ -6,8 +6,9 @@ import { collection, doc, getDocs, setDoc } from "https://www.gstatic.com/fireba
 
 export const soLetras = t => String(t || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 export const turmaDoCelso = t => !!t?.planejamento?.turmaId;
-// só o que existe no Celso (ou é de teste); enquanto nenhuma turma foi marcada (primeira vez), mostra tudo para nada sumir
-export const soDoCelso = lista => lista.some(turmaDoCelso) ? lista.filter(t => turmaDoCelso(t) || t.teste === true) : lista;
+// as turmas do Celso são criadas/marcadas por sincronizarTurmas; as antigas (sem marca) continuam listadas
+// NÃO esconde nenhuma turma: as de anos anteriores não existem mais no Celso, mas guardam as somativas e as notas (histórico). O filtro é por ano (js/ano-turmas.js).
+export const soDoCelso = lista => lista;
 
 // itens = resposta de /api/planos/meus ([{ turma, turma_id, ... }]) → quantas turmas foram criadas ou marcadas
 export async function sincronizarTurmas(itens) {
