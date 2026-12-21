@@ -9,12 +9,12 @@ import { notaAjustada } from "./ocorrencias.js";
 import { enviarAviso, registrarOcorrencia } from "./admin-ocorrencias.js?v=20261211a";
 import { itemMenu, chips } from "./ui.js";
 import { collection, doc, getDoc, getDocs, query, where, writeBatch, serverTimestamp, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { eu, podeEditar, ehAdmin, ehInclusao, podeCuidar, souDono } from "./admin-nucleo.js?v=20261218i";
-import { turmasCache, listarTurmas } from "./admin-turmas.js?v=20261218i";
-import { bancosCache, listarBancos, semAcento } from "./admin-somativas.js?v=20261218i";
-import { lerBancos } from "./admin-bancos.js?v=20261218i";
-import { liberarLogin, barrarAluno, cobrarAusentes, restaurarVidas, maisTempo, vidaExtra, tirarVida, encerrarProvas, apagarSinais, reabrirProva, desenharResultados } from "./admin-entrada.js?v=20261218i";
-import { iaCfg, tentadasAutoIA, atualizarControlesIA, pendentesIA, corrigirPendentesIA } from "./admin-ia.js?v=20261218i";
+import { eu, podeEditar, ehAdmin, ehInclusao, podeCuidar, souDono } from "./admin-nucleo.js?v=20261221a";
+import { turmasCache, listarTurmas } from "./admin-turmas.js?v=20261221a";
+import { bancosCache, listarBancos, semAcento } from "./admin-somativas.js?v=20261221a";
+import { lerBancos } from "./admin-bancos.js?v=20261221a";
+import { liberarLogin, barrarAluno, cobrarAusentes, restaurarVidas, maisTempo, vidaExtra, tirarVida, encerrarProvas, apagarSinais, reabrirProva, desenharResultados } from "./admin-entrada.js?v=20261221a";
+import { iaCfg, tentadasAutoIA, atualizarControlesIA, pendentesIA, corrigirPendentesIA } from "./admin-ia.js?v=20261221a";
 
 // o que roda na carga da tela fica guardado e o admin.js executa depois que todos os arquivos existem
 const aoCarregar = [];

@@ -1,6 +1,8 @@
 // Painel do professor: turmas e alunos. (Separado do admin.js.)
 import { lerArea, marcaTeste } from "./area.js";
 import { db, esc, $, toast, dataBR, confirmar, modal, traduzirErro, iniciais, chaveNome, rotuloDias, nomeTurma, DIAS_SEMANA_LONGO, rotuloSemestre, semestreDaProva, materiaDaProva, chaveTexto, semestreCursoAtual, periodoLetivo } from "./common.js?v=20261209a";
+import { soDoCelso, sincronizarTurmas } from "./turmas-celso.js";
+import { meusPlanos } from "./planejamento-api.js?v=20261221a";
 import { listarPlanos } from "./admin-org.js";
 import { exportarExcel, exportarPDF } from "./exportar-turmas.js?v=20261110b";
 import { ic } from "./icones.js";
@@ -8,8 +10,8 @@ import { vinculosDaTurma, nomePessoa } from "./vinculos.js?v=20261216a";
 import { drawer, menuHTML, itemMenu, vazio, pl, seta } from "./ui.js";
 import { collection, doc, getDocs, addDoc, updateDoc, deleteDoc, query, where, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { lerStatusAlunos, chipStatus } from "./status-aluno.js";
-import { eu, podeEditar, ehAdmin, carregarVinculos, URL_AULAS, abrirAba } from "./admin-nucleo.js?v=20261218i";
-import { bancosCache, listarBancos, setFiltroTurmaPendente, semAcento } from "./admin-somativas.js?v=20261218i";
+import { eu, podeEditar, ehAdmin, carregarVinculos, URL_AULAS, abrirAba } from "./admin-nucleo.js?v=20261221a";
+import { bancosCache, listarBancos, setFiltroTurmaPendente, semAcento } from "./admin-somativas.js?v=20261221a";
 
 // o que roda na carga da tela fica guardado e o admin.js executa depois que todos os arquivos existem
 const aoCarregar = [];
@@ -19,7 +21,7 @@ function naCarga(f) { aoCarregar.push(f); }
 export let turmasCache = [];
 export async function listarTurmas() {
   const s = await lerArea(collection(db, "turmas"));
-  turmasCache = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR"));
+  turmasCache = soDoCelso(s.docs.map(d => ({ id: d.id, ...d.data() }))).sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR"));
   return turmasCache;
 }
 const RE_EMAIL = /[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}/gi;
@@ -83,10 +85,20 @@ function abrirFormTurma() {
     acoes: [{ t: "Cancelar", classe: "leve" }, { t: "Salvar turma", onClick: () => { $("#btnSalvarTurma").click(); return false; } }] });
 }
 naCarga(() => {
-$("#btnNovaTurma").onclick = () => { limparFormTurma(); abrirFormTurma(); };
+// turma não se cria à mão: vem do Planejamento (Celso). O botão atualiza a lista; os alunos são importados na turma que já existe (Editar)
+$("#btnNovaTurma").onclick = async () => {
+  const b = $("#btnNovaTurma"); b.disabled = true; toast("Consultando o Planejamento…", "ok");
+  try {
+    const n = await sincronizarTurmas(await meusPlanos());
+    toast(n ? `${pl(n, "turma")} do Planejamento ${n === 1 ? "registrada" : "registradas"}.` : "As turmas já estão em dia com o Planejamento.", "ok");
+    carregarTurmas();
+  } catch (e) { toast(e.message || traduzirErro(e), "erro"); }
+  finally { b.disabled = false; }
+};
 $("#btnCancelarTurma").onclick = limparFormTurma;
 $("#btnSalvarTurma").onclick = async () => {
   if (!podeEditar()) return toast("Seu papel não permite cadastrar turmas.", "erro");
+  if (!turmaEditando) return toast("Turma nova vem do Planejamento: use \"Atualizar do Planejamento\".", "erro");
   const nome = $("#tNome").value.trim(), { alunos, repetidos } = extrairAlunos($("#tEmails").value);
   if (!nome) return toast("Dê um nome para a turma.", "erro");
   if (!alunos.length) return toast("Cole pelo menos um aluno (nome completo ou e-mail).", "erro");
@@ -130,7 +142,7 @@ export async function carregarTurmas() {
 }
 function desenharTurmas() {
   const box = $("#listaTurmas");
-  if (!turmasCache.length) { $("#ftContagem").textContent = ""; box.innerHTML = vazio({ e: "👥", texto: "Nenhuma turma ainda. Cadastre a primeira colando os nomes completos (ou e-mails) dos alunos.", acao: podeEditar() ? `<button type="button" data-nova-turma>+ Nova turma</button>` : "" }); box.querySelector("[data-nova-turma]")?.addEventListener("click", () => $("#btnNovaTurma").click()); return; }
+  if (!turmasCache.length) { $("#ftContagem").textContent = ""; box.innerHTML = vazio({ e: "👥", texto: "Nenhuma turma ainda. As turmas vêm do Planejamento: atualize e depois importe os alunos na turma.", acao: podeEditar() ? `<button type="button" data-nova-turma>Atualizar do Planejamento</button>` : "" }); box.querySelector("[data-nova-turma]")?.addEventListener("click", () => $("#btnNovaTurma").click()); return; }
   const busca = semAcento($("#ftBusca").value.trim()), fS = $("#ftSemestre").value, fM = chaveTexto($("#ftMateria").value), fD = $("#ftDia").value, fC = $("#ftSemCurso").value;
   const bateCurso = t => { if (!fC) return true; const sc = semestreCursoAtual(t); return fC === "sem" ? !sc : fC === "fim" ? !!sc?.concluida : sc && !sc.concluida && String(sc.n) === fC; };
   // pesquisa no nome da turma ou nos alunos (nome/e-mail); achou aluno = abre a lista com só quem bateu

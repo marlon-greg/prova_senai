@@ -1,6 +1,6 @@
 // Página do aluno: login, lista de provas, prova (uma questão por vez ou todas na página), resultado.
 import { ic } from "./icones.js";
-import { barreiraAutoavaliacao, avisoDaLista } from "./integracao-aluno.js?v=20261218i";
+import { barreiraAutoavaliacao, avisoDaLista } from "./integracao-aluno.js?v=20261221a";
 import { temasDoAlunoNaRec, db, auth, entrar, sair, aoMudarLogin, identificar, corrigir, embaralhar, sortearAleatorio, esc, $, toast, dataBR, letra,
          idTentativaTeste, apagarTentativaTeste, confirmar, avisar, modal, traduzirErro, iniciais, fecharModais, temaDe, chaveNome, placar, idsConsulta, bancosDaProva, temasDoBanco, bancoDaQuestao, sortearQuestoes }
   from "./common.js?v=20261209a";
@@ -25,7 +25,7 @@ import { montarFormato, temFormato, FORMATOS, rotuloFormato, textoParaFalar, tex
 const controles = {};   // qid -> controle do formato adaptado (valor, preencher, travar)
 import { abrirLeitorPdf } from "./leitor-pdf.js";
 import { topicosDaProva, htmlConhecimentos, rotuloTec, nivelK } from "./plano-curso.js?v=20261112d";
-import { criteriosDaProva, NIVEIS_RUBRICA, carregarCriteriosOficiais } from "./plano-ensino.js?v=20261218i";
+import { criteriosDaProva, NIVEIS_RUBRICA, carregarCriteriosOficiais } from "./plano-ensino.js?v=20261221a";
 import { toolbar, collapsible, vazio, statTiles, chips } from "./ui.js";
 import { completar, aplicarVisual, mesclarQuestao } from "./acessibilidade.js";
 import { desenharNotasAluno } from "./aluno-notas.js?v=20261210a";
@@ -34,8 +34,8 @@ import { textoRespostaSql, questaoDaTentativa } from "../servidor/sql-correcao.j
 import { montarBancada } from "./workbench.js?v=20261127b";
 import { montarBancadaWeb } from "./bancada-web.js?v=20261125a";
 import { textoRespostaWeb, respostaEmBranco } from "../servidor/web-correcao.js?v=20261125a";
-import { textoRespostaDiagrama, textoGabaritoDiagrama, respostaVaziaDiagrama, NOMES_DIAGRAMA } from "../servidor/diagrama-correcao.js?v=20261218i";
-import { montarDiagramaProva } from "./diagrama-prova.js?v=20261218i";
+import { textoRespostaDiagrama, textoGabaritoDiagrama, respostaVaziaDiagrama, NOMES_DIAGRAMA } from "../servidor/diagrama-correcao.js?v=20261221a";
+import { montarDiagramaProva } from "./diagrama-prova.js?v=20261221a";
 import { conferirExtensoes, textoExtensoes, vigiarExtensoes, extensoesIA } from "./extensoes.js?v=20261125a";
 import { definirEstilos } from "./mascotes.js";
 import { usarItensCustom } from "./avatar.js";

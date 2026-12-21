@@ -2,7 +2,7 @@
 // Aqui ficam o login e o menu; cada tela está no seu arquivo js/admin-*.js (estado compartilhado: admin-nucleo.js).
 import { emTeste, trocarArea } from "./area.js";
 import { db, auth, entrar, sair, aoMudarLogin, identificar, esc, $, toast, SUPER_ADMIN, traduzirErro, iniciais, textoHorario } from "./common.js?v=20261209a";
-import { carregarCriteriosOficiais } from "./plano-ensino.js?v=20261218i";
+import { carregarCriteriosOficiais } from "./plano-ensino.js?v=20261221a";
 import { iniciarOrganizacao, carregarOrganizacao } from "./admin-org.js";
 import { iniciarDiario, carregarDiario } from "./admin-diario.js";
 import { iniciarCriterios, carregarCriterios } from "./admin-criterios.js?v=20261116a";
@@ -19,17 +19,17 @@ import { collection, doc, getDoc, getDocs } from "https://www.gstatic.com/fireba
 import { iniciarMeuMascote, carregarMeuMascote, carregarEstilosMascotes } from "./admin-mascote.js";
 import { iniciarItens, carregarAbaItens, carregarItensCustom } from "./admin-itens.js";
 import { iniciarProjetos, carregarProjetos } from "./admin-projetos.js";
-import { setEu, eu, podeEditar, ehAdmin, ehInclusao, podeCuidar, urlCorretorCfg, setUrlCorretorCfg, horarioCfg, setHorarioCfg, setMinimoTopico, ABAS_INCLUSAO, souDono, acoes } from "./admin-nucleo.js?v=20261218i";
-import { carregarSimulacao, garantirConfig } from "./admin-simulacao.js?v=20261218i";
-import { questoesCache, questoesDoBanco, setMateriaDaImportacao, corrigirMateriaWeb, desenharBancosProntos, carregarBancos, montarTelaBancos } from "./admin-bancos.js?v=20261218i";
-import { turmasCache, listarTurmas, alunosDaTurma, carregarTurmas, montarTelaTurmas } from "./admin-turmas.js?v=20261218i";
-import { carregarMateriais, montarTelaMateriais } from "./admin-materiais.js?v=20261218i";
-import { listarBancos, recAbertas, carregarProvas, gerarRecuperacao, abrirNovaProva, montarTelaSomativas } from "./admin-somativas.js?v=20261218i";
-import { prepararResultados, pararAoVivo, carregarResultados, montarTelaResultados } from "./admin-resultados.js?v=20261218i";
-import { montarTelaEntrada } from "./admin-entrada.js?v=20261218i";
-import { carregarEquipe, carregarConfig, montarTelaEquipe } from "./admin-equipe.js?v=20261218i";
-import { montarTelaPdf } from "./admin-pdf.js?v=20261218i";
-import { iaCfg, carregarIA, montarTelaIa } from "./admin-ia.js?v=20261218i";
+import { setEu, eu, podeEditar, ehAdmin, ehInclusao, podeCuidar, urlCorretorCfg, setUrlCorretorCfg, horarioCfg, setHorarioCfg, setMinimoTopico, ABAS_INCLUSAO, souDono, acoes } from "./admin-nucleo.js?v=20261221a";
+import { carregarSimulacao, garantirConfig } from "./admin-simulacao.js?v=20261221a";
+import { questoesCache, questoesDoBanco, setMateriaDaImportacao, corrigirMateriaWeb, desenharBancosProntos, carregarBancos, montarTelaBancos } from "./admin-bancos.js?v=20261221a";
+import { turmasCache, listarTurmas, alunosDaTurma, carregarTurmas, montarTelaTurmas } from "./admin-turmas.js?v=20261221a";
+import { carregarMateriais, montarTelaMateriais } from "./admin-materiais.js?v=20261221a";
+import { listarBancos, recAbertas, carregarProvas, gerarRecuperacao, abrirNovaProva, montarTelaSomativas } from "./admin-somativas.js?v=20261221a";
+import { prepararResultados, pararAoVivo, carregarResultados, montarTelaResultados } from "./admin-resultados.js?v=20261221a";
+import { montarTelaEntrada } from "./admin-entrada.js?v=20261221a";
+import { carregarEquipe, carregarConfig, montarTelaEquipe } from "./admin-equipe.js?v=20261221a";
+import { montarTelaPdf } from "./admin-pdf.js?v=20261221a";
+import { iaCfg, carregarIA, montarTelaIa } from "./admin-ia.js?v=20261221a";
 
 Object.assign(acoes, { abrirAba, abrirImportarBanco });
 // ---------- login ----------
@@ -98,7 +98,7 @@ const ABAS = {
   organizacao: { titulo: "Organização", icone: "org", primaria: { id: "orgNovo", rotulo: "Matéria / plano de ensino", icone: "plus" } },
   provas: { titulo: "Somativas", icone: "provas", primaria: { id: "btnNovaProva", rotulo: "Criar nova somativa", icone: "plus" } },
   bancos: { titulo: "Bancos de questões", icone: "bancos", primaria: { id: "btnImportarTopo", rotulo: "Importar banco", icone: "download" } },
-  turmas: { titulo: "Turmas", icone: "turmas", primaria: { id: "btnNovaTurma", rotulo: "Nova turma", icone: "plus" } },
+  turmas: { titulo: "Turmas", icone: "turmas", primaria: { id: "btnNovaTurma", rotulo: "Atualizar do Planejamento", icone: "refresh" } },
   projetos: { titulo: "Projetos", icone: "org", primaria: { id: "btnNovoProjeto", rotulo: "Novo projeto", icone: "plus" } },
   resultados: { titulo: "Resultados", icone: "resultados" },
   notas: { titulo: "Notas", icone: "notas" },

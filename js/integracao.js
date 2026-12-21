@@ -5,11 +5,12 @@
 // nunca trata autoavaliação como nota.
 import { db } from "./common.js?v=20261209a";
 import { collection, doc, getDoc, getDocs, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { dadosDemo } from "./integracao-demo.js?v=20261218i";
+import { dadosDemo } from "./integracao-demo.js?v=20261221a";
 import { PLANO_CURSO } from "./plano-curso.js?v=20261113a";
-import { buscarPlano, meusPlanos } from "./planejamento-api.js?v=20261218i";
-import { preCadastrosDaResposta, decidirPreCadastro, emailChave, turmaChave, ucBase, sincConfiavel, ucCombinaComTurma } from "./integracao-calculo.js?v=20261218i";
-export * from "./integracao-calculo.js?v=20261218i";
+import { buscarPlano, meusPlanos } from "./planejamento-api.js?v=20261221a";
+import { sincronizarTurmas } from "./turmas-celso.js";
+import { preCadastrosDaResposta, decidirPreCadastro, emailChave, turmaChave, ucBase, sincConfiavel, ucCombinaComTurma } from "./integracao-calculo.js?v=20261221a";
+export * from "./integracao-calculo.js?v=20261221a";
 
 export const modoDemo = () => { try { return new URLSearchParams(location.search).get("integdemo") === "1" || localStorage.getItem("integdemo") === "1"; } catch { return false; } };
 let cache = null;
@@ -44,7 +45,12 @@ export function normalizarCatalogo(docs) {
 // Turmas x UCs do professor no Planejamento (uma chamada), ligadas às turmas daqui pelo nome (sem maiúsculas, hífens e espaços).
 // → [{ turma (daqui)|null, turmaCelso, ucSigla, ucNome, semestre, papel }]
 export async function meusPlanejamentos(turmasLocais) {
-  const itens = modoDemo() ? dadosDemo().meusCelso() : await meusPlanos();
+  const demo = modoDemo(), itens = demo ? dadosDemo().meusCelso() : await meusPlanos();
+  if (!demo && await sincronizarTurmas(itens).catch(e => (console.warn("turmas do Celso:", e), 0))) {   // turma nova do Celso: entra na lista para a ligação por nome
+    const todas = (await getDocs(collection(db, "turmas")).catch(() => null))?.docs.map(d => ({ id: d.id, ...d.data() })) || [];
+    turmasLocais = [...turmasLocais, ...todas.filter(t => !turmasLocais.some(x => x.id === t.id) && t.planejamento?.turmaId)];
+  }
+  //   // registra as turmas do Celso (criadas/marcadas) para o sistema todo
   return itens.map(i => ({ turma: turmasLocais.find(t => turmaChave(t.nome) === turmaChave(i.turma)) || null, turmaCelso: i.turma, ucSigla: String(i.uc).toUpperCase(), ucNome: i.uc_nome || "", semestre: i.semestre || "", papel: i.papel || "", incompativel: !ucCombinaComTurma(i.uc, i.turma) }));
 }
 // UCs conhecidas (siglas) = as do catálogo do Daniel + as do plano de curso daqui

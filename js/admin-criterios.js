@@ -7,7 +7,7 @@ import { db, esc, $, toast, modal, confirmar, traduzirErro, SUPER_ADMIN } from "
 import { ic } from "./icones.js";
 import { pl } from "./ui.js";
 import { collection, doc, getDoc, getDocs, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { COLECAO_CRITERIOS, carregarCriteriosOficiais } from "./plano-ensino.js?v=20261218i";
+import { COLECAO_CRITERIOS, carregarCriteriosOficiais } from "./plano-ensino.js?v=20261221a";
 import { validarPlanos, mesclarPlano, PROMPT_CRITERIOS, TIPOS } from "./criterios-formato.js?v=20261116a";
 
 let eu = null, docs = [];
