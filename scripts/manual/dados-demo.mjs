@@ -41,3 +41,26 @@ DADOS["projetos/pj1"] = { nome: "Sistema de biblioteca", turmaId: "plan-0001", t
 DADOS["acessibilidade/eduarda.01@edu.senai.br"] = { email: "eduarda.01@edu.senai.br", nome: "Eduarda Nunes Prado", ativo: true, auxiliares: ["aux.maria@docente.senai.br"], tempoExtra: 50, criadoEm: { __ts: 1797500000000 } };
 for (const [i, n, tx] of [[1, "Camila Ferreira Dias", "Acho que duas alternativas estão certas."], [2, "Diego Martins Rocha", "O enunciado está confuso."]])
   DADOS[`apontamentos/ap${i}`] = { qid: "b1_q003", provaId: "p1", provaTitulo: "Somativa 1 — DML", provaNome: "Somativa 1 — DML", bancoId: "b1", email: `${n.split(" ")[0].toLowerCase()}.01@edu.senai.br`, nome: n, tipo: "duas_certas", texto: tx, status: "aberto", criadoEm: { __ts: 1797950000000 + i } };
+
+// ---- autoavaliação (Daniel): prova p3 exige; alunos com e sem a autoavaliação feita
+DADOS["provas/p3"] = { titulo: "Somativa 3 — Modelo físico", turmaId: "plan-0001", bancoId: "b1", bancoNome: "Banco de Dados — DML (INSERT, UPDATE, DELETE, SELECT)", nQuestoes: 5, dataAplicacao: "2026-12-28", dataProva: "2026-12-28", liberada: false, resultadosLiberados: false, criadoEm: { __ts: 1797950000000 }, criadoPor: "professora.demo@docente.senai.br", codigoAcesso: "",
+  integ: { exigeAutoavaliacao: true, ucSigla: "BD", chavesCap: ["BD-TECNICA-7", "BD-TECNICA-8"], dataProva: "2026-12-28", avaliacaoId: "av-demo" } };
+DADOS["integ_sync/ultimo"] = { ok: true, em: "2026-12-20T10:00:00Z" };
+DADOS["integ_catalogoDaniel/BD"] = { uc: "BD", capacidades: [{ tipo: "TECNICA", numero: 7, descricao: "Criar o modelo físico do banco", ativo: true }, { tipo: "TECNICA", numero: 8, descricao: "Manipular dados com SQL", ativo: true }], criterios: [] };
+const feito = d => ({ "BD-TECNICA-7": d, "BD-TECNICA-8": d });
+DADOS["integ_autoavaliacaoStatus/ana.01@edu.senai.br"] = { email: "ana.01@edu.senai.br", respondidas: feito("2026-12-15T10:00:00Z"), naoConsigo: { "BD-TECNICA-8": 1 } };
+DADOS["integ_autoavaliacaoStatus/bruno.01@edu.senai.br"] = { email: "bruno.01@edu.senai.br", respondidas: { "BD-TECNICA-7": "2026-12-15T10:00:00Z" }, naoConsigo: {} };
+DADOS["integ_autoavaliacaoStatus/diego.01@edu.senai.br"] = { email: "diego.01@edu.senai.br", respondidas: feito("2026-12-16T10:00:00Z"), naoConsigo: {} };
+
+// ---- prova com dissertativa para corrigir (p4)
+DADOS["bancos/b3"] = { nome: "Banco de Dados — Modelagem (dissertativa)", materia: "Banco de Dados", semestre: "2026/2", nQuestoes: 2, temas: ["Modelagem"], criadoEm: { __ts: 1797500000000 }, criadoPor: "professora.demo@docente.senai.br" };
+DADOS["bancos/b3/questoes/b3_q001"] = { ordem: 1, tipo: "dissertativa", enunciado: "Explique com suas palavras para que serve uma chave primária.", peso: 2, tema: "Modelagem" };
+DADOS["bancos/b3/gabaritos/b3_q001"] = { explicacao: "Identifica cada linha de forma única.", respostasAceitas: [], palavrasChave: [] };
+DADOS["bancos/b3/questoes/b3_q002"] = { ordem: 2, tipo: "alternativa", enunciado: "Qual comando cria uma tabela?", peso: 1, tema: "Modelagem", alternativas: ["CREATE TABLE", "DROP TABLE", "ALTER TABLE", "SELECT"] };
+DADOS["bancos/b3/gabaritos/b3_q002"] = { explicacao: "CREATE cria.", correta: 0 };
+DADOS["provas/p4"] = { titulo: "Somativa 4 — Modelagem", turmaId: "plan-0001", bancoId: "b3", bancoNome: "Banco de Dados — Modelagem (dissertativa)", nQuestoes: 2, dataAplicacao: "2026-12-18", dataProva: "2026-12-18", liberada: false, resultadosLiberados: false, criadoEm: { __ts: 1797800000000 }, criadoPor: "professora.demo@docente.senai.br", codigoAcesso: "" };
+[["Ana Beatriz Lima", "ana", "É o campo que identifica cada linha da tabela, sem repetir."], ["Bruno Henrique Souza", "bruno", "Serve para não ter dois registros iguais e ligar com outras tabelas."], ["Camila Ferreira Dias", "camila", "Para guardar o nome."]].forEach(([nome, p, txt], i) => {
+  const id = `d${i + 1}`, email = `${p}.01@edu.senai.br`;
+  DADOS[`tentativas/${id}`] = { provaId: "p4", turmaId: "plan-0001", uid: id, email, nome, questoesIds: ["b3_q001", "b3_q002"], iniciadaEm: { __ts: 1797850000000 }, finalizadaEm: { __ts: 1797852000000 }, acertos: 1, totalQuestoes: 2, notaPrevia: 33.3, notaMaxima: 100, vidas: 3, aguardandoCorrecao: 1 };
+  DADOS[`tentativas/${id}/respostas/b3_q001`] = { resposta: txt, segundos: 90 };
+  DADOS[`tentativas/${id}/respostas/b3_q002`] = { resposta: 0, segundos: 20 }; });

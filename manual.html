@@ -60,7 +60,7 @@ document.getElementById("telas").innerHTML = ORDEM.map(k => { const t = TELAS[k]
   return `<details id="tela-${k}"><summary>${t.titulo}</summary><p>${t.resumo}</p><ol>${t.passos.map(x => "<li>" + x + "</li>").join("")}</ol>
   <figure><img src="img/manual/${k}.png" alt="Tela ${t.titulo}" loading="lazy" onerror="this.closest('figure').remove()"><figcaption>Tela ${t.titulo} (exemplo com dados inventados)</figcaption></figure>
   <figure><img src="img/manual/${k}-2.png" alt="Tela ${t.titulo}, continuação" loading="lazy" onerror="this.closest('figure').remove()"></figure>
-  <video controls preload="none" src="img/manual/video-${k}.webm" onerror="this.remove()"></video><video controls preload="none" src="img/manual/video-${k}-2.webm" onerror="this.remove()"></video></details>`; }).join("");
+  <video controls preload="none" src="img/manual/video-${k}.webm" onerror="this.remove()"></video><video controls preload="none" src="img/manual/video-${k}-2.webm" onerror="this.remove()"></video><video controls preload="none" src="img/manual/video-${k}-3.webm" onerror="this.remove()"></video></details>`; }).join("");
 if (location.hash) document.querySelector(location.hash)?.setAttribute("open", "");
 </script>
 </main></body></html>
