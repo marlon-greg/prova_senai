@@ -17,7 +17,7 @@ const browser = await chromium.launch({ executablePath: exe });
 const VIDEO = process.argv.includes("--video");
 const ITENS = [["u-0001", "DETS-I-1A-27CTS"], ["u-0002", "DETS-I-2A-26CTS"], ["u-0003", "DETS-I-3A-26CTS"]].map(([turma_id, turma]) => ({ turma, turma_id, uc: "BD", uc_nome: "Banco de Dados", semestre: "2º/2026", papel: "principal" }));
 async function novoCtx(nomeVideo) {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: "pt-BR", ...(nomeVideo ? { recordVideo: { dir: path.join(saida, "_video"), size: { width: 1280, height: 800 } } } : {}) });
+  const ctx = await browser.newContext({ viewport: { width: +(process.env.VW || 1280), height: +(process.env.VH || 800) }, locale: "pt-BR", ...(nomeVideo ? { recordVideo: { dir: path.join(saida, "_video"), size: { width: 1280, height: 800 } } } : {}) });
   const jwt = "x." + Buffer.from(JSON.stringify({ exp: 4102444800 })).toString("base64") + ".y";
   await ctx.addInitScript(([d, j]) => { window.__DADOS_DEMO__ = d; sessionStorage.setItem("planejamento:idtoken", JSON.stringify({ token: j, exp: 4102444800000 })); }, [DADOS, jwt]);
   await ctx.route(/gstatic\.com\/firebasejs\/[\d.]+\/(firebase-[a-z]+)\.js/, r => r.fulfill({ contentType: "text/javascript", body: MODULOS[r.request().url().match(/(firebase-[a-z]+)\.js/)[1]] }));
@@ -29,6 +29,10 @@ const ctx = await novoCtx(false);
 const pg = await ctx.newPage(); pg.on("pageerror", e => console.log("ERRO:", e.message)); pg.on("console", m => m.type() === "error" && console.log("console:", m.text().slice(0, 160)));
 const foto = async (nome, alvo) => { await pg.waitForTimeout(500); await pg.evaluate(() => document.getElementById("toast")?.remove()).catch(() => {}); await (alvo ? pg.locator(alvo).first() : pg).screenshot({ path: path.join(saida, nome + ".png") }); console.log("ok", nome); };
 await pg.goto(base + "/admin.html"); await pg.waitForSelector(".menu-lateral", { timeout: 15000 });
+if (process.env.ABA_UI) {   // só tira um print de cada aba pedida (revisão visual): ABA_UI=bancos,turmas VW=1900 VH=1030
+  for (const k of process.env.ABA_UI.split(",")) { await pg.click('[data-aba="' + k + '"]'); await pg.waitForTimeout(1200); if (process.env.ABRIR) await pg.evaluate(sel => document.querySelectorAll(sel).forEach(d => d.open = true), process.env.ABRIR); await pg.waitForTimeout(300); await pg.screenshot({ path: "/tmp/claude-1000/s/936896767056/scratchpad/ui-" + k + ".png", fullPage: !!process.env.FULL }); }
+  process.exit(0);
+}
 if (process.env.TESTE_TUTORIAL) {   // percorre todas as lições do tutorial e mostra quantos passos apareceram (os que faltam foram pulados)
   const { LICOES, LICOES_TELAS } = await import("../../js/tutorial-roteiros.js");
   for (const l of [...LICOES, ...LICOES_TELAS].filter(x => !process.env.SO || x.id.includes(process.env.SO))) {

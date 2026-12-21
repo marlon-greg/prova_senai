@@ -643,9 +643,9 @@ function topicosMateriaHTML(idm, bs) {
   topicosPorMateria.set(idm, { linhas, bs, unidade });
   const abaixo = linhas.filter(x => x.aprovadas < minimoTopico).length;
   return `<div class="topicos-materia" data-tpm="${esc(idm)}">
-    <div class="linha" style="margin:8px 12px;justify-content:space-between;align-items:center;gap:8px"><p class="pequeno" style="margin:0">${pl(linhas.length, "tópico")} · <b class="${abaixo ? "erro-texto" : ""}">${abaixo} de ${linhas.length} abaixo do mínimo</b> (meta ${minimoTopico} questões aprovadas por tópico, em Configuração)</p>${podeEditar() ? `<button type="button" class="leve mini" data-tp-baixar title="Arquivo com todas as questões e gabaritos desta matéria (para conferir ou para a IA escrever questões novas sem repetir)">⬇ Baixar questões (JSON)</button>` : ""}</div>
-    <div class="linha filtro-topicos" style="gap:6px;margin:0 12px 8px">
-      <input type="search" data-tp-busca placeholder="Buscar no tópico e nas questões…" aria-label="Buscar nos tópicos e nas questões" style="flex:2 1 220px">
+    <div class="tp-cab"><p class="pequeno">${pl(linhas.length, "tópico")} · <b class="${abaixo ? "erro-texto" : ""}">${abaixo} de ${linhas.length} abaixo do mínimo</b> (meta ${minimoTopico} questões aprovadas por tópico, em Configuração)</p>${podeEditar() ? `<button type="button" class="leve mini" data-tp-baixar title="Arquivo com todas as questões e gabaritos desta matéria (para conferir ou para a IA escrever questões novas sem repetir)">⬇ Baixar questões (JSON)</button>` : ""}</div>
+    <div class="filtro-topicos">
+      <input type="search" data-tp-busca placeholder="Buscar no tópico e nas questões…" aria-label="Buscar nos tópicos e nas questões">
       <select data-tp-tipo aria-label="Tipo de questão"><option value="">Todos os tipos</option>${Object.entries(ROT_TIPO).map(([k]) => `<option value="${k}">${({ alternativa: "Alternativa", dissertativa: "Dissertativa", sql: "SQL físico", diagrama: "Diagrama", web: "Página web" })[k]}</option>`).join("")}</select>
       ${unidade ? `<select data-tp-cap aria-label="Capacidade"><option value="">Todas as capacidades</option>${unidade.tec.map(([id, t]) => `<option value="${id}">${esc(t.slice(0, 60))}</option>`).join("")}<option value="__sem">Sem capacidade definida</option></select>` : ""}
       ${bs.length > 1 ? `<select data-tp-banco aria-label="Banco"><option value="">Todos os bancos</option>${bs.map(b => `<option value="${b.id}">${esc(b.nome)}</option>`).join("")}</select>` : ""}
