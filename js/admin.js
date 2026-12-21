@@ -7,6 +7,7 @@ import { iniciarOrganizacao, carregarOrganizacao } from "./admin-org.js";
 import { iniciarDiario, carregarDiario } from "./admin-diario.js";
 import { iniciarCriterios, carregarCriterios } from "./admin-criterios.js?v=20261116a";
 import { ligarAjuda } from "./ajuda.js";
+import { iniciarTutorial } from "./tutorial.js";
 import { iniciarRelatorios, carregarRelatorios } from "./admin-relatorios.js";
 import { iniciarGamificacao, carregarGamificacao, carregarRetorno } from "./admin-gamificacao.js?v=20261217a";
 import { iniciarAcessibilidade, carregarAcessibilidade, prepararNovo as prepararNovoAcess, abrirDepois } from "./admin-acess.js?v=20261217a";
@@ -150,7 +151,7 @@ function pintarTopo(a) {
 }
 function abrirAba(a) {
   window.scrollTo({ top: 0, behavior: "instant" });   // toda aba começa no topo
-  abaAtual = a; pintarTopo(a); ligarAjuda(() => abaAtual);
+  abaAtual = a; pintarTopo(a); ligarAjuda(() => abaAtual); ligarBotaoTutorial();
   recAbertas.clear();   // as recuperações abertas em Somativas voltam recolhidas
   if (a !== "resultados" && $("#rAoVivo").checked) { $("#rAoVivo").checked = false; pararAoVivo(); }   // sair da aba desliga o ao vivo
   document.querySelectorAll("[data-aba]").forEach(b => { const ativa = b.dataset.aba === a; b.classList.toggle("ativa", ativa); if (ativa) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); if (ativa && matchMedia("(max-width:900px)").matches) b.scrollIntoView({ inline: "center", block: "nearest" }); });
@@ -170,3 +171,6 @@ montarTelaEntrada();
 montarTelaEquipe();
 montarTelaPdf();
 montarTelaIa();
+
+// botão "Tutorial" do cabeçalho: passo a passo da tela aberta, apontando para os elementos
+function ligarBotaoTutorial() { const b = document.getElementById("btnTutorial"); if (b) b.onclick = () => iniciarTutorial(abaAtual); }
