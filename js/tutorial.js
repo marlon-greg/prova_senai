@@ -1,22 +1,6 @@
 // TUTORIAL GUIADO do painel: destaca um elemento, mostra um balão apontando e leva o professor passo a passo (Próximo / Voltar / Sair).
 // Um roteiro por tela (aba). Cada passo: { alvo: seletor CSS (ou vazio = balão no centro), t: título, h: texto simples }.
-const ROTEIROS = {
-  turmas: [
-    { t: "Turmas", h: "Aqui ficam as turmas e os alunos de cada uma. As turmas vêm do Planejamento: você não precisa criar nenhuma." },
-    { alvo: "#btnNovaTurma", t: "Atualizar do Planejamento", h: "Clique aqui para trazer as suas turmas do Planejamento. Pode clicar de novo sempre que mudar alguma coisa lá." },
-    { alvo: "#ftBusca", t: "Pesquisar", h: "Digite o nome da turma, de um aluno ou o e-mail. Se achar o aluno, a turma abre sozinha." },
-    { alvo: "#listaTurmas", t: "Suas turmas", h: "Cada turma é um bloco. Clique para abrir e ver os alunos. Em “Editar” você cola a lista de alunos (nome completo, um por linha) e marca os dias de aula." }
-  ],
-  provas: [
-    { t: "Somativas", h: "Aqui você cria as provas, libera para a turma e acompanha." },
-    { alvo: "#btnNovaProva", t: "Criar nova somativa", h: "Clique para criar uma prova: escolha a turma, a matéria, o banco de questões e a data." },
-    { alvo: "#fpBusca", t: "Pesquisar", h: "Ache uma prova pelo nome, pela turma ou pelo banco." }
-  ],
-  _geral: [
-    { alvo: ".menu-lateral", t: "Menu", h: "Cada item do menu é uma tela: provas, bancos de questões, turmas, resultados, notas…" },
-    { alvo: "#btnAjuda", t: "Ajuda", h: "O botão de ajuda explica a tela em que você está. O botão “Tutorial”, ao lado, mostra o passo a passo apontando para a tela." }
-  ]
-};
+import { TELAS, GERAL } from "./tutorial-roteiros.js";
 const CSS = `.tut-fundo{position:fixed;inset:0;z-index:99990}.tut-luz{position:fixed;z-index:99991;border-radius:8px;box-shadow:0 0 0 9999px rgba(20,33,61,.62);pointer-events:none;transition:all .25s}
 .tut-balao{position:fixed;z-index:99992;max-width:340px;background:#fff;color:#14213d;border-radius:12px;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.35);font:15px/1.45 Inter,system-ui,sans-serif}
 .tut-balao h3{margin:0 0 6px;font-size:17px}.tut-balao p{margin:0 0 12px}.tut-bt{display:flex;gap:8px;align-items:center}.tut-bt .tut-n{margin-right:auto;font-size:13px;color:#5b6477}
@@ -24,7 +8,7 @@ const CSS = `.tut-fundo{position:fixed;inset:0;z-index:99990}.tut-luz{position:f
 
 export function iniciarTutorial(aba) {
   if (document.querySelector(".tut-fundo")) return;
-  const passos = [...(ROTEIROS[aba] || []), ...(aba === "turmas" || aba === "provas" ? [] : []), ...ROTEIROS._geral];
+  const passos = [...(TELAS[aba]?.tour || []), ...GERAL].map(x => ({ ...x }));
   if (!document.getElementById("tutCss")) { const s = document.createElement("style"); s.id = "tutCss"; s.textContent = CSS; document.head.appendChild(s); }
   const fundo = document.createElement("div"); fundo.className = "tut-fundo";
   const luz = document.createElement("div"); luz.className = "tut-luz";

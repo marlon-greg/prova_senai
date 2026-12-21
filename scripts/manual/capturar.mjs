@@ -2,7 +2,7 @@
 // (firebase-falso.mjs) com dados fictícios. Uso: node scripts/manual/capturar.mjs [--video]
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
-import { MODULOS } from "./firebase-falso.mjs"; import { DADOS } from "./dados-demo.mjs";
+import { ORDEM } from "../../js/tutorial-roteiros.js"; import { MODULOS } from "./firebase-falso.mjs"; import { DADOS } from "./dados-demo.mjs";
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const require = createRequire(import.meta.url);
 const PW = process.env.PW_PATH || ["/mnt/d/DOCUMENTOS/GITHUB/Flavia_Prudencio-1/node_modules/playwright", "playwright"].find(p => { try { require.resolve(p); return true; } catch { return false; } });
@@ -27,7 +27,7 @@ async function novoCtx(nomeVideo) {
 }
 const ctx = await novoCtx(false);
 const pg = await ctx.newPage(); pg.on("pageerror", e => console.log("ERRO:", e.message)); pg.on("console", m => m.type() === "error" && console.log("console:", m.text().slice(0, 160)));
-const foto = async (nome, alvo) => { await pg.waitForTimeout(500); await (alvo ? pg.locator(alvo).first() : pg).screenshot({ path: path.join(saida, nome + ".png") }); console.log("ok", nome); };
+const foto = async (nome, alvo) => { await pg.waitForTimeout(500); await pg.evaluate(() => document.getElementById("toast")?.remove()).catch(() => {}); await (alvo ? pg.locator(alvo).first() : pg).screenshot({ path: path.join(saida, nome + ".png") }); console.log("ok", nome); };
 await pg.goto(base + "/admin.html"); await pg.waitForSelector(".menu-lateral", { timeout: 15000 });
 await pg.click('[data-aba="turmas"]'); await pg.waitForTimeout(800);
 await pg.click("#btnNovaTurma"); await pg.waitForTimeout(1500); await foto("turmas-atualizar");
@@ -39,14 +39,22 @@ await aba("provas"); await foto("provas");
 await pg.click("#btnNovaProva"); await pg.waitForTimeout(600); await foto("prova-nova");
 await aba("resultados"); await foto("resultados");
 await aba("notas"); await foto("notas");
+for (const k of ORDEM) { if (!(await pg.locator('[data-aba="' + k + '"]').count())) continue; await aba(k); if (k === "resultados") { await pg.click("#btnCarregarRes"); await pg.waitForTimeout(1500); } await pg.waitForTimeout(700); await foto(k);
+  if (k === "resultados") { await pg.evaluate(() => window.scrollTo(0, 470)); await foto("resultados-2"); }
+  if (k === "notas") { await pg.click("#ntPuxar"); await pg.waitForTimeout(1200); await foto("notas-2"); await pg.keyboard.press("Escape"); } }
 await aba("turmas"); await pg.click("#btnTutorial"); await foto("tutorial-turmas");
 await ctx.close();
 if (VIDEO) {   // vídeos curtos dos processos principais (webm), com pausas para dar tempo de ler
   const gravar = async (nome, fn) => { const c = await novoCtx(true), p = await c.newPage(); await p.goto(base + "/admin.html"); await p.waitForSelector(".menu-lateral"); await p.waitForTimeout(1500); await fn(p); await p.waitForTimeout(1500); const v = p.video(); await c.close(); fs.renameSync(await v.path(), path.join(saida, nome + ".webm")); console.log("video", nome); };
   const dorme = (p, t = 1400) => p.waitForTimeout(t);
-  await gravar("video-turmas", async p => { await p.click('[data-aba="turmas"]'); await dorme(p); await p.click("#btnNovaTurma"); await dorme(p, 2500); await p.locator("#listaTurmas details summary").first().click(); await dorme(p, 2500); await p.locator("[data-edt]").first().click(); await dorme(p, 3500); });
-  await gravar("video-prova", async p => { await p.click('[data-aba="provas"]'); await dorme(p); await p.click("#btnNovaProva"); await dorme(p, 1500); await p.locator("#pTitulo").pressSequentially("Somativa 3 — SELECT", { delay: 90 }); await dorme(p); await p.locator("#pTurma").selectOption({ index: 1 }); await dorme(p, 3000); });
-  await gravar("video-tutorial", async p => { await p.click('[data-aba="turmas"]'); await dorme(p); await p.click("#btnTutorial"); for (let i = 0; i < 5; i++) { await dorme(p, 2200); await p.click("[data-prox]"); } });
+  const rodar = async (nome, fn) => { try { await gravar(nome, fn); } catch (e) { console.log("FALHOU", nome, e.message.split("\n")[0]); } };
+  await rodar("video-turmas", async p => { await p.click('[data-aba="turmas"]'); await dorme(p); await p.click("#btnNovaTurma"); await dorme(p, 2500); await p.locator("#listaTurmas details summary").first().click(); await dorme(p, 2500); await p.locator("[data-edt]").first().click(); await dorme(p, 2500); await p.locator("#tEmails").click(); await p.keyboard.press("Control+End"); await p.keyboard.type("\nIgor Teixeira Alves", { delay: 70 }); await dorme(p, 3000); });
+  await rodar("video-provas", async p => { await p.click('[data-aba="provas"]'); await dorme(p); await p.click("#btnNovaProva"); await dorme(p, 1500); await p.locator("#pTitulo").pressSequentially("Somativa 3 — SELECT", { delay: 90 }); await dorme(p); await p.locator("#pTurma").selectOption({ index: 1 }); await dorme(p, 3000); });
+  await rodar("video-provas-2", async p => { await p.click('[data-aba="provas"]'); await dorme(p); await p.locator('[data-aba-turma], .abas-turma button, [role=tab]').nth(1).click().catch(() => {}); await dorme(p, 1500); await p.locator('[data-tg="liberada"]').first().click(); await dorme(p, 2500); await p.getByRole("button", { name: /Abrir somativa|Reabrir|Liberar|Confirmar|Sim/i }).last().click().catch(() => {}); await dorme(p, 3000); });
+  await rodar("video-resultados", async p => { await p.click('[data-aba="resultados"]'); await dorme(p); await p.click("#btnCarregarRes"); await dorme(p, 2500); await p.evaluate(() => window.scrollTo(0, 470)); await dorme(p, 2500); await p.evaluate(() => window.scrollTo(0, 0)); await p.locator("#rAluno").pressSequentially("Ana", { delay: 120 }); await dorme(p, 2500); });
+  await rodar("video-notas", async p => { await p.click('[data-aba="notas"]'); await dorme(p, 2500); await p.click("#ntPuxar"); await dorme(p, 2500); await p.locator("#notasConteudo input").first().click(); await dorme(p, 1500); await p.evaluate(() => window.scrollTo(0, 400)); await dorme(p, 2500); });
+  await rodar("video-bancos", async p => { await p.click('[data-aba="bancos"]'); await dorme(p, 2000); await p.click("#btnImportarTopo"); await dorme(p, 3500); });
+  await rodar("video-tutorial", async p => { await p.click('[data-aba="turmas"]'); await dorme(p); await p.click("#btnTutorial"); for (let i = 0; i < 5; i++) { await dorme(p, 2200); await p.click("[data-prox]"); } });
   fs.rmSync(path.join(saida, "_video"), { recursive: true, force: true });
 }
 await browser.close(); srv.close();

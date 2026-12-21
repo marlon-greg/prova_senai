@@ -41,7 +41,7 @@
 <li>Abra <b>Somativas</b> e clique em <b>Criar nova somativa</b> (alto, à direita).</li><li>Dê um título, escolha a turma, a matéria e a data.</li><li>Escolha o banco de questões e quantas questões cada aluno recebe.</li>
 <li>Clique em <b>Criar somativa</b>. Na hora da prova, libere para a turma.</li></ol>
 <figure><img src="img/manual/prova-nova.png" alt="Nova prova" onerror="this.closest('figure').remove()"></figure>
-<video controls preload="none" src="img/manual/video-prova.webm" onerror="this.remove()"></video></details>
+<video controls preload="none" src="img/manual/video-provas.webm" onerror="this.remove()"></video></details>
 
 <details><summary>6. Ver resultados e notas</summary><ol>
 <li>Abra <b>Resultados</b> para acompanhar quem fez e quem falta.</li><li>Abra <b>Notas</b> para ver a nota de cada aluno. A média do SENAI é 50.</li></ol>
@@ -51,4 +51,16 @@
 <li>O botão <b>Tutorial</b> mostra o passo a passo da tela, com balões. Use <b>Próximo</b>, <b>Voltar</b> ou <b>Sair</b> (ou as setas e Esc do teclado).</li>
 <figure><img src="img/manual/tutorial-turmas.png" alt="Tutorial guiado" onerror="this.closest('figure').remove()"></figure><video controls preload="none" src="img/manual/video-tutorial.webm" onerror="this.remove()"></video>
 <li>O botão <b>ⓘ</b> ao lado do título explica a tela em poucas linhas.</li></ol></details>
+<h2>Todas as telas do painel</h2>
+<p>Uma por uma, na ordem do menu. Em qualquer tela, o botão <b>Tutorial</b> mostra o caminho com balões.</p>
+<div id="telas"></div>
+<script type="module">
+import { TELAS, ORDEM } from "./js/tutorial-roteiros.js";
+document.getElementById("telas").innerHTML = ORDEM.map(k => { const t = TELAS[k];
+  return `<details id="tela-${k}"><summary>${t.titulo}</summary><p>${t.resumo}</p><ol>${t.passos.map(x => "<li>" + x + "</li>").join("")}</ol>
+  <figure><img src="img/manual/${k}.png" alt="Tela ${t.titulo}" loading="lazy" onerror="this.closest('figure').remove()"><figcaption>Tela ${t.titulo} (exemplo com dados inventados)</figcaption></figure>
+  <figure><img src="img/manual/${k}-2.png" alt="Tela ${t.titulo}, continuação" loading="lazy" onerror="this.closest('figure').remove()"></figure>
+  <video controls preload="none" src="img/manual/video-${k}.webm" onerror="this.remove()"></video><video controls preload="none" src="img/manual/video-${k}-2.webm" onerror="this.remove()"></video></details>`; }).join("");
+if (location.hash) document.querySelector(location.hash)?.setAttribute("open", "");
+</script>
 </main></body></html>
