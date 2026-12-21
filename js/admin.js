@@ -173,4 +173,7 @@ montarTelaPdf();
 montarTelaIa();
 
 // botão "Tutorial" do cabeçalho: passo a passo da tela aberta, apontando para os elementos
-function ligarBotaoTutorial() { const b = document.getElementById("btnTutorial"); if (b) b.onclick = () => iniciarTutorial(abaAtual); }
+function ligarBotaoTutorial() {
+  const b = document.getElementById("btnTutorial"); if (b) b.onclick = () => iniciarTutorial(abaAtual);
+  const m = document.getElementById("btnManual"); if (m) m.onclick = () => window.open("manual.html#" + abaAtual, "_blank", "noopener");   // abre já na seção da tela atual
+}

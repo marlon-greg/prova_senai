@@ -1,7 +1,7 @@
 // TUTORIAL GUIADO do painel. O botão "Tutorial" abre "O que você quer aprender a fazer?" com lições por tarefa (js/tutorial-roteiros.js).
 // A lição roda passo a passo: muda de tela sozinha (rota), clica para abrir o que precisa (clicar), espera o elemento aparecer e o destaca
 // com um balão (Voltar / Próximo / Sair / Escolher outra lição). Passo cujo elemento não aparece é pulado.
-import { LICOES, LICOES_TELAS } from "./tutorial-roteiros.js";
+import { TELAS, LICOES, LICOES_TELAS } from "./tutorial-roteiros.js";
 const CSS = `.tut-luz{position:fixed;z-index:99991;border-radius:8px;box-shadow:0 0 0 9999px rgba(20,33,61,.62);pointer-events:none;transition:all .25s}
 .tut-balao,.tut-menu{position:fixed;z-index:99992;background:#fff;color:#14213d;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.35);font:15px/1.45 Inter,system-ui,sans-serif}
 .tut-balao{max-width:380px;padding:16px 18px}.tut-balao h3{margin:0 0 6px;font-size:17px}.tut-balao p{margin:0 0 12px}.tut-bt{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.tut-bt .tut-n{margin-right:auto;font-size:13px;color:#5b6477}
@@ -28,8 +28,10 @@ function menu(abaAtual) {
   const fundo = document.createElement("div"); fundo.className = "tut-fundo-m";
   const m = document.createElement("div"); m.className = "tut-menu"; m.setAttribute("role", "dialog"); m.setAttribute("aria-label", "O que você quer aprender a fazer?");
   const lista = ls => `<div class="tut-lista">${ls.map(l => `<button type="button" data-l="${l.id}">${l.titulo}</button>`).join("")}</div>`;
+  // primeiro as lições da tela aberta ("Nesta tela"), depois as outras tarefas e, por fim, conhecer cada tela
+  const daTela = l => l.passos.some(p => p.rota === abaAtual), nestas = [...LICOES.filter(daTela), ...LICOES_TELAS.filter(l => l.id === "tela-" + abaAtual)], restoT = LICOES.filter(l => !daTela(l));
   m.innerHTML = `<h2>O que você quer aprender a fazer?</h2><p style="margin:0">Escolha uma tarefa. O tutorial leva você de tela em tela, mostrando cada clique.</p>
-    <h4>Tarefas</h4>${lista(LICOES)}<h4>Conhecer cada tela</h4>${lista(LICOES_TELAS)}<p style="margin:14px 0 0;text-align:right"><button type="button" class="tut-x" data-sair>Fechar</button></p>`;
+    ${nestas.length ? `<h4>Nesta tela: ${TELAS[abaAtual]?.titulo || ""}</h4>${lista(nestas)}` : ""}<h4>${nestas.length ? "Outras tarefas" : "Tarefas"}</h4>${lista(restoT)}<h4>Conhecer cada tela</h4>${lista(LICOES_TELAS)}<p style="margin:14px 0 0;text-align:right"><button type="button" class="tut-x" data-sair>Fechar</button></p>`;
   document.body.append(fundo, m);
   const sair = () => { fundo.remove(); m.remove(); document.removeEventListener("keydown", tecla); aberto = null; };
   const tecla = e => { if (e.key === "Escape") sair(); };
