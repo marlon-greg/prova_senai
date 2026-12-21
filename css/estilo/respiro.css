@@ -73,3 +73,18 @@
 .seletor-ano button { font: inherit; font-size: .9rem; font-weight: 600; padding: 5px 14px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--marinho, #14213d); cursor: pointer; min-height: 32px; }
 .seletor-ano button.ativo { background: var(--marinho, #14213d); color: #fff; }
 .seletor-ano button:not(.ativo):hover { background: #fff; }
+
+/* Itens e estampas: botão "Nova skin pronta" não estica */
+.sk-secao [data-nova-skin] { width: auto; flex: 0 0 auto; }
+.sk-secao > .linha { margin-bottom: var(--sp-3, 12px); }
+
+/* Resultados: lista "Não fizeram" em linhas iguais, nome à esquerda e botões à direita */
+.lista-faltam { list-style: none; padding: 0; margin: var(--sp-3, 12px) 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 8px 24px; }
+.lista-faltam li { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; min-height: 40px; padding: 4px 0; border-bottom: 1px solid var(--linha, #e6e9f0); }
+.lista-faltam li .pequeno { flex: 1 1 auto; }
+.lista-faltam li button { margin-left: auto; }
+.lista-faltam li .pequeno + button { margin-left: 0; }
+.secao-faltam h2 { margin-bottom: var(--sp-2, 8px); }
+
+/* telas com cartões soltos: vão igual */
+#aba-erros .toolbar, #aba-retorno .toolbar { margin-bottom: var(--sp-3, 12px); }
