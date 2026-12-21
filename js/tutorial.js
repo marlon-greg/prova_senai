@@ -9,7 +9,7 @@ const ROTEIROS = {
   ],
   provas: [
     { t: "Somativas", h: "Aqui você cria as provas, libera para a turma e acompanha." },
-    { alvo: "#btnNovaProva", t: "Nova prova", h: "Clique para criar uma prova: escolha a turma, o banco de questões e quando ela abre." },
+    { alvo: "#btnNovaProva", t: "Criar nova somativa", h: "Clique para criar uma prova: escolha a turma, a matéria, o banco de questões e a data." },
     { alvo: "#fpBusca", t: "Pesquisar", h: "Ache uma prova pelo nome, pela turma ou pelo banco." }
   ],
   _geral: [
